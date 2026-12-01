@@ -234,17 +234,15 @@ export default async function handler(req, res) {
         try {
 
             response = await fetch(apiURL, {
-                method: "GET",
-
-                headers: {
-                    "Accept": "application/json"
-                },
-
-                // Não seguir redirecionamentos
-                redirect: "manual",
-
-                signal: controller.signal
-            });
+    method: "GET",
+    headers: {
+        "Accept": "*/*",
+        "User-Agent": "VLC/3.0.20 LibVLC/3.0.20",
+        "Connection": "keep-alive"
+    },
+    redirect: "manual",
+    signal: controller.signal
+});
 
             if (response.status >= 300 && response.status < 400) {
                 throw new Error(
