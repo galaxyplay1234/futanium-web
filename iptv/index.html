@@ -670,25 +670,31 @@ function showError(message) {
     $("loginError").textContent = message;
 }
 
+
 async function apiRequest(action = "") {
 
-    const params = new URLSearchParams({
-        username: account.username,
-        password: account.password
+    const response = await fetch("/api/xtream", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            server: account.server,
+            username: account.username,
+            password: account.password,
+            action: action
+        })
     });
 
-    if (action) params.set("action", action);
-
-    const url = account.server + "/player_api.php?" + params.toString();
-
-    const response = await fetch(url);
+    const data = await response.json();
 
     if (!response.ok) {
-        throw new Error("Erro ao conectar com o servidor.");
+        throw new Error(data.error || "Falha na conexão.");
     }
 
-    return await response.json();
+    return data;
 }
+
 
 
 // ===================================
