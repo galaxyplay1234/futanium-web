@@ -13,7 +13,6 @@ const ALLOWED_ACTIONS = new Set([
 // ===================================
 
 function isPrivateIP(ip) {
-
     if (isIPv4(ip)) {
         const p = ip.split(".").map(Number);
 
@@ -57,11 +56,10 @@ function isPrivateIP(ip) {
 // ===================================
 
 async function validateServer(server) {
-
     let url;
 
     try {
-        url = new URL(server);
+        url = new URL(server.trim());
     } catch {
         throw new Error("URL do servidor inválida.");
     }
@@ -91,13 +89,10 @@ async function validateServer(server) {
     }
 
     if (isIP(hostname)) {
-
         if (isPrivateIP(hostname)) {
             throw new Error("Endereço IP não permitido.");
         }
-
     } else {
-
         const addresses = await lookup(hostname, {
             all: true,
             verbatim: true
@@ -119,7 +114,6 @@ async function validateServer(server) {
 // ===================================
 
 export default async function handler(req, res) {
-
     res.setHeader(
         "Content-Type",
         "application/json; charset=utf-8"
@@ -128,27 +122,25 @@ export default async function handler(req, res) {
     res.setHeader("Cache-Control", "no-store");
 
     // TESTE DA API
-    if (req.method === "GET") {
-
+    if (req.method === "GET" && !req.query.action) {
         return res.status(200).json({
             ok: true,
             message: "FUTANIUM XTREAM API ONLINE"
         });
-
     }
 
     // SOMENTE POST
     if (req.method !== "POST") {
-
         return res.status(405).json({
             success: false,
             error: "Método não permitido."
         });
-
     }
 
-    try {
+    const controller = new AbortController();
+    let timeout;
 
+    try {
         const {
             server,
             username,
@@ -157,27 +149,19 @@ export default async function handler(req, res) {
         } = req.body || {};
 
         // VALIDAR CAMPOS
-        if (!server || !username || !password) {
-
-            return res.status(400).json({
-                success: false,
-                error: "Preencha servidor, usuário e senha."
-            });
-
-        }
-
         if (
             typeof server !== "string" ||
             typeof username !== "string" ||
             typeof password !== "string" ||
-            typeof action !== "string"
+            typeof action !== "string" ||
+            !server.trim() ||
+            !username.trim() ||
+            !password
         ) {
-
             return res.status(400).json({
                 success: false,
-                error: "Dados inválidos."
+                error: "Preencha servidor, usuário e senha."
             });
-
         }
 
         if (
@@ -185,24 +169,20 @@ export default async function handler(req, res) {
             password.length > 200 ||
             server.length > 500
         ) {
-
             return res.status(400).json({
                 success: false,
                 error: "Dados muito extensos."
             });
-
         }
 
         if (!ALLOWED_ACTIONS.has(action)) {
-
             return res.status(400).json({
                 success: false,
                 error: "Ação não permitida."
             });
-
         }
 
-        // VALIDAR URL
+        // VALIDAR SERVIDOR
         const baseURL = await validateServer(server);
 
         // MONTAR PARÂMETROS
@@ -215,91 +195,76 @@ export default async function handler(req, res) {
             params.set("action", action);
         }
 
-        // URL DA API XTREAM
+        // URL XTREAM
         const apiURL =
             baseURL +
             "/player_api.php?" +
             params.toString();
 
         // TIMEOUT
-        const controller = new AbortController();
-
-        const timeout = setTimeout(() => {
+        timeout = setTimeout(() => {
             controller.abort();
         }, 20000);
 
-        let response;
-        let responseText;
+        // REQUISIÇÃO
+        const response = await fetch(apiURL, {
+            method: "GET",
+            headers: {
+                "Accept": "application/json, text/plain, */*",
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+                "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8"
+            },
+            redirect: "follow",
+            signal: controller.signal
+        });
 
-        try {
+        // LER RESPOSTA
+        const responseText = await response.text();
 
-            response = await fetch(apiURL, {
-    method: "GET",
-    headers: {
-        "Accept": "*/*",
-        "User-Agent": "VLC/3.0.20 LibVLC/3.0.20",
-        "Connection": "keep-alive"
-    },
-    redirect: "manual",
-    signal: controller.signal
-});
+        // VERIFICAR STATUS HTTP
+        if (!response.ok) {
+            console.error("XTREAM STATUS:", response.status);
+            console.error("XTREAM RESPOSTA:", responseText.slice(0, 1000));
 
-            if (response.status >= 300 && response.status < 400) {
-                throw new Error(
-                    "O servidor IPTV tentou redirecionar a conexão."
-                );
-            }
-
-            if (!response.ok) {
-
-                throw new Error(
-                    "Servidor IPTV respondeu com erro HTTP " +
-                    response.status
-                );
-
-            }
-
-            // LER RESPOSTA
-            responseText = await response.text();
-
-        } finally {
-
-            clearTimeout(timeout);
-
+            return res.status(502).json({
+                success: false,
+                error: "Erro do servidor IPTV",
+                status: response.status,
+                response: responseText.slice(0, 1000)
+            });
         }
 
         // CONVERTER JSON
         let data;
 
         try {
-
             data = JSON.parse(responseText);
-
         } catch {
-
             throw new Error(
-                "O servidor IPTV não retornou um JSON válido."
+                "Servidor IPTV não retornou JSON válido."
             );
-
         }
 
         // RETORNAR RESULTADO
         return res.status(200).json(data);
 
     } catch (error) {
-
         console.error("ERRO XTREAM:", {
             name: error.name,
             message: error.message
         });
 
         return res.status(502).json({
-    success: false,
-    error: error.message,
-    type: error.name,
-    details: error.cause?.message || null
-});
+            success: false,
+            error: error.name === "AbortError"
+                ? "Tempo limite de conexão com servidor IPTV."
+                : error.message,
+            type: error.name
+        });
 
+    } finally {
+        if (timeout) {
+            clearTimeout(timeout);
+        }
     }
-
 }
