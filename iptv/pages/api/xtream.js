@@ -91,6 +91,13 @@ async function validateServer(server) {
 }
 
 module.exports = async (req, res) => {
+    
+    if (req.method === "GET") {
+    return res.status(200).json({
+        ok: true,
+        message: "FUTANIUM XTREAM API ONLINE"
+    });
+}
 
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
