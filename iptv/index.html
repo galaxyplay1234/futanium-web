@@ -671,12 +671,14 @@ function showError(message) {
 }
 
 
+
 async function apiRequest(action = "") {
 
     const response = await fetch("/api/xtream", {
         method: "POST",
         headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "Accept": "application/json"
         },
         body: JSON.stringify({
             server: account.server,
@@ -686,14 +688,37 @@ async function apiRequest(action = "") {
         })
     });
 
-    const data = await response.json();
+    let data;
+
+    try {
+        data = await response.json();
+    } catch {
+        throw new Error(
+            "A API da Vercel não retornou JSON válido. HTTP " +
+            response.status
+        );
+    }
 
     if (!response.ok) {
-        throw new Error(data.error || "Falha na conexão.");
+
+        console.error("ERRO API XTREAM:", data);
+
+        let message = data.error || "Falha na conexão.";
+
+        if (data.status) {
+            message += " | HTTP " + data.status;
+        }
+
+        if (data.response) {
+            message += " | Resposta: " + data.response;
+        }
+
+        throw new Error(message);
     }
 
     return data;
 }
+
 
 
 
@@ -743,13 +768,12 @@ $("loginForm").addEventListener("submit", async function(e) {
 
         await loadCategories();
 
+    
     } catch (error) {
 
-        showError(
-            error.message.includes("Failed to fetch")
-                ? "Falha de conexão. Verifique URL, servidor ou CORS."
-                : error.message
-        );
+        console.error("ERRO NO LOGIN:", error);
+
+        showError(error.message);
 
     } finally {
 
@@ -757,6 +781,7 @@ $("loginForm").addEventListener("submit", async function(e) {
         button.textContent = "ENTRAR";
 
     }
+
 
 });
 
