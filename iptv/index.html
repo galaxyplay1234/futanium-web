@@ -556,6 +556,7 @@ body {
         </header>
 
         <!-- PLAYER FIXO -->
+
         <div class="player-container">
 
             <div class="player">
@@ -584,7 +585,8 @@ body {
 
         </div>
 
-        <!-- PESQUISA ABAIXO DO PLAYER -->
+        <!-- PESQUISA -->
+
         <div class="search-area">
             <div class="search-box">
                 <span>⌕</span>
@@ -634,10 +636,14 @@ body {
 // ===================================
 
 let account = null;
+
 let categories = [];
 let channels = [];
+let allChannels = [];
+
 let currentCategory = null;
 let currentView = "folders";
+
 let hls = null;
 let activeChannel = null;
 
@@ -671,20 +677,26 @@ function showError(message) {
 }
 
 
+// ===================================
+// API M3U
+// ===================================
 
-async function apiRequest(action = "") {
+async function apiRequest(action = "get_m3u", category = "") {
 
     const response = await fetch("/api/xtream", {
         method: "POST",
+
         headers: {
             "Content-Type": "application/json",
             "Accept": "application/json"
         },
+
         body: JSON.stringify({
             server: account.server,
             username: account.username,
             password: account.password,
-            action: action
+            action: action,
+            category: category
         })
     });
 
@@ -694,23 +706,18 @@ async function apiRequest(action = "") {
         data = await response.json();
     } catch {
         throw new Error(
-            "A API da Vercel não retornou JSON válido. HTTP " +
-            response.status
+            "A API não retornou JSON válido. HTTP " + response.status
         );
     }
 
-    if (!response.ok) {
+    if (!response.ok || data.success === false) {
 
-        console.error("ERRO API XTREAM:", data);
+        console.error("ERRO API M3U:", data);
 
         let message = data.error || "Falha na conexão.";
 
         if (data.status) {
             message += " | HTTP " + data.status;
-        }
-
-        if (data.response) {
-            message += " | Resposta: " + data.response;
         }
 
         throw new Error(message);
@@ -720,10 +727,8 @@ async function apiRequest(action = "") {
 }
 
 
-
-
 // ===================================
-// LOGIN XTREAM
+// LOGIN M3U
 // ===================================
 
 $("loginForm").addEventListener("submit", async function(e) {
@@ -744,6 +749,7 @@ $("loginForm").addEventListener("submit", async function(e) {
 
     button.disabled = true;
     button.textContent = "CONECTANDO...";
+
     showError("");
 
     account = {
@@ -755,25 +761,42 @@ $("loginForm").addEventListener("submit", async function(e) {
 
     try {
 
-        const data = await apiRequest();
+        const data = await apiRequest("get_m3u");
 
-        if (!data.user_info || Number(data.user_info.auth) !== 1) {
-            throw new Error("Usuário ou senha inválidos.");
+        if (
+            !data.success ||
+            !Array.isArray(data.channels) ||
+            !Array.isArray(data.categories)
+        ) {
+            throw new Error("Não foi possível carregar a lista M3U.");
         }
+
+        // GUARDAR DADOS
+
+        categories = data.categories;
+        allChannels = data.channels;
+        channels = allChannels;
+
+        if (allChannels.length === 0) {
+            throw new Error("A lista M3U não possui canais.");
+        }
+
+        // ABRIR APLICATIVO
 
         loginScreen.style.display = "none";
         app.style.display = "block";
 
         $("playingName").textContent = "Bem-vindo, " + name;
 
-        await loadCategories();
+        renderFolders();
 
-    
     } catch (error) {
 
         console.error("ERRO NO LOGIN:", error);
 
         showError(error.message);
+
+        account = null;
 
     } finally {
 
@@ -781,7 +804,6 @@ $("loginForm").addEventListener("submit", async function(e) {
         button.textContent = "ENTRAR";
 
     }
-
 
 });
 
@@ -795,35 +817,19 @@ async function loadCategories() {
     currentView = "folders";
     currentCategory = null;
 
+    channels = allChannels;
+
     $("sectionTitle").textContent = "TV AO VIVO";
     $("backButton").style.display = "none";
 
     $("folderGrid").innerHTML = "";
     $("channelList").innerHTML = "";
+
     $("search").value = "";
 
-    setLoading(true);
+    $("empty").style.display = "none";
 
-    try {
-
-        categories = await apiRequest("get_live_categories");
-
-        if (!Array.isArray(categories)) {
-            throw new Error("Não foi possível carregar as pastas.");
-        }
-
-        renderFolders();
-
-    } catch(error) {
-
-        $("empty").style.display = "block";
-        $("empty").textContent = error.message;
-
-    } finally {
-
-        setLoading(false);
-
-    }
+    renderFolders();
 }
 
 
@@ -835,12 +841,32 @@ function renderFolders() {
 
     $("folderGrid").innerHTML = "";
     $("channelList").innerHTML = "";
+
     $("empty").style.display = "none";
 
     $("sectionTitle").textContent = "TV AO VIVO";
-    $("sectionCount").textContent = categories.length + " pastas";
 
-    categories.forEach(category => {
+    $("sectionCount").textContent =
+        categories.length + " pastas";
+
+    const search = $("search").value.toLowerCase().trim();
+
+    const filtered = categories.filter(category =>
+        String(category.category_name || "")
+            .toLowerCase()
+            .includes(search)
+    );
+
+    $("sectionCount").textContent =
+        filtered.length + " pastas";
+
+    if (filtered.length === 0) {
+        $("empty").style.display = "block";
+        $("empty").textContent = "Nenhuma pasta encontrada.";
+        return;
+    }
+
+    filtered.forEach(category => {
 
         const folder = document.createElement("div");
 
@@ -855,17 +881,28 @@ function renderFolders() {
         name.className = "folder-name";
         name.textContent = category.category_name;
 
-        folder.append(icon, name);
+        const count = document.createElement("div");
+        count.className = "folder-count";
+
+        const total = allChannels.filter(channel =>
+            channel.category === category.category_name
+        ).length;
+
+        count.textContent = total + " canais";
+
+        folder.append(icon, name, count);
 
         folder.addEventListener("click", () => {
             loadChannels(category);
         });
 
         folder.addEventListener("keydown", e => {
+
             if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
                 loadChannels(category);
             }
+
         });
 
         $("folderGrid").appendChild(folder);
@@ -885,29 +922,35 @@ async function loadChannels(category) {
     currentView = "channels";
 
     $("sectionTitle").textContent = category.category_name;
+
     $("backButton").style.display = "block";
 
     $("folderGrid").innerHTML = "";
     $("channelList").innerHTML = "";
+
     $("empty").style.display = "none";
+
     $("search").value = "";
 
     setLoading(true);
 
     try {
 
-        const data = await apiRequest("get_live_streams");
+        // FILTRAR CANAIS JÁ RECEBIDOS DA LISTA M3U
 
-        channels = data.filter(channel =>
-            String(channel.category_id) === String(category.category_id)
+        channels = allChannels.filter(channel =>
+            String(channel.category).trim() ===
+            String(category.category_name).trim()
         );
 
         renderChannels();
 
     } catch(error) {
 
+        console.error("ERRO AO CARREGAR CANAIS:", error);
+
         $("empty").style.display = "block";
-        $("empty").textContent = "Erro ao carregar canais.";
+        $("empty").textContent = error.message;
 
     } finally {
 
@@ -926,43 +969,55 @@ function renderChannels() {
 
     $("channelList").innerHTML = "";
     $("folderGrid").innerHTML = "";
+
     $("empty").style.display = "none";
 
     const search = $("search").value.toLowerCase().trim();
 
     const filtered = channels.filter(channel =>
-        channel.name.toLowerCase().includes(search)
+        String(channel.name || "")
+            .toLowerCase()
+            .includes(search)
     );
 
-    $("sectionCount").textContent = filtered.length + " canais";
+    $("sectionCount").textContent =
+        filtered.length + " canais";
 
     if (filtered.length === 0) {
+
         $("empty").style.display = "block";
         $("empty").textContent = "Nenhum canal encontrado.";
+
         return;
     }
 
     filtered.forEach(channel => {
 
         const item = document.createElement("button");
+
         item.className = "channel";
         item.type = "button";
 
-        if (activeChannel === String(channel.stream_id)) {
+        if (activeChannel === channel.url) {
             item.classList.add("active");
         }
 
+        // LOGO
+
         const logo = document.createElement("div");
+
         logo.className = "channel-logo";
 
-        if (channel.stream_icon) {
+        if (channel.logo) {
 
             const img = document.createElement("img");
-            img.src = channel.stream_icon;
+
+            img.src = channel.logo;
             img.alt = "";
             img.loading = "lazy";
 
             img.onerror = () => {
+                img.remove();
                 logo.textContent = "📺";
             };
 
@@ -974,18 +1029,26 @@ function renderChannels() {
 
         }
 
+        // INFORMAÇÕES
+
         const details = document.createElement("div");
+
         details.className = "channel-details";
 
         const title = document.createElement("strong");
-        title.textContent = channel.name;
+
+        title.textContent = channel.name || "Canal";
 
         const subtitle = document.createElement("small");
+
         subtitle.textContent = "TV AO VIVO";
 
         details.append(title, subtitle);
 
+        // BOTÃO PLAY
+
         const play = document.createElement("div");
+
         play.className = "channel-play";
         play.textContent = "▶";
 
@@ -1009,53 +1072,16 @@ function renderChannels() {
 $("search").addEventListener("input", function() {
 
     if (currentView === "channels") {
+
         renderChannels();
+
     } else {
-        renderFoldersSearch();
+
+        renderFolders();
+
     }
 
 });
-
-function renderFoldersSearch() {
-
-    const search = $("search").value.toLowerCase().trim();
-
-    $("folderGrid").innerHTML = "";
-
-    const filtered = categories.filter(category =>
-        category.category_name.toLowerCase().includes(search)
-    );
-
-    $("sectionCount").textContent = filtered.length + " pastas";
-
-    filtered.forEach(category => {
-
-        const folder = document.createElement("div");
-        folder.className = "folder";
-        folder.tabIndex = 0;
-
-        const icon = document.createElement("div");
-        icon.className = "folder-icon";
-        icon.textContent = "📁";
-
-        const name = document.createElement("div");
-        name.className = "folder-name";
-        name.textContent = category.category_name;
-
-        folder.append(icon, name);
-
-        folder.addEventListener("click", () => {
-            loadChannels(category);
-        });
-
-        $("folderGrid").appendChild(folder);
-
-    });
-
-    $("empty").style.display = filtered.length ? "none" : "block";
-    $("empty").textContent = "Nenhuma pasta encontrada.";
-
-}
 
 
 // ===================================
@@ -1073,29 +1099,24 @@ $("backButton").addEventListener("click", () => {
 
 function playChannel(channel) {
 
-    const streamId = String(channel.stream_id);
+    const streamURL = channel.url;
 
-    const streamURL =
-        account.server +
-        "/live/" +
-        encodeURIComponent(account.username) +
-        "/" +
-        encodeURIComponent(account.password) +
-        "/" +
-        encodeURIComponent(streamId) +
-        ".m3u8";
+    if (!streamURL) {
+        alert("Este canal não possui endereço de transmissão.");
+        return;
+    }
 
-    activeChannel = streamId;
+    activeChannel = streamURL;
 
     $("playingName").textContent = channel.name;
+
     $("placeholder").style.display = "none";
 
-    document.querySelectorAll(".channel").forEach(item => {
-        item.classList.remove("active");
-    });
+    // ATUALIZAR DESTAQUE
 
-    // Atualiza destaque do canal
     renderChannels();
+
+    // DESTRUIR PLAYER ANTERIOR
 
     if (hls) {
         hls.destroy();
@@ -1103,6 +1124,7 @@ function playChannel(channel) {
     }
 
     video.pause();
+
     video.removeAttribute("src");
     video.load();
 
@@ -1110,15 +1132,20 @@ function playChannel(channel) {
         console.error("Erro ao reproduzir o canal.");
     };
 
-    // Navegadores com HLS nativo
+    // HLS NATIVO
+
     if (video.canPlayType("application/vnd.apple.mpegurl")) {
 
         video.src = streamURL;
-        video.play().catch(() => {});
+
+        video.play().catch(error => {
+            console.error("Erro ao iniciar reprodução:", error);
+        });
 
     }
 
-    // Outros navegadores
+    // HLS.JS
+
     else if (window.Hls && Hls.isSupported()) {
 
         hls = new Hls({
@@ -1127,18 +1154,28 @@ function playChannel(channel) {
         });
 
         hls.loadSource(streamURL);
+
         hls.attachMedia(video);
 
         hls.on(Hls.Events.MANIFEST_PARSED, function() {
-            video.play().catch(() => {});
+
+            video.play().catch(error => {
+                console.error("Erro ao iniciar reprodução:", error);
+            });
+
         });
 
         hls.on(Hls.Events.ERROR, function(event, data) {
+
             if (data.fatal) {
+
                 console.error("Erro fatal no HLS:", data);
+
                 hls.destroy();
                 hls = null;
+
             }
+
         });
 
     } else {
@@ -1162,22 +1199,38 @@ $("logoutButton").addEventListener("click", () => {
     }
 
     video.pause();
+
     video.removeAttribute("src");
     video.load();
 
     account = null;
+
     categories = [];
     channels = [];
+    allChannels = [];
+
     currentCategory = null;
+    currentView = "folders";
     activeChannel = null;
 
     app.style.display = "none";
     loginScreen.style.display = "flex";
 
     $("loginForm").reset();
+
     $("loginError").textContent = "";
+
+    $("playingName").textContent = "Nenhum canal selecionado";
+
+    $("placeholder").style.display = "flex";
+
     $("folderGrid").innerHTML = "";
     $("channelList").innerHTML = "";
+
+    $("sectionCount").textContent = "";
+    $("search").value = "";
+
+    $("empty").style.display = "none";
 
 });
 
