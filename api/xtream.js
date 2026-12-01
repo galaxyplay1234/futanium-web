@@ -207,16 +207,17 @@ export default async function handler(req, res) {
         }, 20000);
 
         // REQUISIÇÃO
-        const response = await fetch(apiURL, {
-            method: "GET",
-            headers: {
-                "Accept": "application/json, text/plain, */*",
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
-                "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8"
-            },
-            redirect: "follow",
-            signal: controller.signal
-        });
+        response = await fetch(apiURL, {
+    method: "GET",
+    headers: {
+        "Accept": "application/json, text/plain, */*",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+        "Referer": baseURL + "/",
+        "Origin": baseURL
+    },
+    redirect: "manual",
+    signal: controller.signal
+});
 
         // LER RESPOSTA
         const responseText = await response.text();
