@@ -1,0 +1,1156 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090b10">
+<title>Futanium IPTV</title>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+:root {
+    --bg: #090b10;
+    --panel: #141821;
+    --panel2: #1c222d;
+    --text: #fff;
+    --muted: #8993a5;
+    --red: #e32636;
+    --border: #282e3a;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+}
+
+/* LOGIN */
+
+.login-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1000;
+    overflow-y: auto;
+}
+
+.login-box {
+    width: 100%;
+    max-width: 390px;
+    background: var(--panel);
+    padding: 30px 24px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+}
+
+.logo {
+    text-align: center;
+    font-size: 27px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    margin-bottom: 7px;
+}
+
+.logo span {
+    color: var(--red);
+}
+
+.login-subtitle {
+    color: var(--muted);
+    text-align: center;
+    font-size: 12px;
+    margin-bottom: 28px;
+}
+
+.input-group {
+    margin-bottom: 15px;
+}
+
+.input-group label {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 8px;
+    color: #dce0e8;
+}
+
+.input-group input {
+    width: 100%;
+    background: #0c1017;
+    border: 1px solid var(--border);
+    color: white;
+    padding: 14px;
+    border-radius: 9px;
+    outline: none;
+    font-size: 14px;
+}
+
+.input-group input:focus {
+    border-color: var(--red);
+}
+
+.primary-btn {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    background: var(--red);
+    color: white;
+    border-radius: 9px;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 8px;
+}
+
+.primary-btn:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.login-error {
+    color: #ff6875;
+    font-size: 12px;
+    margin-top: 12px;
+    text-align: center;
+}
+
+/* APLICATIVO */
+
+.app {
+    display: none;
+    min-height: 100vh;
+}
+
+.top-area {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+}
+
+.header {
+    height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    max-width: 1200px;
+    margin: auto;
+}
+
+.header-logo {
+    font-size: 19px;
+    font-weight: 900;
+}
+
+.header-logo span {
+    color: var(--red);
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.status {
+    font-size: 11px;
+    color: #42d68b;
+}
+
+.logout {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: white;
+    border-radius: 7px;
+    padding: 8px 11px;
+    cursor: pointer;
+}
+
+/* PLAYER */
+
+.player-container {
+    width: 100%;
+    max-width: 1200px;
+    margin: auto;
+    padding: 0 15px;
+}
+
+.player {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    position: relative;
+    overflow: hidden;
+    border-radius: 10px;
+}
+
+.player video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.player-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+    color: #8993a5;
+    background: #050609;
+    pointer-events: none;
+}
+
+.play-icon {
+    font-size: 42px;
+    color: var(--red);
+}
+
+.player-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 3px 12px;
+    gap: 10px;
+}
+
+.channel-name {
+    font-size: 14px;
+    font-weight: bold;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.live-tag {
+    color: #ff5261;
+    font-size: 10px;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+
+/* PESQUISA */
+
+.search-area {
+    max-width: 1200px;
+    margin: auto;
+    padding: 0 15px 13px;
+}
+
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 0 13px;
+}
+
+.search-box span {
+    font-size: 19px;
+    color: var(--muted);
+}
+
+.search-box input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    padding: 13px 0;
+    color: white;
+    font-size: 14px;
+}
+
+/* CONTEÚDO */
+
+.content {
+    max-width: 1200px;
+    margin: auto;
+    padding: 20px 15px 35px;
+}
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.section-heading h2 {
+    font-size: 17px;
+}
+
+.back-btn {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: white;
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.section-count {
+    color: var(--muted);
+    font-size: 11px;
+    margin-left: auto;
+}
+
+/* PASTAS */
+
+.folder-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+    gap: 12px;
+}
+
+.folder {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 18px 13px;
+    cursor: pointer;
+    transition: .2s;
+    min-height: 100px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+}
+
+.folder:hover,
+.folder:focus-visible {
+    border-color: var(--red);
+    background: #202530;
+    outline: none;
+}
+
+.folder-icon {
+    font-size: 25px;
+}
+
+.folder-name {
+    font-size: 13px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.folder-count {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+/* CANAIS */
+
+.channel-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 9px;
+}
+
+.channel {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 11px;
+    cursor: pointer;
+    min-width: 0;
+    text-align: left;
+    color: white;
+    transition: .2s;
+}
+
+.channel:hover,
+.channel:focus-visible {
+    border-color: var(--red);
+    outline: none;
+}
+
+.channel.active {
+    border-color: var(--red);
+    background: #26171c;
+}
+
+.channel-logo {
+    width: 43px;
+    height: 43px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: #252b36;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    font-size: 18px;
+}
+
+.channel-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.channel-details {
+    min-width: 0;
+    flex: 1;
+}
+
+.channel-details strong {
+    display: block;
+    font-size: 13px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.channel-details small {
+    display: block;
+    color: var(--muted);
+    margin-top: 5px;
+    font-size: 10px;
+}
+
+.channel-play {
+    color: var(--red);
+    font-size: 19px;
+}
+
+.empty {
+    color: var(--muted);
+    text-align: center;
+    padding: 40px 15px;
+    font-size: 13px;
+}
+
+.loading {
+    text-align: center;
+    padding: 30px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+    .header {
+        height: 52px;
+        padding: 0 13px;
+    }
+
+    .player-container {
+        padding: 0;
+    }
+
+    .player {
+        border-radius: 0;
+    }
+
+    .player-info {
+        padding: 9px 13px;
+    }
+
+    .search-area {
+        padding: 0 13px 12px;
+    }
+
+    .content {
+        padding: 17px 13px 30px;
+    }
+
+    .folder-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .folder {
+        min-height: 88px;
+        padding: 13px;
+    }
+
+    .channel-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 350px) {
+    .folder-name {
+        font-size: 12px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+
+<div class="login-screen" id="loginScreen">
+    <div class="login-box">
+
+        <div class="logo">FUTANIUM <span>IPTV</span></div>
+        <div class="login-subtitle">ENTRE PARA ASSISTIR TV AO VIVO</div>
+
+        <form id="loginForm">
+
+            <div class="input-group">
+                <label>Nome</label>
+                <input id="name" placeholder="Seu nome" required>
+            </div>
+
+            <div class="input-group">
+                <label>Usuário</label>
+                <input id="username" placeholder="Usuário Xtream" required>
+            </div>
+
+            <div class="input-group">
+                <label>Senha</label>
+                <input id="password" type="password" placeholder="Senha Xtream" required>
+            </div>
+
+            <div class="input-group">
+                <label>URL</label>
+                <input id="server" placeholder="http://servidor:porta" required>
+            </div>
+
+            <button class="primary-btn" id="loginButton" type="submit">
+                ENTRAR
+            </button>
+
+            <div class="login-error" id="loginError"></div>
+
+        </form>
+    </div>
+</div>
+
+<!-- APLICATIVO -->
+
+<div class="app" id="app">
+
+    <div class="top-area">
+
+        <header class="header">
+            <div class="header-logo">FUTANIUM <span>IPTV</span></div>
+
+            <div class="header-right">
+                <span class="status">● ONLINE</span>
+                <button class="logout" id="logoutButton">Sair</button>
+            </div>
+        </header>
+
+        <!-- PLAYER FIXO -->
+        <div class="player-container">
+
+            <div class="player">
+
+                <video id="video"
+                    controls
+                    playsinline
+                    autoplay
+                    preload="none">
+                </video>
+
+                <div class="player-placeholder" id="placeholder">
+                    <div class="play-icon">▶</div>
+                    <strong>FUTANIUM IPTV</strong>
+                    <small>Selecione um canal para assistir</small>
+                </div>
+
+            </div>
+
+            <div class="player-info">
+                <div class="channel-name" id="playingName">
+                    Nenhum canal selecionado
+                </div>
+                <div class="live-tag">● AO VIVO</div>
+            </div>
+
+        </div>
+
+        <!-- PESQUISA ABAIXO DO PLAYER -->
+        <div class="search-area">
+            <div class="search-box">
+                <span>⌕</span>
+                <input id="search"
+                    type="search"
+                    placeholder="Pesquisar canal..."
+                    autocomplete="off">
+            </div>
+        </div>
+
+    </div>
+
+    <!-- PASTAS E CANAIS -->
+
+    <main class="content">
+
+        <div class="section-heading">
+            <button class="back-btn" id="backButton" style="display:none">
+                ← Voltar
+            </button>
+
+            <h2 id="sectionTitle">TV AO VIVO</h2>
+
+            <span class="section-count" id="sectionCount"></span>
+        </div>
+
+        <div id="loading" class="loading" style="display:none">
+            Carregando...
+        </div>
+
+        <div id="folderGrid" class="folder-grid"></div>
+
+        <div id="channelList" class="channel-list"></div>
+
+        <div id="empty" class="empty" style="display:none">
+            Nenhum resultado encontrado.
+        </div>
+
+    </main>
+
+</div>
+
+<script>
+
+// ===================================
+// CONFIGURAÇÕES
+// ===================================
+
+let account = null;
+let categories = [];
+let channels = [];
+let currentCategory = null;
+let currentView = "folders";
+let hls = null;
+let activeChannel = null;
+
+const $ = id => document.getElementById(id);
+
+const loginScreen = $("loginScreen");
+const app = $("app");
+const video = $("video");
+
+
+// ===================================
+// FUNÇÕES AUXILIARES
+// ===================================
+
+function setLoading(value) {
+    $("loading").style.display = value ? "block" : "none";
+}
+
+function normalizeServer(url) {
+    url = url.trim().replace(/\/+$/, "");
+
+    if (!/^https?:\/\//i.test(url)) {
+        url = "http://" + url;
+    }
+
+    return url;
+}
+
+function showError(message) {
+    $("loginError").textContent = message;
+}
+
+async function apiRequest(action = "") {
+
+    const params = new URLSearchParams({
+        username: account.username,
+        password: account.password
+    });
+
+    if (action) params.set("action", action);
+
+    const url = account.server + "/player_api.php?" + params.toString();
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error("Erro ao conectar com o servidor.");
+    }
+
+    return await response.json();
+}
+
+
+// ===================================
+// LOGIN XTREAM
+// ===================================
+
+$("loginForm").addEventListener("submit", async function(e) {
+
+    e.preventDefault();
+
+    const name = $("name").value.trim();
+    const username = $("username").value.trim();
+    const password = $("password").value.trim();
+    const server = normalizeServer($("server").value);
+
+    if (!name || !username || !password || !server) {
+        showError("Preencha todos os campos.");
+        return;
+    }
+
+    const button = $("loginButton");
+
+    button.disabled = true;
+    button.textContent = "CONECTANDO...";
+    showError("");
+
+    account = {
+        name,
+        username,
+        password,
+        server
+    };
+
+    try {
+
+        const data = await apiRequest();
+
+        if (!data.user_info || Number(data.user_info.auth) !== 1) {
+            throw new Error("Usuário ou senha inválidos.");
+        }
+
+        loginScreen.style.display = "none";
+        app.style.display = "block";
+
+        $("playingName").textContent = "Bem-vindo, " + name;
+
+        await loadCategories();
+
+    } catch (error) {
+
+        showError(
+            error.message.includes("Failed to fetch")
+                ? "Falha de conexão. Verifique URL, servidor ou CORS."
+                : error.message
+        );
+
+    } finally {
+
+        button.disabled = false;
+        button.textContent = "ENTRAR";
+
+    }
+
+});
+
+
+// ===================================
+// CARREGAR PASTAS
+// ===================================
+
+async function loadCategories() {
+
+    currentView = "folders";
+    currentCategory = null;
+
+    $("sectionTitle").textContent = "TV AO VIVO";
+    $("backButton").style.display = "none";
+
+    $("folderGrid").innerHTML = "";
+    $("channelList").innerHTML = "";
+    $("search").value = "";
+
+    setLoading(true);
+
+    try {
+
+        categories = await apiRequest("get_live_categories");
+
+        if (!Array.isArray(categories)) {
+            throw new Error("Não foi possível carregar as pastas.");
+        }
+
+        renderFolders();
+
+    } catch(error) {
+
+        $("empty").style.display = "block";
+        $("empty").textContent = error.message;
+
+    } finally {
+
+        setLoading(false);
+
+    }
+}
+
+
+// ===================================
+// EXIBIR PASTAS
+// ===================================
+
+function renderFolders() {
+
+    $("folderGrid").innerHTML = "";
+    $("channelList").innerHTML = "";
+    $("empty").style.display = "none";
+
+    $("sectionTitle").textContent = "TV AO VIVO";
+    $("sectionCount").textContent = categories.length + " pastas";
+
+    categories.forEach(category => {
+
+        const folder = document.createElement("div");
+
+        folder.className = "folder";
+        folder.tabIndex = 0;
+
+        const icon = document.createElement("div");
+        icon.className = "folder-icon";
+        icon.textContent = "📁";
+
+        const name = document.createElement("div");
+        name.className = "folder-name";
+        name.textContent = category.category_name;
+
+        folder.append(icon, name);
+
+        folder.addEventListener("click", () => {
+            loadChannels(category);
+        });
+
+        folder.addEventListener("keydown", e => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                loadChannels(category);
+            }
+        });
+
+        $("folderGrid").appendChild(folder);
+
+    });
+
+}
+
+
+// ===================================
+// CARREGAR CANAIS DA PASTA
+// ===================================
+
+async function loadChannels(category) {
+
+    currentCategory = category;
+    currentView = "channels";
+
+    $("sectionTitle").textContent = category.category_name;
+    $("backButton").style.display = "block";
+
+    $("folderGrid").innerHTML = "";
+    $("channelList").innerHTML = "";
+    $("empty").style.display = "none";
+    $("search").value = "";
+
+    setLoading(true);
+
+    try {
+
+        const data = await apiRequest("get_live_streams");
+
+        channels = data.filter(channel =>
+            String(channel.category_id) === String(category.category_id)
+        );
+
+        renderChannels();
+
+    } catch(error) {
+
+        $("empty").style.display = "block";
+        $("empty").textContent = "Erro ao carregar canais.";
+
+    } finally {
+
+        setLoading(false);
+
+    }
+
+}
+
+
+// ===================================
+// EXIBIR CANAIS
+// ===================================
+
+function renderChannels() {
+
+    $("channelList").innerHTML = "";
+    $("folderGrid").innerHTML = "";
+    $("empty").style.display = "none";
+
+    const search = $("search").value.toLowerCase().trim();
+
+    const filtered = channels.filter(channel =>
+        channel.name.toLowerCase().includes(search)
+    );
+
+    $("sectionCount").textContent = filtered.length + " canais";
+
+    if (filtered.length === 0) {
+        $("empty").style.display = "block";
+        $("empty").textContent = "Nenhum canal encontrado.";
+        return;
+    }
+
+    filtered.forEach(channel => {
+
+        const item = document.createElement("button");
+        item.className = "channel";
+        item.type = "button";
+
+        if (activeChannel === String(channel.stream_id)) {
+            item.classList.add("active");
+        }
+
+        const logo = document.createElement("div");
+        logo.className = "channel-logo";
+
+        if (channel.stream_icon) {
+
+            const img = document.createElement("img");
+            img.src = channel.stream_icon;
+            img.alt = "";
+            img.loading = "lazy";
+
+            img.onerror = () => {
+                logo.textContent = "📺";
+            };
+
+            logo.appendChild(img);
+
+        } else {
+
+            logo.textContent = "📺";
+
+        }
+
+        const details = document.createElement("div");
+        details.className = "channel-details";
+
+        const title = document.createElement("strong");
+        title.textContent = channel.name;
+
+        const subtitle = document.createElement("small");
+        subtitle.textContent = "TV AO VIVO";
+
+        details.append(title, subtitle);
+
+        const play = document.createElement("div");
+        play.className = "channel-play";
+        play.textContent = "▶";
+
+        item.append(logo, details, play);
+
+        item.addEventListener("click", () => {
+            playChannel(channel);
+        });
+
+        $("channelList").appendChild(item);
+
+    });
+
+}
+
+
+// ===================================
+// PESQUISA
+// ===================================
+
+$("search").addEventListener("input", function() {
+
+    if (currentView === "channels") {
+        renderChannels();
+    } else {
+        renderFoldersSearch();
+    }
+
+});
+
+function renderFoldersSearch() {
+
+    const search = $("search").value.toLowerCase().trim();
+
+    $("folderGrid").innerHTML = "";
+
+    const filtered = categories.filter(category =>
+        category.category_name.toLowerCase().includes(search)
+    );
+
+    $("sectionCount").textContent = filtered.length + " pastas";
+
+    filtered.forEach(category => {
+
+        const folder = document.createElement("div");
+        folder.className = "folder";
+        folder.tabIndex = 0;
+
+        const icon = document.createElement("div");
+        icon.className = "folder-icon";
+        icon.textContent = "📁";
+
+        const name = document.createElement("div");
+        name.className = "folder-name";
+        name.textContent = category.category_name;
+
+        folder.append(icon, name);
+
+        folder.addEventListener("click", () => {
+            loadChannels(category);
+        });
+
+        $("folderGrid").appendChild(folder);
+
+    });
+
+    $("empty").style.display = filtered.length ? "none" : "block";
+    $("empty").textContent = "Nenhuma pasta encontrada.";
+
+}
+
+
+// ===================================
+// VOLTAR PARA PASTAS
+// ===================================
+
+$("backButton").addEventListener("click", () => {
+    loadCategories();
+});
+
+
+// ===================================
+// REPRODUZIR CANAL
+// ===================================
+
+function playChannel(channel) {
+
+    const streamId = String(channel.stream_id);
+
+    const streamURL =
+        account.server +
+        "/live/" +
+        encodeURIComponent(account.username) +
+        "/" +
+        encodeURIComponent(account.password) +
+        "/" +
+        encodeURIComponent(streamId) +
+        ".m3u8";
+
+    activeChannel = streamId;
+
+    $("playingName").textContent = channel.name;
+    $("placeholder").style.display = "none";
+
+    document.querySelectorAll(".channel").forEach(item => {
+        item.classList.remove("active");
+    });
+
+    // Atualiza destaque do canal
+    renderChannels();
+
+    if (hls) {
+        hls.destroy();
+        hls = null;
+    }
+
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+
+    video.onerror = function() {
+        console.error("Erro ao reproduzir o canal.");
+    };
+
+    // Navegadores com HLS nativo
+    if (video.canPlayType("application/vnd.apple.mpegurl")) {
+
+        video.src = streamURL;
+        video.play().catch(() => {});
+
+    }
+
+    // Outros navegadores
+    else if (window.Hls && Hls.isSupported()) {
+
+        hls = new Hls({
+            enableWorker: true,
+            lowLatencyMode: true
+        });
+
+        hls.loadSource(streamURL);
+        hls.attachMedia(video);
+
+        hls.on(Hls.Events.MANIFEST_PARSED, function() {
+            video.play().catch(() => {});
+        });
+
+        hls.on(Hls.Events.ERROR, function(event, data) {
+            if (data.fatal) {
+                console.error("Erro fatal no HLS:", data);
+                hls.destroy();
+                hls = null;
+            }
+        });
+
+    } else {
+
+        alert("Seu navegador não suporta esse formato de transmissão.");
+
+    }
+
+}
+
+
+// ===================================
+// SAIR
+// ===================================
+
+$("logoutButton").addEventListener("click", () => {
+
+    if (hls) {
+        hls.destroy();
+        hls = null;
+    }
+
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+
+    account = null;
+    categories = [];
+    channels = [];
+    currentCategory = null;
+    activeChannel = null;
+
+    app.style.display = "none";
+    loginScreen.style.display = "flex";
+
+    $("loginForm").reset();
+    $("loginError").textContent = "";
+    $("folderGrid").innerHTML = "";
+    $("channelList").innerHTML = "";
+
+});
+
+</script>
+
+</body>
+</html>
