@@ -296,18 +296,11 @@ export default async function handler(req, res) {
         });
 
         return res.status(502).json({
-
-            success: false,
-
-            error: error.name === "AbortError"
-                ? "Tempo limite de conexão excedido."
-                : "Falha na conexão com o servidor IPTV.",
-
-            details: error.message,
-
-            type: error.name
-
-        });
+    success: false,
+    error: error.message,
+    type: error.name,
+    details: error.cause?.message || null
+});
 
     }
 
