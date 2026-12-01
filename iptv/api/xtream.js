@@ -204,14 +204,18 @@ module.exports = async (req, res) => {
 
     } catch (error) {
 
-        console.error("Xtream API:", error.message);
+    console.error("ERRO XTREAM:", {
+        name: error.name,
+        message: error.message,
+        cause: error.cause
+    });
 
-        return res.status(502).json({
-            success: false,
-            error: error.name === "AbortError"
-                ? "Tempo limite de conexão excedido."
-                : error.message || "Falha na conexão IPTV."
-        });
+    return res.status(502).json({
+        success: false,
+        error: "Falha na conexão com o servidor IPTV.",
+        details: error.message,
+        type: error.name
+    });
 
-    }
+}
 };
