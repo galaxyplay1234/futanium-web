@@ -1,136 +1,63 @@
 
-import { lookup } from "node:dns/promises";
-import { isIPv4, isIPv6, isIP } from "node:net";
-
 const ALLOWED_ACTIONS = new Set([
     "",
     "get_live_categories",
-    "get_live_streams"
+    "get_live_streams",
+    "get_m3u"
 ]);
 
-// ===================================
-// VALIDAR IP PRIVADO
-// ===================================
-
-function isPrivateIP(ip) {
-    if (isIPv4(ip)) {
-        const p = ip.split(".").map(Number);
-
-        return (
-            p[0] === 10 ||
-            p[0] === 127 ||
-            p[0] === 0 ||
-            (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
-            (p[0] === 192 && p[1] === 168) ||
-            (p[0] === 169 && p[1] === 254) ||
-            p[0] >= 224
-        );
-    }
-
-    if (isIPv6(ip)) {
-        const normalized = ip.toLowerCase();
-
-        if (normalized.startsWith("::ffff:")) {
-            const mapped = normalized.substring(7);
-
-            if (isIPv4(mapped)) {
-                return isPrivateIP(mapped);
-            }
-        }
-
-        return (
-            normalized === "::1" ||
-            normalized === "::" ||
-            normalized.startsWith("fc") ||
-            normalized.startsWith("fd") ||
-            normalized.startsWith("fe80:") ||
-            normalized.startsWith("ff")
-        );
-    }
-
-    return true;
-}
-
-// ===================================
-// VALIDAR SERVIDOR
-// ===================================
-
-async function validateServer(server) {
-    let url;
-
-    try {
-        url = new URL(server.trim());
-    } catch {
-        throw new Error("URL do servidor inválida.");
-    }
+function normalizeServer(server) {
+    const url = new URL(server.trim());
 
     if (!["http:", "https:"].includes(url.protocol)) {
-        throw new Error("Protocolo não permitido.");
-    }
-
-    if (
-        !url.hostname ||
-        url.username ||
-        url.password ||
-        url.search ||
-        url.hash
-    ) {
-        throw new Error("Endereço do servidor inválido.");
-    }
-
-    const hostname = url.hostname.replace(/^\[|\]$/g, "");
-
-    if (
-        hostname === "localhost" ||
-        hostname.endsWith(".localhost") ||
-        hostname.endsWith(".local")
-    ) {
-        throw new Error("Endereço não permitido.");
-    }
-
-    if (isIP(hostname)) {
-        if (isPrivateIP(hostname)) {
-            throw new Error("Endereço IP não permitido.");
-        }
-    } else {
-        const addresses = await lookup(hostname, {
-            all: true,
-            verbatim: true
-        });
-
-        if (
-            !addresses.length ||
-            addresses.some(a => isPrivateIP(a.address))
-        ) {
-            throw new Error("Servidor não permitido.");
-        }
+        throw new Error("Servidor inválido.");
     }
 
     return url.origin;
 }
 
-// ===================================
-// API XTREAM
-// ===================================
+function parseM3U(content) {
+    const lines = content.split(/\r?\n/);
+    const channels = [];
+    let current = null;
+
+    for (const line of lines) {
+        const value = line.trim();
+
+        if (value.startsWith("#EXTINF:")) {
+            const name = value.split(",").slice(1).join(",").trim();
+            const group = value.match(/group-title="([^"]*)"/i);
+            const logo = value.match(/tvg-logo="([^"]*)"/i);
+            const id = value.match(/tvg-id="([^"]*)"/i);
+
+            current = {
+                name: name || "Canal sem nome",
+                category: group ? group[1] : "Outros",
+                logo: logo ? logo[1] : "",
+                stream_id: id ? id[1] : "",
+                url: ""
+            };
+        } else if (value && !value.startsWith("#") && current) {
+            current.url = value;
+            channels.push(current);
+            current = null;
+        }
+    }
+
+    return channels;
+}
 
 export default async function handler(req, res) {
-
-    res.setHeader(
-        "Content-Type",
-        "application/json; charset=utf-8"
-    );
-
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
 
-    // TESTE DA API
     if (req.method === "GET" && !req.query.action) {
         return res.status(200).json({
             ok: true,
-            message: "FUTANIUM XTREAM API ONLINE"
+            message: "FUTANIUM M3U API ONLINE"
         });
     }
 
-    // SOMENTE POST
     if (req.method !== "POST") {
         return res.status(405).json({
             success: false,
@@ -139,24 +66,21 @@ export default async function handler(req, res) {
     }
 
     const controller = new AbortController();
-    let timeout;
-    let response;
+    const timeout = setTimeout(() => controller.abort(), 30000);
 
     try {
-
         const {
             server,
             username,
             password,
-            action = ""
+            action = "get_m3u",
+            category = ""
         } = req.body || {};
 
-        // VALIDAR CAMPOS
         if (
             typeof server !== "string" ||
             typeof username !== "string" ||
             typeof password !== "string" ||
-            typeof action !== "string" ||
             !server.trim() ||
             !username.trim() ||
             !password
@@ -167,17 +91,6 @@ export default async function handler(req, res) {
             });
         }
 
-        if (
-            username.length > 200 ||
-            password.length > 200 ||
-            server.length > 500
-        ) {
-            return res.status(400).json({
-                success: false,
-                error: "Dados muito extensos."
-            });
-        }
-
         if (!ALLOWED_ACTIONS.has(action)) {
             return res.status(400).json({
                 success: false,
@@ -185,107 +98,77 @@ export default async function handler(req, res) {
             });
         }
 
-        // VALIDAR SERVIDOR
-        const baseURL = await validateServer(server);
+        const baseURL = normalizeServer(server);
 
-        // MONTAR PARÂMETROS
         const params = new URLSearchParams({
             username,
-            password
+            password,
+            type: "m3u_plus",
+            output: "hls"
         });
 
-        if (action) {
-            params.set("action", action);
-        }
+        const url = `${baseURL}/get.php?${params.toString()}`;
 
-        // URL XTREAM
-        const apiURL =
-            baseURL +
-            "/player_api.php?" +
-            params.toString();
-
-        // TIMEOUT
-        timeout = setTimeout(() => {
-            controller.abort();
-        }, 20000);
-
-        // REQUISIÇÃO
-        response = await fetch(apiURL, {
-            method: "GET",
+        const response = await fetch(url, {
             headers: {
-                "Accept": "application/json, text/plain, */*",
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
-                "Referer": baseURL + "/",
-                "Origin": baseURL
+                "Accept": "application/x-mpegURL, text/plain, */*",
+                "User-Agent": "Mozilla/5.0"
             },
-            redirect: "manual",
             signal: controller.signal
         });
 
-        // LER RESPOSTA
-        const responseText = await response.text();
-
-        // REDIRECIONAMENTO
-        if (
-            response.status >= 300 &&
-            response.status < 400
-        ) {
-            throw new Error(
-                "Servidor IPTV tentou redirecionar a conexão."
-            );
-        }
-
-        // VERIFICAR STATUS HTTP
         if (!response.ok) {
-            console.error("XTREAM STATUS:", response.status);
-            console.error(
-                "XTREAM RESPOSTA:",
-                responseText.slice(0, 1000)
-            );
-
             return res.status(502).json({
                 success: false,
-                error: "Erro do servidor IPTV",
-                status: response.status,
-                response: responseText.slice(0, 1000)
+                error: "Erro ao obter lista M3U.",
+                status: response.status
             });
         }
 
-        // CONVERTER JSON
-        let data;
+        const content = await response.text();
 
-        try {
-            data = JSON.parse(responseText);
-        } catch {
-            throw new Error(
-                "Servidor IPTV não retornou JSON válido. Resposta: " +
-                responseText.slice(0, 300)
-            );
+        if (!content.includes("#EXTM3U")) {
+            throw new Error("O servidor não retornou uma lista M3U válida.");
         }
 
-        // RETORNAR RESULTADO
-        return res.status(200).json(data);
+        const channels = parseM3U(content);
+
+        const categories = [
+            ...new Set(channels.map(channel => channel.category))
+        ].map((name, index) => ({
+            category_id: String(index + 1),
+            category_name: name
+        }));
+
+        if (action === "get_live_categories") {
+            return res.status(200).json(categories);
+        }
+
+        if (action === "get_live_streams") {
+            const filtered = category
+                ? channels.filter(channel => channel.category === category)
+                : channels;
+
+            return res.status(200).json(filtered);
+        }
+
+        return res.status(200).json({
+            success: true,
+            total: channels.length,
+            categories,
+            channels
+        });
 
     } catch (error) {
-
-        console.error("ERRO XTREAM:", {
-            name: error.name,
-            message: error.message
-        });
+        console.error("ERRO M3U:", error.message);
 
         return res.status(502).json({
             success: false,
             error: error.name === "AbortError"
-                ? "Tempo limite de conexão com servidor IPTV."
-                : error.message,
-            type: error.name
+                ? "Tempo limite ao baixar a lista M3U."
+                : error.message
         });
-
     } finally {
-
-        if (timeout) {
-            clearTimeout(timeout);
-        }
-
+        clearTimeout(timeout);
     }
 }
