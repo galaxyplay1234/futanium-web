@@ -114,6 +114,7 @@ async function validateServer(server) {
 // ===================================
 
 export default async function handler(req, res) {
+
     res.setHeader(
         "Content-Type",
         "application/json; charset=utf-8"
@@ -139,8 +140,10 @@ export default async function handler(req, res) {
 
     const controller = new AbortController();
     let timeout;
+    let response;
 
     try {
+
         const {
             server,
             username,
@@ -208,24 +211,37 @@ export default async function handler(req, res) {
 
         // REQUISIÇÃO
         response = await fetch(apiURL, {
-    method: "GET",
-    headers: {
-        "Accept": "application/json, text/plain, */*",
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
-        "Referer": baseURL + "/",
-        "Origin": baseURL
-    },
-    redirect: "manual",
-    signal: controller.signal
-});
+            method: "GET",
+            headers: {
+                "Accept": "application/json, text/plain, */*",
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+                "Referer": baseURL + "/",
+                "Origin": baseURL
+            },
+            redirect: "manual",
+            signal: controller.signal
+        });
 
         // LER RESPOSTA
         const responseText = await response.text();
 
+        // REDIRECIONAMENTO
+        if (
+            response.status >= 300 &&
+            response.status < 400
+        ) {
+            throw new Error(
+                "Servidor IPTV tentou redirecionar a conexão."
+            );
+        }
+
         // VERIFICAR STATUS HTTP
         if (!response.ok) {
             console.error("XTREAM STATUS:", response.status);
-            console.error("XTREAM RESPOSTA:", responseText.slice(0, 1000));
+            console.error(
+                "XTREAM RESPOSTA:",
+                responseText.slice(0, 1000)
+            );
 
             return res.status(502).json({
                 success: false,
@@ -242,7 +258,8 @@ export default async function handler(req, res) {
             data = JSON.parse(responseText);
         } catch {
             throw new Error(
-                "Servidor IPTV não retornou JSON válido."
+                "Servidor IPTV não retornou JSON válido. Resposta: " +
+                responseText.slice(0, 300)
             );
         }
 
@@ -250,6 +267,7 @@ export default async function handler(req, res) {
         return res.status(200).json(data);
 
     } catch (error) {
+
         console.error("ERRO XTREAM:", {
             name: error.name,
             message: error.message
@@ -264,8 +282,10 @@ export default async function handler(req, res) {
         });
 
     } finally {
+
         if (timeout) {
             clearTimeout(timeout);
         }
+
     }
 }
