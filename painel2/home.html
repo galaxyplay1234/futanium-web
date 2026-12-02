@@ -2970,40 +2970,49 @@ function renderGames() {
 
   function getGameStatus(game) {
 
-    const [year, month, day] = (game.date || "")
-      .split("-").map(Number);
+  const [year, month, day] = (game.date || "")
+    .split("-").map(Number);
 
-    const cleanTime = (game.time || "")
-      .replace("h", ":");
+  const cleanTime = (game.time || "")
+    .replace("h", ":");
 
-    const [hour, minute] = cleanTime
-      .split(":").map(v => parseInt(v) || 0);
+  const [hour, minute] = cleanTime
+    .split(":").map(v => parseInt(v) || 0);
 
-    const gameDate = new Date(
-      year,
-      month - 1,
-      day,
-      hour,
-      minute,
-      0
-    );
+  const gameDate = new Date(
+    year,
+    month - 1,
+    day,
+    hour,
+    minute,
+    0
+  );
 
-    const diffMinutes =
-      (nowSP.getTime() - gameDate.getTime()) / 60000;
+  const diffMinutes =
+    (nowSP.getTime() - gameDate.getTime()) / 60000;
 
-    // 0 = ao vivo
-    if (diffMinutes >= 0 && diffMinutes < 130) {
-      return 0;
-    }
+  // NBA: 2h40 (160 minutos)
+  // Outros campeonatos: 130 minutos
+  const champName = String(game.champ || "").toLowerCase();
 
-    // 2 = encerrado
-    if (diffMinutes >= 130) {
-      return 2;
-    }
+  const isNBA =
+    champName.includes("nba");
 
-    // 1 = ainda não começou
-    return 1;
+  const liveDuration = isNBA ? 160 : 130;
+
+  // 0 = ao vivo
+  if (diffMinutes >= 0 && diffMinutes < liveDuration) {
+    return 0;
   }
+
+  // 2 = encerrado
+  if (diffMinutes >= liveDuration) {
+    return 2;
+  }
+
+  // 1 = ainda não começou
+  return 1;
+}
 
   gamesArr.sort((a, b) => {
 
