@@ -240,6 +240,7 @@ function processGames(data, isMaster) {
     const matchMinutes =
       h * 60 + m;
 
+    
     // =================================================
     // LIVE / ENCERRADO
     // =================================================
@@ -276,18 +277,27 @@ function processGames(data, isMaster) {
       const diffMinutes =
         (nowDateTime - matchDateTime) / 60000;
 
+      // Identifica NBA pelo nome do campeonato
+      const isNBA =
+        (game.champ || "").toLowerCase().includes("nba");
+
+      // NBA: 2h40 | Demais: 2h10
+      const finishMinutes =
+        isNBA ? 160 : 130;
+
       if (
         diffMinutes >= 0 &&
-        diffMinutes < 130
+        diffMinutes < finishMinutes
       ) {
         isLive = true;
       }
 
-      if (diffMinutes >= 130) {
+      if (diffMinutes >= finishMinutes) {
         isFinished = true;
       }
 
     }
+
 
     // =================================================
     // MINUTOS ATÉ O JOGO
