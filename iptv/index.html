@@ -1,10 +1,13 @@
+
 const HTML = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Futanium IPTV</title>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/clappr@latest/dist/clappr.min.js"></script>
+
 <style>
 :root{--bg:#090b10;--panel:#121722;--panel2:#1a2230;--red:#e32636;--text:#f5f6fa;--muted:#929bad}
 *{box-sizing:border-box}
@@ -26,7 +29,8 @@ input:focus{border-color:var(--red)}
 .account{display:flex;align-items:center;justify-content:space-between;background:#0b1018;padding:10px;border-radius:8px;margin:7px 0;gap:8px}
 .account button{width:auto}
 .playerbox{background:#000;border-radius:12px;overflow:hidden}
-video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+#player{display:block;width:100%;aspect-ratio:16/9;background:#000}
+#player video{width:100%;height:100%;object-fit:contain}
 .now{padding:12px;background:var(--panel);border-radius:0 0 10px 10px}
 .toolbar{display:flex;gap:9px;margin:15px 0;flex-wrap:wrap}
 .toolbar input{flex:1;min-width:180px;margin:0}
@@ -74,7 +78,7 @@ video{display:block;width:100%;aspect-ratio:16/9;background:#000}
 
  <section id="app" class="hidden">
   <div class="playerbox">
-   <video id="video" controls playsinline></video>
+   <div id="player"></div>
    <div class="now">
     <strong id="currentName">Selecione um canal</strong>
     <div class="small" id="currentAccount"></div>
@@ -94,13 +98,18 @@ video{display:block;width:100%;aspect-ratio:16/9;background:#000}
 <script>
 const $ = id => document.getElementById(id);
 const STORAGE = "futanium_xtream_accounts_v1";
+
 let accounts = [];
 let current = null;
 let allChannels = [];
 let currentCategory = null;
-let hls = null;
+let clapprPlayer = null;
 
-try { accounts = JSON.parse(localStorage.getItem(STORAGE) || "[]"); } catch(e) { accounts = []; }
+try {
+ accounts = JSON.parse(localStorage.getItem(STORAGE) || "[]");
+} catch(e) {
+ accounts = [];
+}
 
 function saveAccounts(){
  localStorage.setItem(STORAGE, JSON.stringify(accounts));
@@ -110,20 +119,26 @@ function saveAccounts(){
 function renderAccounts(){
  const box = $("savedAccounts");
  box.innerHTML = "";
+
  if(!accounts.length){
   box.innerHTML = '<p class="small">Nenhuma conta salva.</p>';
   return;
  }
+
  accounts.forEach((a,i)=>{
   const div = document.createElement("div");
   div.className = "account";
+
   const name = document.createElement("span");
   name.textContent = a.name || a.username;
+
   const actions = document.createElement("div");
+
   const use = document.createElement("button");
   use.className = "secondary";
   use.textContent = "Entrar";
   use.onclick = ()=>connectAccount(a);
+
   const del = document.createElement("button");
   del.className = "secondary";
   del.textContent = "Excluir";
@@ -131,6 +146,7 @@ function renderAccounts(){
    accounts.splice(i,1);
    saveAccounts();
   };
+
   actions.append(use,del);
   div.append(name,actions);
   box.append(div);
@@ -148,29 +164,41 @@ async function apiRequest(account,action){
    action:action || ""
   })
  });
+
  const data = await response.json();
- if(!response.ok) throw new Error(data.error || "Erro na conexão.");
+
+ if(!response.ok) {
+  throw new Error(data.error || "Erro na conexão.");
+ }
+
  return data;
 }
 
 async function connectAccount(account){
  $("loginStatus").textContent = "Conectando...";
  $("connect").disabled = true;
+
  try{
   const data = await apiRequest(account,"");
+
   if(!data.user_info || Number(data.user_info.auth) !== 1){
    throw new Error("Usuário ou senha inválidos.");
   }
+
   current = account;
+
   if(!accounts.some(a=>a.server===account.server && a.username===account.username)){
    accounts.push(account);
    saveAccounts();
   }
+
   $("login").classList.add("hidden");
   $("app").classList.remove("hidden");
   $("logout").classList.remove("hidden");
   $("currentAccount").textContent = account.name || account.username;
+
   await loadCategories();
+
  }catch(e){
   $("loginStatus").textContent = e.message || "Não foi possível conectar.";
  }finally{
@@ -185,10 +213,12 @@ $("connect").onclick = ()=>{
   username:$("username").value.trim(),
   password:$("password").value
  };
+
  if(!account.server || !account.username || !account.password){
   $("loginStatus").textContent = "Preencha servidor, usuário e senha.";
   return;
  }
+
  connectAccount(account);
 };
 
@@ -196,13 +226,23 @@ async function loadCategories(){
  $("categories").innerHTML = "";
  $("channels").innerHTML = "";
  $("listStatus").textContent = "Carregando categorias...";
+
  try{
   const cats = await apiRequest(current,"get_live_categories");
-  if(!Array.isArray(cats)) throw new Error("Não foi possível carregar as categorias.");
+
+  if(!Array.isArray(cats)){
+   throw new Error("Não foi possível carregar as categorias.");
+  }
+
   $("categories").innerHTML = "";
   addCategory("Todos",null);
-  cats.forEach(c=>addCategory(c.category_name,c.category_id));
+
+  cats.forEach(c=>{
+   addCategory(c.category_name,c.category_id);
+  });
+
   await loadChannels();
+
  }catch(e){
   $("listStatus").textContent = e.message;
  }
@@ -210,27 +250,47 @@ async function loadCategories(){
 
 function addCategory(name,id){
  const btn = document.createElement("button");
+
  btn.className = "cat" + (id===currentCategory ? " active" : "");
  btn.textContent = name;
+
  btn.onclick = ()=>{
   currentCategory = id;
-  document.querySelectorAll(".cat").forEach(b=>b.classList.remove("active"));
+
+  document.querySelectorAll(".cat").forEach(b=>{
+   b.classList.remove("active");
+  });
+
   btn.classList.add("active");
   renderChannels();
  };
+
  $("categories").append(btn);
 }
 
 async function loadChannels(){
  $("listStatus").textContent = "Carregando canais...";
+
  try{
   const data = await apiRequest(current,"get_live_streams");
-  if(!Array.isArray(data)) throw new Error("Não foi possível carregar os canais.");
+
+  if(!Array.isArray(data)){
+   throw new Error("Não foi possível carregar os canais.");
+  }
+
   allChannels = data;
   currentCategory = null;
-  document.querySelectorAll(".cat").forEach(b=>b.classList.remove("active"));
-  if($("categories").firstElementChild) $("categories").firstElementChild.classList.add("active");
+
+  document.querySelectorAll(".cat").forEach(b=>{
+   b.classList.remove("active");
+  });
+
+  if($("categories").firstElementChild){
+   $("categories").firstElementChild.classList.add("active");
+  }
+
   renderChannels();
+
  }catch(e){
   $("listStatus").textContent = e.message;
  }
@@ -238,17 +298,30 @@ async function loadChannels(){
 
 function renderChannels(){
  const term = $("search").value.toLowerCase().trim();
+
  const filtered = allChannels.filter(c=>{
-  const categoryMatch = currentCategory===null || String(c.category_id)===String(currentCategory);
-  const searchMatch = (c.name || "").toLowerCase().includes(term);
+  const categoryMatch =
+   currentCategory===null ||
+   String(c.category_id)===String(currentCategory);
+
+  const searchMatch =
+   (c.name || "").toLowerCase().includes(term);
+
   return categoryMatch && searchMatch;
  });
+
  $("channels").innerHTML = "";
- $("listTitle").textContent = currentCategory===null ? "Canais" : "Canais da categoria";
- $("listStatus").textContent = filtered.length ? "" : "Nenhum canal encontrado.";
+
+ $("listTitle").textContent =
+  currentCategory===null ? "Canais" : "Canais da categoria";
+
+ $("listStatus").textContent =
+  filtered.length ? "" : "Nenhum canal encontrado.";
+
  filtered.forEach(channel=>{
   const btn = document.createElement("button");
   btn.className = "channel";
+
   if(channel.stream_icon){
    const img = document.createElement("img");
    img.src = channel.stream_icon;
@@ -261,60 +334,89 @@ function renderChannels(){
    placeholder.textContent = "TV";
    btn.append(placeholder);
   }
+
   const name = document.createElement("span");
   name.className = "channel-name";
   name.textContent = channel.name || "Canal";
+
   btn.append(name);
   btn.onclick = ()=>playChannel(channel);
+
   $("channels").append(btn);
  });
 }
 
 function playChannel(channel){
  if(!current) return;
+
  const base = current.server.replace(/\\/+$/,"");
+
  const streamURL = base + "/live/" +
   encodeURIComponent(current.username) + "/" +
   encodeURIComponent(current.password) + "/" +
   encodeURIComponent(channel.stream_id) + ".m3u8";
 
  $("currentName").textContent = channel.name || "Canal";
- const video = $("video");
- if(hls){hls.destroy();hls=null;}
- video.pause();
- video.removeAttribute("src");
- video.load();
+ $("listStatus").textContent = "Carregando transmissão...";
 
- if(video.canPlayType("application/vnd.apple.mpegurl")){
-  video.src = streamURL;
-  video.play().catch(()=>{});
- }else if(window.Hls && Hls.isSupported()){
-  hls = new Hls();
-  hls.loadSource(streamURL);
-  hls.attachMedia(video);
-  hls.on(Hls.Events.MANIFEST_PARSED,()=>video.play().catch(()=>{}));
-  hls.on(Hls.Events.ERROR,(event,data)=>{
-   if(data.fatal) $("listStatus").textContent = "Não foi possível reproduzir este canal.";
+ if(clapprPlayer){
+  clapprPlayer.destroy();
+  clapprPlayer = null;
+ }
+
+ $("player").innerHTML = "";
+
+ try{
+  clapprPlayer = new Clappr.Player({
+   source:streamURL,
+   parentId:"#player",
+   width:"100%",
+   height:"100%",
+   autoPlay:true,
+   mute:false,
+   playback:{
+    playInline:true
+   }
   });
- }else{
-  $("listStatus").textContent = "Seu navegador não suporta HLS.";
+
+  clapprPlayer.on(Clappr.Events.PLAYER_PLAY,function(){
+   $("listStatus").textContent = "";
+  });
+
+  clapprPlayer.on(Clappr.Events.PLAYER_ERROR,function(){
+   $("listStatus").textContent =
+    "Erro ao reproduzir. Verifique o acesso ao M3U8.";
+  });
+
+ }catch(error){
+  $("listStatus").textContent = "Erro ao iniciar o Clappr.";
+  console.error(error);
  }
 }
 
 $("search").addEventListener("input",renderChannels);
+
 $("back").onclick = ()=>{
  currentCategory = null;
- document.querySelectorAll(".cat").forEach((b,i)=>b.classList.toggle("active",i===0));
+
+ document.querySelectorAll(".cat").forEach((b,i)=>{
+  b.classList.toggle("active",i===0);
+ });
+
  renderChannels();
 };
 
 $("logout").onclick = ()=>{
- if(hls){hls.destroy();hls=null;}
- $("video").pause();
- $("video").removeAttribute("src");
- $("video").load();
+ if(clapprPlayer){
+  clapprPlayer.destroy();
+  clapprPlayer = null;
+ }
+
+ $("player").innerHTML = "";
+
  current = null;
  allChannels = [];
+
  $("app").classList.add("hidden");
  $("login").classList.remove("hidden");
  $("logout").classList.add("hidden");
@@ -331,8 +433,10 @@ export default {
     const url = new URL(request.url);
 
     // Entrega a interface do Futanium
-    if (request.method === "GET" &&
-        (url.pathname === "/" || url.pathname === "/index.html")) {
+    if (
+      request.method === "GET" &&
+      (url.pathname === "/" || url.pathname === "/index.html")
+    ) {
       return new Response(HTML, {
         headers: {
           "Content-Type": "text/html; charset=UTF-8",
@@ -348,12 +452,14 @@ export default {
       }
 
       const origin = request.headers.get("Origin");
+
       if (origin && origin !== url.origin) {
         return json({ error: "Origem não autorizada." }, 403);
       }
 
       try {
         const body = await request.json();
+
         const server = String(body.server || "").trim();
         const username = String(body.username || "").trim();
         const password = String(body.password || "");
@@ -374,15 +480,17 @@ export default {
         }
 
         let base;
+
         try {
           base = new URL(
-            /^[a-z]+:\/\//i.test(server) ? server : "http://" + server
-          );
+  /^[a-z]+:\/\//i.test(server) ? server : "http://" + server
+);
         } catch {
           return json({ error: "Endereço do servidor inválido." }, 400);
         }
 
         const host = base.hostname.toLowerCase();
+
         const privateHost =
           host === "localhost" ||
           host.endsWith(".local") ||
@@ -403,12 +511,19 @@ export default {
 
         base.search = "";
         base.hash = "";
-        if (!base.pathname.endsWith("/")) base.pathname += "/";
+
+        if (!base.pathname.endsWith("/")) {
+          base.pathname += "/";
+        }
 
         const apiURL = new URL("player_api.php", base);
+
         apiURL.searchParams.set("username", username);
         apiURL.searchParams.set("password", password);
-        if (action) apiURL.searchParams.set("action", action);
+
+        if (action) {
+          apiURL.searchParams.set("action", action);
+        }
 
         const upstream = await fetch(apiURL.toString(), {
           method: "GET",
@@ -420,7 +535,9 @@ export default {
         });
 
         if (upstream.status >= 300 && upstream.status < 400) {
-          return json({ error: "O servidor IPTV redirecionou a conexão." }, 502);
+          return json({
+            error: "O servidor IPTV redirecionou a conexão."
+          }, 502);
         }
 
         if (!upstream.ok) {
@@ -430,18 +547,23 @@ export default {
         }
 
         const text = await upstream.text();
+
         let data;
 
         try {
           data = JSON.parse(text);
         } catch {
-          return json({ error: "O servidor IPTV não retornou JSON válido." }, 502);
+          return json({
+            error: "O servidor IPTV não retornou JSON válido."
+          }, 502);
         }
 
         return json(data, 200);
 
       } catch (error) {
-        return json({ error: "Erro ao processar a conexão Xtream." }, 500);
+        return json({
+          error: "Erro ao processar a conexão Xtream."
+        }, 500);
       }
     }
 
@@ -458,4 +580,3 @@ function json(data, status = 200) {
     }
   });
 }
-
