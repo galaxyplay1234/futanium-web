@@ -1213,6 +1213,7 @@ return result;
 
 
 
+
 // ============================================
 // ACESSO MASTER POR IP
 // ============================================
@@ -1220,32 +1221,67 @@ return result;
 let currentMasterIP = "";
 
 async function detectPublicIPv4() {
-  const response = await fetch("https://api4.ipify.org?format=json");
 
-  if (!response.ok) {
-    throw new Error("Não foi possível detectar IPv4");
-  }
-
-  const data = await response.json();
-  const ip = String(data.ip || "").trim();
+  const services = [
+    {
+      url: "https://api4.ipify.org?format=json",
+      type: "json"
+    },
+    {
+      url: "https://ipv4.icanhazip.com/",
+      type: "text"
+    }
+  ];
 
   const ipv4Regex =
     /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
 
-  if (!ipv4Regex.test(ip)) {
-    throw new Error("IPv4 inválido");
+  for (const service of services) {
+
+    try {
+
+      const response = await fetch(service.url);
+
+      if (!response.ok) continue;
+
+      let ip;
+
+      if (service.type === "json") {
+        const data = await response.json();
+        ip = String(data.ip || "").trim();
+      } else {
+        ip = (await response.text()).trim();
+      }
+
+      if (ipv4Regex.test(ip)) {
+        return ip;
+      }
+
+    } catch (error) {
+
+      console.log(
+        "Falha ao detectar IPv4:",
+        service.url,
+        error
+      );
+
+    }
+
   }
 
-  return ip;
+  throw new Error("Não foi possível detectar IPv4");
+
 }
 
 async function loadMasterIP() {
-  if (!API_TOKEN) return;
 
   const checkbox = document.getElementById("master-ip-toggle");
   const ipLabel = document.getElementById("master-current-ip");
 
+  if (!checkbox || !ipLabel || !API_TOKEN) return;
+
   try {
+
     currentMasterIP = await detectPublicIPv4();
 
     const data = await apiRequest(
@@ -1256,9 +1292,15 @@ async function loadMasterIP() {
     checkbox.checked = Boolean(data.isMaster);
 
   } catch (error) {
+
     console.error("Erro ao detectar IPv4:", error);
+
+    currentMasterIP = "";
+
     ipLabel.textContent = "Erro ao detectar IPv4";
+
   }
+
 }
 
 document.getElementById("master-ip-toggle")
@@ -1308,6 +1350,7 @@ document.getElementById("master-ip-toggle")
     }
 
   });
+
 
 
 // ===== LOGIN NO WORKER =====
