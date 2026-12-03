@@ -1221,34 +1221,52 @@ return result;
 }
 
 
+
 // ============================================
 // ACESSO MASTER POR IP
 // ============================================
 
 let currentMasterIP = "";
 
-async function loadMasterIP() {
+async function detectPublicIPv4() {
+  const response = await fetch("https://api4.ipify.org?format=json");
 
+  if (!response.ok) {
+    throw new Error("Não foi possível detectar IPv4");
+  }
+
+  const data = await response.json();
+  const ip = String(data.ip || "").trim();
+
+  const ipv4Regex =
+    /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
+
+  if (!ipv4Regex.test(ip)) {
+    throw new Error("IPv4 inválido");
+  }
+
+  return ip;
+}
+
+async function loadMasterIP() {
   if (!API_TOKEN) return;
 
   const checkbox = document.getElementById("master-ip-toggle");
   const ipLabel = document.getElementById("master-current-ip");
 
   try {
+    currentMasterIP = await detectPublicIPv4();
 
-    const data = await apiRequest("/api/master-ips/current");
+    const data = await apiRequest(
+      `/api/master-ips/current?ip=${encodeURIComponent(currentMasterIP)}`
+    );
 
-    currentMasterIP = data.ip || "";
-
-    ipLabel.textContent = currentMasterIP || "IP indisponível";
-
+    ipLabel.textContent = data.ip || currentMasterIP;
     checkbox.checked = Boolean(data.isMaster);
 
   } catch (error) {
-
-    console.error("Erro ao detectar IP:", error);
-    ipLabel.textContent = "Erro ao detectar";
-
+    console.error("Erro ao detectar IPv4:", error);
+    ipLabel.textContent = "Erro ao detectar IPv4";
   }
 }
 
@@ -1256,15 +1274,23 @@ document.getElementById("master-ip-toggle")
   .addEventListener("change", async function() {
 
     const checkbox = this;
+    const previousState = !checkbox.checked;
 
     checkbox.disabled = true;
 
     try {
 
+      if (!currentMasterIP) {
+        throw new Error("IPv4 ainda não foi detectado");
+      }
+
       if (checkbox.checked) {
 
         await apiRequest("/api/master-ips/authorize-current", {
-          method: "POST"
+          method: "POST",
+          body: JSON.stringify({
+            ip: currentMasterIP
+          })
         });
 
       } else {
@@ -1280,7 +1306,7 @@ document.getElementById("master-ip-toggle")
 
     } catch (error) {
 
-      checkbox.checked = !checkbox.checked;
+      checkbox.checked = previousState;
 
       alert("Erro ao alterar autorização: " + error.message);
 
@@ -1291,6 +1317,7 @@ document.getElementById("master-ip-toggle")
     }
 
   });
+
 
 // ===== LOGIN NO WORKER =====
 
