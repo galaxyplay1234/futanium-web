@@ -614,6 +614,28 @@ TV
 <div id="tab-console" class="tab-content hidden">
 
   <div class="flex justify-between items-center mb-4 gap-2">
+    
+    <!-- ACESSO MASTER POR IP -->
+<div class="bg-white rounded shadow p-3 mb-4">
+  <label class="flex items-center justify-between cursor-pointer">
+
+    <span class="flex items-center gap-2 font-semibold text-gray-800">
+      <input
+        type="checkbox"
+        id="master-ip-toggle"
+        class="w-5 h-5 accent-blue-600">
+      Liberar IP
+    </span>
+
+    <span
+      id="master-current-ip"
+      class="text-sm font-semibold text-gray-600">
+      Detectando...
+    </span>
+
+  </label>
+</div>
+    
     <div>
       <h2 class="text-lg sm:text-xl font-semibold">
         Monitor Cloudflare D1
@@ -1184,6 +1206,78 @@ if (
 
 return result;
 }
+
+
+// ============================================
+// ACESSO MASTER POR IP
+// ============================================
+
+let currentMasterIP = "";
+
+async function loadMasterIP() {
+
+  if (!API_TOKEN) return;
+
+  const checkbox = document.getElementById("master-ip-toggle");
+  const ipLabel = document.getElementById("master-current-ip");
+
+  try {
+
+    const data = await apiRequest("/api/master-ips/current");
+
+    currentMasterIP = data.ip || "";
+
+    ipLabel.textContent = currentMasterIP || "IP indisponível";
+
+    checkbox.checked = Boolean(data.isMaster);
+
+  } catch (error) {
+
+    console.error("Erro ao detectar IP:", error);
+    ipLabel.textContent = "Erro ao detectar";
+
+  }
+}
+
+document.getElementById("master-ip-toggle")
+  .addEventListener("change", async function() {
+
+    const checkbox = this;
+
+    checkbox.disabled = true;
+
+    try {
+
+      if (checkbox.checked) {
+
+        await apiRequest("/api/master-ips/authorize-current", {
+          method: "POST"
+        });
+
+      } else {
+
+        await apiRequest(
+          `/api/master-ips/${encodeURIComponent(currentMasterIP)}`,
+          { method: "DELETE" }
+        );
+
+      }
+
+      await loadMasterIP();
+
+    } catch (error) {
+
+      checkbox.checked = !checkbox.checked;
+
+      alert("Erro ao alterar autorização: " + error.message);
+
+    } finally {
+
+      checkbox.disabled = false;
+
+    }
+
+  });
 
 // ===== LOGIN NO WORKER =====
 
@@ -1905,6 +1999,7 @@ if (tab === "buttons") {
 
 if (tab === "console") {
   loadConsoleHistory();
+  loadMasterIP();
 }
 
 if (tab === "import") {
