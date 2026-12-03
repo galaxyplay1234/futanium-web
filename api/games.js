@@ -11,7 +11,6 @@ const WORKER_URL =
 const CACHE_DURATION = 60 * 1000;
 
 // Cache separado por tipo de acesso.
-// Isso evita misturar IP Master e usuário comum.
 let gamesCache = {
   master: null,
   normal: null
@@ -23,7 +22,7 @@ let gamesCacheTime = {
 };
 
 // =====================================================
-// IPs MASTER
+// IPs MASTER ANTIGOS
 // =====================================================
 
 const MASTER_IPS = [
@@ -32,8 +31,40 @@ const MASTER_IPS = [
   "177.75.111.157",
   "45.7.150.13",
   "177.30.180.147",
-  "45.7.148.93" 
+  "45.7.148.93"
 ];
+
+// =====================================================
+// VERIFICAR IP MASTER NO CLOUDFLARE D1
+// =====================================================
+
+async function checkMasterIP(ip) {
+
+  try {
+
+    if (!ip) return false;
+
+    const response = await fetch(
+      `${WORKER_URL}/api/master-ips/check?ip=${encodeURIComponent(ip)}`
+    );
+
+    if (!response.ok) {
+      throw new Error(`Worker respondeu ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    return data.isMaster === true;
+
+  } catch (err) {
+
+    console.error("Erro ao verificar IP Master:", err);
+
+    return false;
+
+  }
+
+}
 
 // =====================================================
 // ANALYTICS FIREBASE RTDB
@@ -240,7 +271,6 @@ function processGames(data, isMaster) {
     const matchMinutes =
       h * 60 + m;
 
-    
     // =================================================
     // LIVE / ENCERRADO
     // =================================================
@@ -277,11 +307,9 @@ function processGames(data, isMaster) {
       const diffMinutes =
         (nowDateTime - matchDateTime) / 60000;
 
-      // Identifica NBA pelo nome do campeonato
       const isNBA =
         (game.champ || "").toLowerCase().includes("nba");
 
-      // NBA: 2h40 | Demais: 2h10
       const finishMinutes =
         isNBA ? 160 : 130;
 
@@ -297,7 +325,6 @@ function processGames(data, isMaster) {
       }
 
     }
-
 
     // =================================================
     // MINUTOS ATÉ O JOGO
@@ -347,10 +374,6 @@ function processGames(data, isMaster) {
 
     // =================================================
     // CANAIS
-    // Mantém a ordem original do painel.
-    // Não ordenar este array aqui.
-    // A TV organiza os canais usando tvOrder
-    // no GameAdapter.
     // =================================================
 
     const allButtons = (game.channels || []).map(
@@ -527,13 +550,22 @@ export default async function handler(req, res) {
     const forwarded =
       req.headers["x-forwarded-for"];
 
-    const userIP =
+    let userIP =
       forwarded
-        ? forwarded.split(",")[0].trim()
+        ? String(forwarded).split(",")[0].trim()
         : req.socket.remoteAddress || "";
 
+    if (userIP.startsWith("::ffff:")) {
+      userIP = userIP.substring(7);
+    }
+
+    // =================================================
+    // VERIFICAR MASTER
+    // =================================================
+
     const isMaster =
-      MASTER_IPS.includes(userIP);
+      MASTER_IPS.includes(userIP) ||
+      await checkMasterIP(userIP);
 
     const cacheKey =
       isMaster ? "master" : "normal";
@@ -542,7 +574,6 @@ export default async function handler(req, res) {
     // ANALYTICS
     // =================================================
 
-    // Continua sendo atualizado em toda requisição.
     await updateAnalytics(userIP);
 
     // =================================================
