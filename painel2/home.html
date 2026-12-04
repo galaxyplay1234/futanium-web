@@ -194,22 +194,24 @@ Versões
 <div id="versionStats"
 class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
 </div>
-      <div class="flex items-center justify-between gap-2 mb-4">
+      <div class="flex items-start justify-between gap-1 mb-4">
 
-  <h2 class="text-lg sm:text-xl font-semibold flex items-center gap-2 whitespace-nowrap">
+  <!-- Título -->
+  <h2 class="text-lg font-semibold flex items-center gap-1 whitespace-nowrap">
     Jogos Adicionados
     <span id="games-total" class="text-sm font-medium text-gray-400">
       0
     </span>
   </h2>
 
-  <div class="flex items-center gap-2 shrink-0">
+  <!-- Controles -->
+  <div class="flex flex-col items-end gap-1">
 
     <label class="flex items-center gap-1 text-xs text-gray-500 cursor-pointer whitespace-nowrap">
       <input
         type="checkbox"
         id="toggle-all-hidden"
-        class="w-3.5 h-3.5">
+        class="w-3 h-3">
       <span>Ocultar todos</span>
     </label>
 
@@ -217,7 +219,7 @@ class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
       type="button"
       id="delete-all-games"
       onclick="deleteAllGamesForSelectedDate()"
-      class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded-lg text-xs font-normal whitespace-nowrap">
+      class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-xs font-normal leading-tight">
       Excluir todos
     </button>
 
