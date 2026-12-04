@@ -197,21 +197,33 @@ class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
       <div class="flex items-center justify-between mb-4">
 
   <h2 class="text-lg sm:text-xl font-semibold flex items-center gap-2">
-  Jogos Adicionados
-  <span id="games-total"
-        class="text-sm font-medium text-gray-400">
-    0
-  </span>
-</h2>
+    Jogos Adicionados
+    <span id="games-total" class="text-sm font-medium text-gray-400">
+      0
+    </span>
+  </h2>
 
-  <label class="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
-    <input
-      type="checkbox"
-      id="toggle-all-hidden"
-      class="w-4 h-4">
+  <div class="flex flex-col items-end gap-2">
 
-    <span>Selecionar todos</span>
-  </label>
+    <label class="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
+      <input
+        type="checkbox"
+        id="toggle-all-hidden"
+        class="w-4 h-4">
+
+      <span>Selecionar todos</span>
+    </label>
+
+    <button
+      type="button"
+      id="delete-all-games"
+      onclick="deleteAllGamesForSelectedDate()"
+      class="bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs font-semibold px-3 py-2 rounded-lg">
+      <i class="fa-solid fa-trash mr-1"></i>
+      Excluir todos
+    </button>
+
+  </div>
 
 </div>
 
@@ -3378,7 +3390,93 @@ li.innerHTML = `
 }
 
   
+// ===== EXCLUIR TODOS OS JOGOS DA DATA SELECIONADA =====
 
+window.deleteAllGamesForSelectedDate = async function() {
+
+  const today = getTodaySP();
+
+  const activeDate =
+    selectedGamesDate === "today"
+      ? today
+      : selectedGamesDate;
+
+  // Seleciona somente jogos da data ativa.
+  // Avisos não entram na exclusão.
+  const gamesToDelete = gamesMemory.filter(game => {
+
+    const isAviso =
+      game.home?.toLowerCase() === "aviso" &&
+      game.away?.toLowerCase() === "aviso";
+
+    return game.date === activeDate && !isAviso;
+
+  });
+
+  if (!gamesToDelete.length) {
+    alert("Não existem jogos para excluir nesta data.");
+    return;
+  }
+
+  const dateLabel =
+    activeDate === today
+      ? "Hoje"
+      : formatGamesDate(activeDate);
+
+  const confirmed = confirm(
+    `ATENÇÃO!\n\n` +
+    `Você está prestes a excluir ${gamesToDelete.length} jogo(s) de ${dateLabel}.\n\n` +
+    `Os jogos de outras datas e os avisos serão preservados.\n\n` +
+    `Deseja realmente continuar?`
+  );
+
+  if (!confirmed) return;
+
+  const button = document.getElementById("delete-all-games");
+
+  button.disabled = true;
+  button.textContent = "Excluindo...";
+
+  try {
+
+    // Exclui individualmente cada jogo pelo ID.
+    for (const game of gamesToDelete) {
+
+      await apiRequest(`/api/games/${game.id}`, {
+        method: "DELETE"
+      });
+
+    }
+
+    alert(
+      `${gamesToDelete.length} jogo(s) de ${dateLabel} excluído(s) com sucesso!`
+    );
+
+    // Atualiza os dados e a tela.
+    await startGamesListener();
+
+  } catch (error) {
+
+    console.error("Erro ao excluir jogos da data:", error);
+
+    alert(
+      "Erro durante a exclusão: " +
+      error.message +
+      "\n\nA lista será atualizada para mostrar os dados atuais."
+    );
+
+    await startGamesListener();
+
+  } finally {
+
+    button.disabled = false;
+
+    button.innerHTML =
+      '<i class="fa-solid fa-trash mr-1"></i> Excluir todos';
+
+  }
+
+};
 
 window.deleteGame = async function(id) {
   try {
