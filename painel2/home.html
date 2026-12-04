@@ -2238,10 +2238,15 @@ async function loadTeams(filter = "", force = false){
   tbody.innerHTML = "";
 
   const homeSel = document.getElementById("game-home-team");
-  const awaySel = document.getElementById("game-away-team");
+const awaySel = document.getElementById("game-away-team");
 
-  resetSelect(homeSel, "Selecione o Time da Casa");
-  resetSelect(awaySel, "Selecione o Time Visitante");
+// Guarda os times que já estavam selecionados
+const selectedHome = homeSel.value;
+const selectedAway = awaySel.value;
+
+// Reconstrói as opções
+resetSelect(homeSel, "Selecione o Time da Casa");
+resetSelect(awaySel, "Selecione o Time Visitante");
 
   // 🔥 TABELA usa filtrado
 teamsArr.forEach(t => {
@@ -2264,13 +2269,20 @@ teamsArr.forEach(t => {
   tbody.appendChild(tr);
 });
 
-// 🔥 SELECTS usam memória COMPLETA (sem filtro)
 teamsMemory
   .sort((a, b) => a.name.localeCompare(b.name, 'pt', { sensitivity: 'base' }))
   .forEach(t => {
     homeSel.appendChild(new Option(t.name, t.name));
     awaySel.appendChild(new Option(t.name, t.name));
   });
+
+// Restaura as seleções anteriores
+homeSel.value = selectedHome;
+awaySel.value = selectedAway;
+
+// Atualiza o Select2 sem apagar os valores
+$(homeSel).trigger("change.select2");
+$(awaySel).trigger("change.select2");
 
   window.teamsCache = {};
 
