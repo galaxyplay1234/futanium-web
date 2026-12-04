@@ -196,7 +196,6 @@ class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
 </div>
       <div class="flex items-center justify-between gap-2 mb-4">
 
-  <!-- Título -->
   <h2 class="text-lg sm:text-xl font-semibold flex items-center gap-2 whitespace-nowrap">
     Jogos Adicionados
     <span id="games-total" class="text-sm font-medium text-gray-400">
@@ -204,14 +203,13 @@ class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
     </span>
   </h2>
 
-  <!-- Controles no mesmo padrão dos jogos -->
   <div class="flex items-center gap-2 shrink-0">
 
-    <label class="flex items-center gap-1 text-sm text-gray-500 cursor-pointer whitespace-nowrap">
+    <label class="flex items-center gap-1 text-xs text-gray-500 cursor-pointer whitespace-nowrap">
       <input
         type="checkbox"
         id="toggle-all-hidden"
-        class="w-4 h-4">
+        class="w-3.5 h-3.5">
       <span>Ocultar todos</span>
     </label>
 
@@ -219,8 +217,8 @@ class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
       type="button"
       id="delete-all-games"
       onclick="deleteAllGamesForSelectedDate()"
-      class="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-lg text-sm font-normal whitespace-nowrap">
-      Excluir
+      class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded-lg text-xs font-normal whitespace-nowrap">
+      Excluir todos
     </button>
 
   </div>
