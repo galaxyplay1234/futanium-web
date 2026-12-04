@@ -211,7 +211,7 @@ class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
         type="checkbox"
         id="toggle-all-hidden"
         class="w-3 h-3">
-      <span>Ocultar todos</span>
+      <span>Ocultar jogos</span>
     </label>
 
   </div>
@@ -4977,25 +4977,40 @@ document.addEventListener("change", async (e) => {
 
 
 
-// ===== Selecionar todos - D1 =====
+// ===== OCULTAR TODOS - POR DATA INDIVIDUAL =====
 
 function updateToggleAllHidden() {
 
   const toggle = document.getElementById("toggle-all-hidden");
+  if (!toggle) return;
 
-  const games = gamesMemory.filter(game => !(
-    game.home?.toLowerCase() === "aviso" &&
-    game.away?.toLowerCase() === "aviso"
-  ));
+  const today = getTodaySP();
+
+  const activeDate =
+    selectedGamesDate === "today"
+      ? today
+      : selectedGamesDate;
+
+  // Somente jogos da data selecionada
+  const games = gamesMemory.filter(game => {
+
+    const isAviso =
+      game.home?.toLowerCase() === "aviso" &&
+      game.away?.toLowerCase() === "aviso";
+
+    return !isAviso && game.date === activeDate;
+
+  });
 
   const hiddenCount = games.filter(game => game.hideGame).length;
 
-  toggle.checked = games.length > 0 && hiddenCount === games.length;
+  toggle.checked =
+    games.length > 0 && hiddenCount === games.length;
 
-  // Estado intermediário quando apenas alguns estão ocultos
   toggle.indeterminate =
     hiddenCount > 0 && hiddenCount < games.length;
 }
+
 
 document.addEventListener("change", async (e) => {
 
@@ -5006,10 +5021,28 @@ document.addEventListener("change", async (e) => {
 
   toggle.indeterminate = false;
 
-  const games = gamesMemory.filter(game => !(
-    game.home?.toLowerCase() === "aviso" &&
-    game.away?.toLowerCase() === "aviso"
-  ));
+  const today = getTodaySP();
+
+  const activeDate =
+    selectedGamesDate === "today"
+      ? today
+      : selectedGamesDate;
+
+  // Filtra somente os jogos da data selecionada
+  const games = gamesMemory.filter(game => {
+
+    const isAviso =
+      game.home?.toLowerCase() === "aviso" &&
+      game.away?.toLowerCase() === "aviso";
+
+    return !isAviso && game.date === activeDate;
+
+  });
+
+  if (!games.length) {
+    toggle.checked = false;
+    return;
+  }
 
   try {
 
@@ -5024,39 +5057,39 @@ document.addEventListener("change", async (e) => {
       )
     );
 
-    // Atualiza os dados em memória
+    // Atualiza somente os jogos da data selecionada
     games.forEach(game => {
       game.hideGame = checked;
     });
 
-    // Atualiza os checkboxes individuais visíveis
+    // Atualiza os checkboxes individuais da tela
     document.querySelectorAll(".home-hide-game").forEach(checkbox => {
-      checkbox.checked = checked;
+
+      const game = gamesMemory.find(
+        game => String(game.id) === String(checkbox.dataset.id)
+      );
+
+      if (game && game.date === activeDate) {
+        checkbox.checked = checked;
+      }
+
     });
 
     updateToggleAllHidden();
 
+    renderGames();
+
   } catch (error) {
 
-    console.error("Erro ao selecionar todos:", error);
+    console.error("Erro ao ocultar jogos:", error);
 
     alert("Erro ao atualizar jogos: " + error.message);
 
-    // Recarrega os dados reais do servidor
     await startGamesListener();
 
   }
+
 });
-
-
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/service-worker.js")
-      .catch(error => {
-        console.error("Erro ao registrar aplicativo:", error);
-      });
-  });
-}
 
 // ===== Ocultar canais 30 minutos após encerrar =====
 async function autoHideEndedGames() {
