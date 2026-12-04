@@ -1221,37 +1221,23 @@ return result;
 let currentMasterIP = "";
 
 async function detectPublicIPv4() {
+  const response = await fetch("https://api4.ipify.org?format=json");
 
-  try {
-
-    const response = await fetch(
-      "https://api4.ipify.org?format=json"
-    );
-
-    const texto = await response.text();
-
-    console.log("Resposta IPIFY:", texto);
-
-    const data = JSON.parse(texto);
-
-    const ip = String(data.ip || "").trim();
-
-    console.log("IPv4 detectado:", ip);
-
-    if (!ip) {
-      throw new Error("Resposta sem endereço IP");
-    }
-
-    return ip;
-
-  } catch (error) {
-
-    console.error("Erro na detecção:", error);
-
-    throw error;
-
+  if (!response.ok) {
+    throw new Error("Não foi possível detectar IPv4");
   }
 
+  const data = await response.json();
+  const ip = String(data.ip || "").trim();
+
+  const ipv4Regex =
+    /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/;
+
+  if (!ipv4Regex.test(ip)) {
+    throw new Error("IPv4 inválido");
+  }
+
+  return ip;
 }
 
 async function loadMasterIP() {
@@ -1259,7 +1245,7 @@ async function loadMasterIP() {
   const checkbox = document.getElementById("master-ip-toggle");
   const ipLabel = document.getElementById("master-current-ip");
 
-  if (!checkbox || !ipLabel) return;
+  if (!checkbox || !ipLabel || !API_TOKEN) return;
 
   try {
 
