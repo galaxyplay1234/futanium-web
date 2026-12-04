@@ -194,18 +194,17 @@ Versões
 <div id="versionStats"
 class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
 </div>
-      <div class="flex items-center justify-between gap-1 mb-4">
+      <div class="mb-4">
 
-  <!-- Título -->
-  <h2 class="text-lg font-semibold flex items-center gap-1 whitespace-nowrap">
-    Jogos Adicionados
-    <span id="games-total" class="text-sm font-medium text-gray-400">
-      0
-    </span>
-  </h2>
+  <!-- Primeira linha: título e ocultar todos -->
+  <div class="flex items-center justify-between gap-1">
 
-  <!-- Controles -->
-  <div class="flex flex-col items-end gap-1">
+    <h2 class="text-lg font-semibold flex items-center gap-1 whitespace-nowrap">
+      Jogos Adicionados
+      <span id="games-total" class="text-sm font-medium text-gray-400">
+        0
+      </span>
+    </h2>
 
     <label class="flex items-center gap-1 text-xs text-gray-500 cursor-pointer whitespace-nowrap">
       <input
@@ -214,6 +213,11 @@ class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
         class="w-3 h-3">
       <span>Ocultar todos</span>
     </label>
+
+  </div>
+
+  <!-- Segunda linha: excluir todos -->
+  <div class="flex justify-end mt-1">
 
     <button
       type="button"
