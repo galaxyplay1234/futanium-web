@@ -194,31 +194,32 @@ Versões
 <div id="versionStats"
 class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
 </div>
-      <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center justify-between gap-2 mb-4">
 
-  <h2 class="text-lg sm:text-xl font-semibold flex items-center gap-2">
+  <!-- Título à esquerda -->
+  <h2 class="text-lg sm:text-xl font-semibold flex items-center gap-2 whitespace-nowrap">
     Jogos Adicionados
     <span id="games-total" class="text-sm font-medium text-gray-400">
       0
     </span>
   </h2>
 
-  <div class="flex flex-col items-end gap-2">
+  <!-- Controles à direita -->
+  <div class="flex flex-col items-end gap-2 shrink-0">
 
-    <label class="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
+    <label class="flex items-center gap-2 text-sm text-gray-600 cursor-pointer whitespace-nowrap">
       <input
         type="checkbox"
         id="toggle-all-hidden"
         class="w-4 h-4">
-
-      <span>Selecionar todos</span>
+      <span>Ocultar todos</span>
     </label>
 
     <button
       type="button"
       id="delete-all-games"
       onclick="deleteAllGamesForSelectedDate()"
-      class="bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs font-semibold px-3 py-2 rounded-lg">
+      class="bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-sm font-semibold px-4 py-2 rounded-lg whitespace-nowrap">
       <i class="fa-solid fa-trash mr-1"></i>
       Excluir todos
     </button>
