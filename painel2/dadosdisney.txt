@@ -1,0 +1,33 @@
+https://myapiplay.top/api/dsn/dsnplay.php?id=QW8gVml2byB8IEV0YXBhIGRvIFJpbyBkZSBKYW5laXJvOiBGaW5hbCBNaW5pIFJhbXAgKFhzcG9ydHMp
+
+https://myapiplay.top/api/dsn/dsnplay.php?id=IzMgU291dGggQ2Fyb2xpbmEgeCAjMSBTTVUgKFF1YXJ0YXMgZGUgRmluYWwp
+
+
+https://myapiplay.top/api/dsn/dsnplay.php?id=TWluYSBkZSBQYXNzZQ%3D%3D
+
+
+
+https://live-ftc-eu-east-1.media.dssott.com/
+
+
+
+dvt2=exp=1796514229~url=%2Fgru1%2Fva01%2Fdisneyplus%2Fchannel%2F0a544d89-6195-44c8-a449-4097879d1118-1786775451863%2F~psid=bbfbd289-0d52-42bb-bf3b-986fa4f78467~aid=339e6841-7700-4688-9875-2b3074f94a79~did=110aa568-3304-4533-b64b-93bf01667605~country=BR~kid=k02~hmac=4abbae06d37dd4197d1e8d1117f2209ad29f7ded5f5b88910df08d7a6b67497c/gru1/va01/disneyplus/channel/0a544d89-6195-44c8-a449-4097879d1118-1786775451863/ctr-all-sliding-alt1.m3u8?r=720&v=1&hash=88c52d0be986a2ff03fa0a9ff920441177209407
+
+
+
+
+https://live-ftc-eu-east-1.media.dssott.com/dvt2=exp=1796514579~url=%2Fgru1%2Fva01%2Fdisneyplus%2Fchannel%2F0a544d89-6195-44c8-a449-4097879d1118-1786775451863%2F~psid=bbfbd289-0d52-42bb-bf3b-986fa4f78467~aid=339e6841-7700-4688-9875-2b3074f94a79~did=110aa568-3304-4533-b64b-93bf01667605~country=BR~kid=k02~hmac=410690f66176990395c344be859cf7a261aa056d97a9e7f51ccaf6844970ed03/gru1/va01/disneyplus/channel/0a544d89-6195-44c8-a449-4097879d1118-1786775451863/ctr-all-sliding-alt1.m3u8?r=720&v=1&hash=88c52d0be986a2ff03fa0a9ff920441177209407
+
+
+51d2970c7b8845efb4dde13cf67ce7fc:cf4977a5a3cbe87b30f1a273f5c17c55
+
+
+
+
+https://myapiplay.top/api/dsn/dsnplay.php?api=futebol
+
+
+{
+    "success": false,
+    "error": "API '' não encontrada. Opções disponíveis: channels, radiodisney, radiodisneyplay, destaques, futebol, cazetv, xsports, todososeventos, serieb, basquete, tenis, nba, mlb, nfl, nhl, motor, motociclismo, golfe"
+}
