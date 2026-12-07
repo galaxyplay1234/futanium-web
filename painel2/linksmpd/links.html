@@ -1,184 +1,93 @@
-
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Combine Links</title>
-
 <style>
-body {
-    font-family: Arial, sans-serif;
-    padding: 20px;
-}
-
-h2 {
-    margin-bottom: 20px;
-}
-
-label {
-    display: inline-block;
-    margin-bottom: 5px;
-}
-
-input[type="text"],
-textarea {
-    width: 100%;
-    max-width: 500px;
-    padding: 10px;
-    margin-bottom: 15px;
-    box-sizing: border-box;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-}
-
-textarea {
-    resize: vertical;
-}
-
-button {
-    background: #808080;
-    color: white;
-    border: none;
-    padding: 12px 22px;
-    border-radius: 4px;
-    cursor: pointer;
-}
-
-button:hover {
-    background: #666;
-}
-
-.radio-group {
-    margin: 10px 0 20px;
+#combineButton, #copyButton {
+  background-color: #808080;
+  color: #fff;
 }
 </style>
-</head>
-
-<body>
-
-<h2>Combine Links</h2>
-
-<label for="mpdLink">Insira o link MPD:</label>
-<br>
-<textarea id="mpdLink" rows="4" placeholder="Cole o link MPD aqui"></textarea>
-
-<br>
-
-<label for="imgLink">Insira o link da imagem (opcional):</label>
-<br>
-<textarea id="imgLink" rows="3" placeholder="Cole o link da imagem aqui"></textarea>
-
-<br>
-
-<label for="kidKey">KID:KEY (opcional):</label>
-<br>
-<input
-    type="text"
-    id="kidKey"
-    placeholder="KID:KEY"
->
-
-<div class="radio-group">
-    <label>
-        <input type="radio" name="mode" value="automatico" checked>
-        Automático
-    </label>
-
-    <label>
-        <input type="radio" name="mode" value="manual">
-        Manual
-    </label>
-</div>
-
-<button type="button" onclick="combineLinks()">
-    Combine
-</button>
-
-<br><br>
-
-<label for="combinedLink">Link combinado:</label>
-<br>
-<textarea id="combinedLink" rows="4" readonly></textarea>
-
-<br>
-
-<button type="button" onclick="copyLink()">
-    Copiar Link
-</button>
-
 <script>
 function combineLinks() {
-    const mpd = document.getElementById("mpdLink").value.trim();
-    const img = document.getElementById("imgLink").value.trim();
-    const kidKey = document.getElementById("kidKey").value.trim();
-
-    const output = document.getElementById("combinedLink");
-
-    if (!mpd) {
-        alert("Insira o link MPD!");
+    var mpdLink = document.getElementById("mpdLink").value;
+    var imgLink = document.getElementById("imgLink").value;
+    var key1Input = document.getElementById("key1").value;
+    var key2Input = document.getElementById("key2").value;
+    var selectedOption = document.querySelector('input[name="mode"]:checked').value;
+ 
+    // Define as keys: usa a input se preenchida, senão usa as keys padrão
+    var key1 = key1Input.trim() !== "" ? key1Input : "c3711c04f08a4ed7b082f749bf72daa8";
+    var key2 = key2Input.trim() !== "" ? key2Input : "129fe8f415c6f301cad2adeb15a2efda";
+ 
+    // Define o link base com base na opção selecionada
+    var base_url = selectedOption === "automatico" 
+        ? "https://futaniumwebapp.vercel.app/painel2/linksmpd/canal?get=" 
+        : "https://futaniumwebapp.vercel.app/painel2/linksmpd/canal?get=";
+ 
+    if (mpdLink.trim() === "") {
+        alert("O campo MPD não pode estar vazio!");
         return;
     }
-
-    const baseUrl =
-        "https://futaniumwebapp.vercel.app/painel2/linksmpd/canal";
-
-    const url = new URL(baseUrl);
-
-    // Link MPD
-    url.searchParams.set("get", mpd);
-
-    // Imagem opcional
-    if (img) {
-        url.searchParams.set("img", img);
+ 
+    // Construir o link combinado
+    var combined_link = base_url + encodeURIComponent(mpdLink);
+ 
+    // Adicionar o parâmetro da imagem, se preenchido
+    if (imgLink.trim() !== "") {
+        combined_link += "&img=" + encodeURIComponent(imgLink);
     }
-
-    // Separar KID:KEY automaticamente
-    if (kidKey) {
-        const partes = kidKey.split(":");
-
-        if (
-            partes.length !== 2 ||
-            !/^[a-fA-F0-9]{32}$/.test(partes[0]) ||
-            !/^[a-fA-F0-9]{32}$/.test(partes[1])
-        ) {
-            alert("KID:KEY inválido! Use o formato KID:KEY.");
-            return;
-        }
-
-        const kid = partes[0];
-        const key = partes[1];
-
-        // Parâmetros esperados pelo JW Player
-        url.searchParams.set("key", kid);
-        url.searchParams.set("key2", key);
-    }
-
-    output.value = url.toString();
-
-    alert("Link do canal gerado com sucesso!");
+ 
+    // Adicionar as keys
+    combined_link += "&key=" + key1 + "&key2=" + key2;
+ 
+    // Exibir o link combinado
+    document.getElementById("combinedLink").value = combined_link;
 }
-
-async function copyLink() {
-    const output = document.getElementById("combinedLink");
-    const link = output.value.trim();
-
-    if (!link) {
-        alert("Gere o link primeiro!");
+ 
+function copyLink() {
+    var combinedLink = document.getElementById("combinedLink").value;
+ 
+    if (combinedLink.trim() === "") {
+        alert("O campo do link combinado está vazio! Por favor, combine os links primeiro.");
         return;
     }
-
-    try {
-        await navigator.clipboard.writeText(link);
-        alert("Link copiado com sucesso!");
-    } catch (error) {
-        output.select();
-        output.setSelectionRange(0, 99999);
-        document.execCommand("copy");
-        alert("Link copiado!");
-    }
+ 
+    // Seleciona e copia o texto
+    var combinedLinkElement = document.getElementById("combinedLink");
+    combinedLinkElement.select();
+    combinedLinkElement.setSelectionRange(0, 99999); // Para dispositivos móveis
+ 
+    document.execCommand("copy");
+    alert("Link copiado: " + combinedLink);
 }
 </script>
+</head>
+<body>
+<h2>Combine Links</h2>
+ 
+<label for="mpdLink">Insira o link MPD:</label><br>
+<textarea id="mpdLink" rows="4" cols="50"></textarea><br>
+ 
+<label for="imgLink">Insira o link da imagem (opcional):</label><br>
+<textarea id="imgLink" rows="4" cols="50"></textarea><br>
+ 
+<label for="key1">Key 1 (opcional):</label><br>
+<input type="text" id="key1" placeholder=""><br>
+ 
+<label for="key2">Key 2 (opcional):</label><br>
+<input type="text" id="key2" placeholder=""><br><br>
+ 
+<label><input type="radio" name="mode" value="automatico" checked> Automático</label>
+<label><input type="radio" name="mode" value="manual"> Manual</label><br><br>
+ 
+<button id="combineButton" onclick="combineLinks()">Combine</button><br><br>
+ 
+<label for="combinedLink">Link combinado:</label><br>
+<textarea id="combinedLink" rows="4" cols="50" readonly></textarea><br><br>
+ 
+<button id="copyButton" onclick="copyLink()">Copiar Li
 
-</body>
-</html>
+Esse aqui
