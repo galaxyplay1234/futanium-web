@@ -17,10 +17,15 @@ function combineLinks() {
     var kidKeyInput = document.getElementById("kidKey").value;
     var selectedOption = document.querySelector('input[name="mode"]:checked').value;
  
-    // Define as keys: usa a input se preenchida, senão usa as keys padrão
-    var key1 = key1Input.trim() !== "" ? key1Input : "c3711c04f08a4ed7b082f749bf72daa8";
-    var key2 = key2Input.trim() !== "" ? key2Input : "129fe8f415c6f301cad2adeb15a2efda";
- 
+    // Validar o campo KID:KEY
+var kidKey = kidKeyInput.trim();
+
+if (kidKey !== "" && !/^[a-fA-F0-9]{32}:[a-fA-F0-9]{32}$/.test(kidKey)) {
+    alert("Formato inválido! Use KID:KEY.");
+    return;
+}
+
+
     // Define o link base com base na opção selecionada
     var base_url = selectedOption === "automatico" 
         ? "https://futaniumwebapp.vercel.app/painel2/linksmpd/canal?get=" 
