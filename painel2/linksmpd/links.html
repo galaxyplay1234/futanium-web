@@ -44,8 +44,6 @@ if (kidKey !== "" && !/^[a-fA-F0-9]{32}:[a-fA-F0-9]{32}$/.test(kidKey)) {
         combined_link += "&img=" + encodeURIComponent(imgLink);
     }
  
-    // Adicionar as keys
-    combined_link += "&key=" + key1 + "&key2=" + key2;
  
     // Exibir o link combinado
     document.getElementById("combinedLink").value = combined_link;
