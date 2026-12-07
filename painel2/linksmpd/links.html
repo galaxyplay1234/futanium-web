@@ -12,102 +12,151 @@ body {
     padding: 20px;
 }
 
-textarea, input[type="text"] {
+h2 {
+    margin-bottom: 20px;
+}
+
+label {
+    display: inline-block;
+    margin-bottom: 5px;
+}
+
+input[type="text"],
+textarea {
     width: 100%;
     max-width: 500px;
     padding: 10px;
-    margin: 6px 0 14px;
+    margin-bottom: 15px;
     box-sizing: border-box;
-}
-
-button {
-    background-color: #808080;
-    color: white;
-    border: none;
-    padding: 12px 22px;
-    cursor: pointer;
+    border: 1px solid #ccc;
     border-radius: 4px;
 }
 
+textarea {
+    resize: vertical;
+}
+
+button {
+    background: #808080;
+    color: white;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
 button:hover {
-    background-color: #666;
+    background: #666;
+}
+
+.radio-group {
+    margin: 10px 0 20px;
 }
 </style>
-
 </head>
+
 <body>
 
 <h2>Combine Links</h2>
 
-<label for="mpdLink">Insira o link MPD:</label><br>
-<textarea id="mpdLink" rows="4"></textarea><br>
+<label for="mpdLink">Insira o link MPD:</label>
+<br>
+<textarea id="mpdLink" rows="4" placeholder="Cole o link MPD aqui"></textarea>
 
-<label for="imgLink">Insira o link da imagem (opcional):</label><br>
-<textarea id="imgLink" rows="4"></textarea><br>
+<br>
 
-<label for="kidKey">KID:KEY (opcional):</label><br>
+<label for="imgLink">Insira o link da imagem (opcional):</label>
+<br>
+<textarea id="imgLink" rows="3" placeholder="Cole o link da imagem aqui"></textarea>
+
+<br>
+
+<label for="kidKey">KID:KEY (opcional):</label>
+<br>
 <input
     type="text"
     id="kidKey"
     placeholder="KID:KEY"
-><br>
+>
 
-<label>
-    <input type="radio" name="mode" value="automatico" checked>
-    Automático
-</label>
+<div class="radio-group">
+    <label>
+        <input type="radio" name="mode" value="automatico" checked>
+        Automático
+    </label>
 
-<label>
-    <input type="radio" name="mode" value="manual">
-    Manual
-</label>
+    <label>
+        <input type="radio" name="mode" value="manual">
+        Manual
+    </label>
+</div>
 
-<br><br>
-
-<button id="combineButton" onclick="combineLinks()">
+<button type="button" onclick="combineLinks()">
     Combine
 </button>
 
 <br><br>
 
-<label for="combinedLink">Link combinado:</label><br>
-<textarea id="combinedLink" rows="4" readonly></textarea><br>
+<label for="combinedLink">Link combinado:</label>
+<br>
+<textarea id="combinedLink" rows="4" readonly></textarea>
 
-<button id="copyButton" onclick="copyLink()">
+<br>
+
+<button type="button" onclick="copyLink()">
     Copiar Link
 </button>
 
 <script>
 function combineLinks() {
-    const mpdLink = document.getElementById("mpdLink").value.trim();
-    const imgLink = document.getElementById("imgLink").value.trim();
+    const mpd = document.getElementById("mpdLink").value.trim();
+    const img = document.getElementById("imgLink").value.trim();
     const kidKey = document.getElementById("kidKey").value.trim();
+
     const output = document.getElementById("combinedLink");
 
-    output.value = "";
-
-    if (!mpdLink) {
-        alert("O campo MPD não pode estar vazio!");
-        return;
-    }
-
-    if (kidKey && !/^[a-fA-F0-9]{32}:[a-fA-F0-9]{32}$/.test(kidKey)) {
-        alert("Formato inválido! Use KID:KEY com 32 caracteres hexadecimais em cada parte.");
+    if (!mpd) {
+        alert("Insira o link MPD!");
         return;
     }
 
     const baseUrl =
-        "https://futaniumwebapp.vercel.app/painel2/linksmpd/canal?get=";
+        "https://futaniumwebapp.vercel.app/painel2/linksmpd/canal";
 
-    let combinedLink = baseUrl + encodeURIComponent(mpdLink);
+    const url = new URL(baseUrl);
 
-    if (imgLink) {
-        combinedLink += "&img=" + encodeURIComponent(imgLink);
+    // Link MPD
+    url.searchParams.set("get", mpd);
+
+    // Imagem opcional
+    if (img) {
+        url.searchParams.set("img", img);
     }
 
-    output.value = combinedLink;
+    // Separar KID:KEY automaticamente
+    if (kidKey) {
+        const partes = kidKey.split(":");
 
-    alert("Link MPD gerado com sucesso!");
+        if (
+            partes.length !== 2 ||
+            !/^[a-fA-F0-9]{32}$/.test(partes[0]) ||
+            !/^[a-fA-F0-9]{32}$/.test(partes[1])
+        ) {
+            alert("KID:KEY inválido! Use o formato KID:KEY.");
+            return;
+        }
+
+        const kid = partes[0];
+        const key = partes[1];
+
+        // Parâmetros esperados pelo JW Player
+        url.searchParams.set("key", kid);
+        url.searchParams.set("key2", key);
+    }
+
+    output.value = url.toString();
+
+    alert("Link do canal gerado com sucesso!");
 }
 
 async function copyLink() {
