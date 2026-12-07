@@ -1,95 +1,135 @@
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Combine Links</title>
+
 <style>
-#combineButton, #copyButton {
-  background-color: #808080;
-  color: #fff;
+body {
+    font-family: Arial, sans-serif;
+    padding: 20px;
+}
+
+textarea, input[type="text"] {
+    width: 100%;
+    max-width: 500px;
+    padding: 10px;
+    margin: 6px 0 14px;
+    box-sizing: border-box;
+}
+
+button {
+    background-color: #808080;
+    color: white;
+    border: none;
+    padding: 12px 22px;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+button:hover {
+    background-color: #666;
 }
 </style>
-<script>
-function combineLinks() {
-    var mpdLink = document.getElementById("mpdLink").value;
-    var imgLink = document.getElementById("imgLink").value;
-    var kidKeyInput = document.getElementById("kidKey").value;
-    var selectedOption = document.querySelector('input[name="mode"]:checked').value;
- 
-    // Validar o campo KID:KEY
-var kidKey = kidKeyInput.trim();
 
-if (kidKey !== "" && !/^[a-fA-F0-9]{32}:[a-fA-F0-9]{32}$/.test(kidKey)) {
-    alert("Formato inválido! Use KID:KEY.");
-    return;
-}
-
-
-    // Define o link base com base na opção selecionada
-    var base_url = selectedOption === "automatico" 
-        ? "https://futaniumwebapp.vercel.app/painel2/linksmpd/canal?get=" 
-        : "https://futaniumwebapp.vercel.app/painel2/linksmpd/canal?get=";
- 
-    if (mpdLink.trim() === "") {
-        alert("O campo MPD não pode estar vazio!");
-        return;
-    }
- 
-    // Construir o link combinado
-    var combined_link = base_url + encodeURIComponent(mpdLink);
- 
-    // Adicionar o parâmetro da imagem, se preenchido
-    if (imgLink.trim() !== "") {
-        combined_link += "&img=" + encodeURIComponent(imgLink);
-    }
- 
- 
-    // Exibir o link combinado
-    document.getElementById("combinedLink").value = combined_link;
-}
- 
-function copyLink() {
-    var combinedLink = document.getElementById("combinedLink").value;
- 
-    if (combinedLink.trim() === "") {
-        alert("O campo do link combinado está vazio! Por favor, combine os links primeiro.");
-        return;
-    }
- 
-    // Seleciona e copia o texto
-    var combinedLinkElement = document.getElementById("combinedLink");
-    combinedLinkElement.select();
-    combinedLinkElement.setSelectionRange(0, 99999); // Para dispositivos móveis
- 
-    document.execCommand("copy");
-    alert("Link copiado: " + combinedLink);
-}
-</script>
 </head>
 <body>
+
 <h2>Combine Links</h2>
- 
+
 <label for="mpdLink">Insira o link MPD:</label><br>
-<textarea id="mpdLink" rows="4" cols="50"></textarea><br>
- 
+<textarea id="mpdLink" rows="4"></textarea><br>
+
 <label for="imgLink">Insira o link da imagem (opcional):</label><br>
-<textarea id="imgLink" rows="4" cols="50"></textarea><br>
- 
+<textarea id="imgLink" rows="4"></textarea><br>
+
 <label for="kidKey">KID:KEY (opcional):</label><br>
 <input
     type="text"
     id="kidKey"
     placeholder="KID:KEY"
-    style="width: 350px;"
-><br><br>
- 
-<label><input type="radio" name="mode" value="automatico" checked> Automático</label>
-<label><input type="radio" name="mode" value="manual"> Manual</label><br><br>
- 
-<button id="combineButton" onclick="combineLinks()">Combine</button><br><br>
- 
+><br>
+
+<label>
+    <input type="radio" name="mode" value="automatico" checked>
+    Automático
+</label>
+
+<label>
+    <input type="radio" name="mode" value="manual">
+    Manual
+</label>
+
+<br><br>
+
+<button id="combineButton" onclick="combineLinks()">
+    Combine
+</button>
+
+<br><br>
+
 <label for="combinedLink">Link combinado:</label><br>
-<textarea id="combinedLink" rows="4" cols="50" readonly></textarea><br><br>
- 
-<button id="copyButton" onclick="copyLink()">Copiar Li
+<textarea id="combinedLink" rows="4" readonly></textarea><br>
+
+<button id="copyButton" onclick="copyLink()">
+    Copiar Link
+</button>
+
+<script>
+function combineLinks() {
+    const mpdLink = document.getElementById("mpdLink").value.trim();
+    const imgLink = document.getElementById("imgLink").value.trim();
+    const kidKey = document.getElementById("kidKey").value.trim();
+    const output = document.getElementById("combinedLink");
+
+    output.value = "";
+
+    if (!mpdLink) {
+        alert("O campo MPD não pode estar vazio!");
+        return;
+    }
+
+    if (kidKey && !/^[a-fA-F0-9]{32}:[a-fA-F0-9]{32}$/.test(kidKey)) {
+        alert("Formato inválido! Use KID:KEY com 32 caracteres hexadecimais em cada parte.");
+        return;
+    }
+
+    const baseUrl =
+        "https://futaniumwebapp.vercel.app/painel2/linksmpd/canal?get=";
+
+    let combinedLink = baseUrl + encodeURIComponent(mpdLink);
+
+    if (imgLink) {
+        combinedLink += "&img=" + encodeURIComponent(imgLink);
+    }
+
+    output.value = combinedLink;
+
+    alert("Link MPD gerado com sucesso!");
+}
+
+async function copyLink() {
+    const output = document.getElementById("combinedLink");
+    const link = output.value.trim();
+
+    if (!link) {
+        alert("Gere o link primeiro!");
+        return;
+    }
+
+    try {
+        await navigator.clipboard.writeText(link);
+        alert("Link copiado com sucesso!");
+    } catch (error) {
+        output.select();
+        output.setSelectionRange(0, 99999);
+        document.execCommand("copy");
+        alert("Link copiado!");
+    }
+}
+</script>
+
+</body>
+</html>
