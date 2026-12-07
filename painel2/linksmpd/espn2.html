@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+<script>
+// Dentro de un iframe con "sandbox" (así quitan los anuncios) no se reproduce: se muestra /block.html con el aviso.
+(function () {
+  if (window.top === window) return;   // abierta directamente
+  var hecho = false;
+  function bloquear() {
+    if (hecho) return;
+    hecho = window.cdnpSandbox = true;
+    try { if (window.player) window.player.destroy(); } catch (e) {}
+    location.replace("/block.html");
+  }
+  try { var f = window.frameElement; if (f && f.hasAttribute("sandbox")) return bloquear(); } catch (e) {}   // iframe de la misma web
+  if (window.origin === "null") return bloquear();   // sandbox sin allow-same-origin: la página queda sin origen
+  // sandbox con allow-same-origin: dentro del sandbox el navegador no abre su visor de PDF y el <object> da error
+  if (navigator.pdfViewerEnabled) {
+    var o = document.createElement("object");
+    o.type = "application/pdf";
+    o.data = "data:application/pdf;base64,JVBERi0xLg==";
+    o.style.cssText = "position:absolute;top:-99px;width:1px;height:1px;visibility:hidden";
+    o.onerror = bloquear;
+    document.documentElement.appendChild(o);
+    setTimeout(function () { o.remove(); }, 3000);
+  }
+})();
+</script>
+<script>
+// 03-dic: SIEMPRE esperar el clic, pero con el video ya precargado (como el ESPN de Brasil). Clappr va con autoPlay
+// true (así baja la lista y los primeros trozos al abrir), pero hasta que la persona toque la página cualquier play()
+// se rechaza como si el navegador lo bloqueara; el primer toque/tecla lo libera y el video sale al instante.
+(function () {
+  var tocado = false;
+  function marcar() { tocado = true; }
+  ["pointerdown", "touchstart", "mousedown", "keydown"].forEach(function (e) { document.addEventListener(e, marcar, true); });
+  var play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (tocado) return play.apply(this, arguments);
+    var err; try { err = new DOMException("esperando el clic", "NotAllowedError"); } catch (e) { err = new Error("esperando el clic"); }
+    return Promise.reject(err);
+  };
+})();
+</script>
+<script src="//cdn.jsdelivr.net/npm/@clappr/player@0.8.0/dist/clappr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/cdnpeer/sdk@3/cdnpeer.min.js"></script>
+<style>
+body,html{margin:0;padding:0;width:100%;height:100%;overflow:hidden}
+#player{position:absolute;top:0;left:0;width:100%;height:100%}
+.media-control[data-media-control] .media-control-layer[data-controls] .bar-container[data-seekbar] .bar-background[data-seekbar]{height:5px!important}
+.media-control[data-media-control] .media-control-layer[data-controls] .bar-container[data-seekbar]:hover .bar-background[data-seekbar]{height:7px!important}
+</style>
+</head>
+<body>
+<div id="player"></div>
+<script>if (!window.cdnpSandbox) var player = cdnpeer.clappr(Clappr, {"id":"2yaqpqwt","src":"https://c2f2zq.fubo18.com:443/espn2/mono.m3u8?token=e36c89711be88b74c66da45371ac11ff3b859c09-c1-1796703553-1796685553","servidor":"c2f2zq","parentId":"#player","autoPlay":true,"mediacontrol":{"seekbar":"#D4ED31","buttons":"#FFFFFF"}});</script>
+<script id="aclib" type="text/javascript" src="https://pub-9746c45096d24b90b61b3fe2fac89c85.r2.dev/aclib.js"></script>
+
+<script type="text/javascript">
+    aclib.runPop({
+        zoneId: '11410390',
+    });
+</script>
+</body>
+</html>
