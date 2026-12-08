@@ -7,70 +7,109 @@
 <title>Gerador Disney</title>
 
 <style>
-*{box-sizing:border-box}
-body{
-  margin:0;
-  padding:20px;
-  background:#10141d;
-  color:#fff;
-  font-family:Arial,sans-serif;
+* {
+  box-sizing: border-box;
 }
-h2{margin:0 0 8px}
-.topo{margin-bottom:20px}
-#status{color:#aaa;font-size:13px;margin-top:8px}
-#busca{
-  width:100%;
-  padding:13px;
-  border:1px solid #333;
-  border-radius:8px;
-  background:#202735;
-  color:#fff;
-  margin-bottom:15px;
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: #10141d;
+  color: #fff;
+  font-family: Arial, sans-serif;
 }
-.card{
-  background:#1b2230;
-  border:1px solid #30394a;
-  border-radius:10px;
-  padding:12px;
-  margin-bottom:12px;
+
+h2 {
+  margin: 0 0 8px;
 }
-.evento{
-  display:flex;
-  gap:12px;
-  align-items:center;
+
+.topo {
+  margin-bottom: 20px;
 }
-.evento img{
-  width:95px;
-  height:65px;
-  object-fit:cover;
-  border-radius:7px;
-  background:#333;
+
+#status {
+  color: #aaa;
+  font-size: 13px;
+  margin-top: 8px;
 }
-.nome{font-weight:bold;font-size:15px}
-.info{font-size:12px;color:#aaa;margin-top:6px}
-.link{
-  width:100%;
-  margin-top:12px;
-  padding:10px;
-  border:1px solid #39465a;
-  border-radius:6px;
-  background:#101722;
-  color:#9fc5ff;
-  font-size:11px;
+
+#busca {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #333;
+  border-radius: 8px;
+  background: #202735;
+  color: #fff;
+  margin-bottom: 15px;
+  font-size: 15px;
 }
-button{
-  width:100%;
-  padding:11px;
-  margin-top:8px;
-  border:0;
-  border-radius:6px;
-  background:#2478ed;
-  color:white;
-  font-weight:bold;
-  cursor:pointer;
+
+.card {
+  background: #1b2230;
+  border: 1px solid #30394a;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
 }
-button:disabled{background:#555}
-.erro{color:#ff7777}
+
+.evento {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.evento img {
+  width: 95px;
+  height: 65px;
+  object-fit: cover;
+  border-radius: 7px;
+  background: #333;
+  flex-shrink: 0;
+}
+
+.nome {
+  font-weight: bold;
+  font-size: 15px;
+}
+
+.info {
+  font-size: 12px;
+  color: #aaa;
+  margin-top: 6px;
+}
+
+.link {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid #39465a;
+  border-radius: 6px;
+  background: #101722;
+  color: #9fc5ff;
+  font-size: 11px;
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+
+button {
+  width: 100%;
+  padding: 11px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: #2478ed;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: #555;
+}
+
+.erro {
+  color: #ff7777;
+}
 </style>
 </head>
 
@@ -86,32 +125,39 @@ button:disabled{background:#555}
 <div id="lista"></div>
 
 <script>
+
+// ======================================
+// APIS DE EVENTOS
+// ======================================
+
 const API_EVENTOS = [
-
-    "https://myapiplay.top/api/dsn/dsnplay.php?api=todososeventos",
-
-    "https://myapiplay.top/api/dsn/dsnplay.php?api=cazetv",
-
-    "https://myapiplay.top/api/dsn/dsnplay.php?api=xsports"
-
+  "https://myapiplay.top/api/dsn/dsnplay.php?api=todososeventos",
+  "https://myapiplay.top/api/dsn/dsnplay.php?api=cazetv",
+  "https://myapiplay.top/api/dsn/dsnplay.php?api=xsports"
 ];
 
+// ======================================
+// CONFIGURAÇÕES
+// ======================================
 
 const API_DETALHE =
-"https://myapiplay.top/api/dsn/dsnplay.php?id=";
+  "https://myapiplay.top/api/dsn/dsnplay.php?id=";
 
 const PLAYER_BASE =
-"https://futaniumwebapp.vercel.app/painel2/linksmpd/canal.html";
+  "https://futaniumwebapp.vercel.app/painel2/linksmpd/canal.html";
 
-// Host que completa o endereço file retornado pela API
 const STREAM_BASE =
-"https://live-ftc-eu-east-1.media.dssott.com/";
+  "https://live-ftc-eu-east-1.media.dssott.com/";
 
 let eventos = [];
 let resultados = [];
 
 const lista = document.getElementById("lista");
 const statusEl = document.getElementById("status");
+
+// ======================================
+// BUSCAR DETALHES DE CADA EVENTO
+// ======================================
 
 async function buscarDetalhe(evento) {
   try {
@@ -131,52 +177,57 @@ async function buscarDetalhe(evento) {
 
     const partes = dados.clearkey.split(":");
 
-    if (partes.length !== 2) {
+    if (partes.length !== 2 || !partes[0] || !partes[1]) {
       throw new Error("Formato de chave inválido");
     }
 
-    const mpd = STREAM_BASE + dados.file;
+    // Evita repetir o host caso a API já retorne uma URL completa
+    const mpd = /^https?:\/\//i.test(dados.file)
+      ? dados.file
+      : STREAM_BASE + dados.file.replace(/^\/+/, "");
 
     const url = new URL(PLAYER_BASE);
 
     url.searchParams.set("get", mpd);
 
-    if (dados.img || evento.img) {
-      url.searchParams.set("img", dados.img || evento.img);
+    const imagem = dados.img || evento.img;
+
+    if (imagem) {
+      url.searchParams.set("img", imagem);
     }
 
     url.searchParams.set("key", partes[0]);
     url.searchParams.set("key2", partes[1]);
 
     return {
-      nome: evento.nome,
-      img: dados.img || evento.img,
-      status: evento.status,
+      nome: evento.nome || "Evento sem nome",
+      img: imagem || "",
+      status: evento.status || "",
       link: url.toString(),
       erro: null
     };
 
   } catch (erro) {
+    console.error("Erro no evento:", evento, erro);
+
     return {
-      nome: evento.nome,
-      img: evento.img,
-      status: evento.status,
+      nome: evento.nome || "Evento sem nome",
+      img: evento.img || "",
+      status: evento.status || "",
       link: "",
       erro: erro.message
     };
   }
 }
 
-async function carregarEventos() {
-  try {
-    statusEl.textContent = "Buscando eventos na primeira API...";
+// ======================================
+// BUSCAR EVENTOS EM TODAS AS APIS
+// ======================================
 
-    
 async function carregarEventos() {
   try {
     statusEl.textContent = "Buscando eventos nas APIs...";
 
-    // Busca todas as APIs ao mesmo tempo
     const respostas = await Promise.all(
       API_EVENTOS.map(async (api) => {
         try {
@@ -189,10 +240,11 @@ async function carregarEventos() {
           const dados = await resposta.json();
 
           if (!dados.success || !Array.isArray(dados.items)) {
-            throw new Error("Resposta inválida");
+            throw new Error("Formato de resposta inválido");
           }
 
           return dados.items;
+
         } catch (erro) {
           console.error("Erro na API:", api, erro);
           return [];
@@ -203,15 +255,21 @@ async function carregarEventos() {
     // Junta os eventos de todas as APIs
     eventos = respostas.flat();
 
-    // Remove eventos duplicados pelo ID
-    eventos = [...new Map(
-      eventos.map(evento => [evento.id, evento])
-    ).values()];
+    // Remove duplicados pelo ID
+    eventos = [
+      ...new Map(
+        eventos
+          .filter(evento => evento && evento.id)
+          .map(evento => [evento.id, evento])
+      ).values()
+    ];
 
     lista.innerHTML = "";
 
     if (eventos.length === 0) {
-      statusEl.textContent = "Nenhum evento encontrado nas APIs.";
+      statusEl.textContent =
+        "Nenhum evento encontrado. Verifique as APIs.";
+
       return;
     }
 
@@ -223,6 +281,7 @@ async function carregarEventos() {
     let concluidos = 0;
     let indice = 0;
 
+    // Limita a cinco consultas simultâneas
     async function trabalhador() {
       while (indice < eventos.length) {
         const posicao = indice++;
@@ -233,7 +292,8 @@ async function carregarEventos() {
         concluidos++;
 
         statusEl.textContent =
-          "Gerando players: " + concluidos + "/" + eventos.length;
+          "Gerando players: " +
+          concluidos + "/" + eventos.length;
 
         renderizar();
       }
@@ -242,7 +302,10 @@ async function carregarEventos() {
     const quantidade = Math.min(5, eventos.length);
 
     await Promise.all(
-      Array.from({ length: quantidade }, () => trabalhador())
+      Array.from(
+        { length: quantidade },
+        () => trabalhador()
+      )
     );
 
     const prontos = resultados.filter(
@@ -250,78 +313,25 @@ async function carregarEventos() {
     ).length;
 
     statusEl.textContent =
-      "Concluído: " + prontos + " players gerados de " +
+      "Concluído: " + prontos +
+      " players gerados de " +
       eventos.length + " eventos.";
 
     renderizar();
 
   } catch (erro) {
+    console.error(erro);
+
     statusEl.innerHTML =
-      '<span class="erro">Erro: ' + escapar(erro.message) + '</span>';
+      '<span class="erro">Erro: ' +
+      escapar(erro.message) +
+      '</span>';
   }
 }
 
-
-    if (!resposta.ok) {
-      throw new Error("Erro HTTP " + resposta.status);
-    }
-
-    const dados = await resposta.json();
-
-    if (!dados.success || !Array.isArray(dados.items)) {
-      throw new Error("Resposta da API inválida");
-    }
-
-    eventos = dados.items;
-
-    lista.innerHTML = "";
-
-    statusEl.textContent =
-      eventos.length + " eventos encontrados. Buscando players...";
-
-    resultados = new Array(eventos.length);
-
-    let concluidos = 0;
-    let indice = 0;
-
-    // Limita a 5 consultas simultâneas
-    async function trabalhador() {
-      while (indice < eventos.length) {
-        const posicao = indice++;
-        const evento = eventos[posicao];
-
-        resultados[posicao] = await buscarDetalhe(evento);
-
-        concluidos++;
-
-        statusEl.textContent =
-          "Gerando players: " + concluidos + "/" + eventos.length;
-
-        renderizar();
-      }
-    }
-
-    const quantidade = Math.min(5, eventos.length);
-
-    await Promise.all(
-      Array.from({length: quantidade}, () => trabalhador())
-    );
-
-    const prontos = resultados.filter(
-      item => item && item.link
-    ).length;
-
-    statusEl.textContent =
-      "Concluído: " + prontos + " players gerados de " +
-      eventos.length + " eventos.";
-
-    renderizar();
-
-  } catch (erro) {
-    statusEl.innerHTML =
-      '<span class="erro">Erro: ' + escapar(erro.message) + '</span>';
-  }
-}
+// ======================================
+// MOSTRAR EVENTOS NA TELA
+// ======================================
 
 function renderizar() {
   const pesquisa = document
@@ -330,10 +340,12 @@ function renderizar() {
 
   lista.innerHTML = "";
 
-  resultados.forEach((item, index) => {
+  resultados.forEach(item => {
     if (!item) return;
 
-    if (!item.nome.toLowerCase().includes(pesquisa)) return;
+    if (!item.nome.toLowerCase().includes(pesquisa)) {
+      return;
+    }
 
     const card = document.createElement("div");
     card.className = "card";
@@ -341,6 +353,7 @@ function renderizar() {
     const imagem = document.createElement("img");
     imagem.src = item.img || "";
     imagem.alt = "";
+    imagem.loading = "lazy";
 
     const nome = document.createElement("div");
     nome.className = "nome";
@@ -348,9 +361,10 @@ function renderizar() {
 
     const info = document.createElement("div");
     info.className = "info";
+
     info.textContent = item.erro
       ? "Não foi possível gerar o player: " + item.erro
-      : item.status + " • Player pronto";
+      : (item.status ? item.status + " • " : "") + "Player pronto";
 
     const topo = document.createElement("div");
     topo.className = "evento";
@@ -363,22 +377,30 @@ function renderizar() {
 
     if (item.link) {
       const campo = document.createElement("textarea");
+
       campo.className = "link";
       campo.rows = 3;
       campo.readOnly = true;
       campo.value = item.link;
 
       const botao = document.createElement("button");
+
       botao.textContent = "COPIAR LINK";
 
       botao.onclick = async () => {
         try {
           await navigator.clipboard.writeText(item.link);
           botao.textContent = "COPIADO!";
+
         } catch {
+          campo.focus();
           campo.select();
-          document.execCommand("copy");
-          botao.textContent = "COPIADO!";
+
+          const copiou = document.execCommand("copy");
+
+          botao.textContent = copiou
+            ? "COPIADO!"
+            : "SELECIONE E COPIE O LINK";
         }
 
         setTimeout(() => {
@@ -387,28 +409,48 @@ function renderizar() {
       };
 
       card.append(campo, botao);
+
+    } else {
+      const erro = document.createElement("div");
+      erro.className = "info erro";
+      erro.textContent = item.erro || "Link indisponível";
+
+      card.append(erro);
     }
 
     lista.append(card);
   });
 }
 
+// ======================================
+// ESCAPAR TEXTO DE ERRO
+// ======================================
+
 function escapar(texto) {
   return String(texto).replace(/[&<>"']/g, c => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   })[c]);
 }
+
+// ======================================
+// PESQUISA
+// ======================================
 
 document.getElementById("busca").addEventListener(
   "input",
   renderizar
 );
 
+// ======================================
+// INICIAR
+// ======================================
+
 carregarEventos();
+
 </script>
 
 </body>
