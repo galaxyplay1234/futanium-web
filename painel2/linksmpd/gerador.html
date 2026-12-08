@@ -223,15 +223,20 @@ function combinarEventos(respostas) {
 // ======================================
 // BUSCAR DETALHES DE CADA EVENTO
 // ======================================
+
 async function buscarDetalhe(evento) {
   const id = String(evento.id);
   const cache = lerCache(CHAVE_DETALHES) || {};
   const salvo = cache[id];
+
+  // Só utiliza o cache se ele já possuir o JSON preenchido.
   if (
     salvo &&
     salvo.timestamp &&
     Date.now() - salvo.timestamp < CACHE_DETALHES_MS &&
-    salvo.resultado
+    salvo.resultado &&
+    typeof salvo.resultado.json === "string" &&
+    salvo.resultado.json.trim() !== ""
   ) {
     return {
       ...salvo.resultado,
@@ -241,48 +246,69 @@ async function buscarDetalhe(evento) {
       aoVivo: estaAoVivo(evento)
     };
   }
+
   try {
     const resposta = await fetch(
       API_DETALHE + encodeURIComponent(evento.id)
     );
+
     if (!resposta.ok) {
       throw new Error("HTTP " + resposta.status);
     }
+
     const dados = await resposta.json();
+
     if (!dados.success || !dados.file || !dados.clearkey) {
-      throw new Error("Dados de reprodução indisponíveis");
+      throw new Error("API não retornou URL ou ClearKey");
     }
+
+    if (typeof dados.clearkey !== "string") {
+      throw new Error("Formato de ClearKey inesperado");
+    }
+
     const partes = dados.clearkey.split(":");
+
     if (
       partes.length !== 2 ||
-      !partes[0] ||
-      !partes[1]
+      !partes[0].trim() ||
+      !partes[1].trim()
     ) {
       throw new Error("Formato de chave inválido");
     }
+
     const mpd = /^https?:\/\//i.test(dados.file)
       ? dados.file
       : STREAM_BASE + dados.file.replace(/^\/+/, "");
+
+    // Mantém a geração original do link do player.
     const url = new URL(PLAYER_BASE);
     url.searchParams.set("get", mpd);
+
     const imagem = dados.img || evento.img || "";
+
     if (imagem) {
       url.searchParams.set("img", imagem);
     }
+
     url.searchParams.set("key", partes[0]);
     url.searchParams.set("key2", partes[1]);
-    // ======================================
-    // NOVO: GERAR JSON DO STREAM
-    // ======================================
-    const extensao = new URL(mpd).pathname.toLowerCase();
-    const tipo = extensao.endsWith(".mpd")
-      ? "dash"
-      : "hls";
+
+    // Identifica o formato do stream.
+    const caminho = new URL(mpd).pathname.toLowerCase();
+
+    const tipo = caminho.endsWith(".m3u8")
+      ? "hls"
+      : caminho.endsWith(".mpd")
+        ? "dash"
+        : "hls";
+
+    // Monta o JSON.
     const jsonStream = {
       url: mpd,
       type: tipo,
       clearkey: dados.clearkey
     };
+
     const resultado = {
       id: id,
       nome: evento.nome || "Evento sem nome",
@@ -293,15 +319,22 @@ async function buscarDetalhe(evento) {
       json: JSON.stringify(jsonStream, null, 2),
       erro: null
     };
+
+    // Salva o resultado completo, incluindo o JSON.
     const cacheAtual = lerCache(CHAVE_DETALHES) || {};
+
     cacheAtual[id] = {
       timestamp: Date.now(),
       resultado: resultado
     };
+
     salvarCache(CHAVE_DETALHES, cacheAtual);
+
     return resultado;
+
   } catch (erro) {
     console.error("Erro no evento:", evento, erro);
+
     return {
       id: id,
       nome: evento.nome || "Evento sem nome",
@@ -314,6 +347,7 @@ async function buscarDetalhe(evento) {
     };
   }
 }
+
 // ======================================
 // BUSCAR LISTAS NAS TRÊS APIS
 // ======================================
