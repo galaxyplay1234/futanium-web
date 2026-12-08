@@ -1,16 +1,13 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Gerador Disney</title>
-
 <style>
 * {
   box-sizing: border-box;
 }
-
 body {
   margin: 0;
   padding: 20px;
@@ -18,22 +15,18 @@ body {
   color: #fff;
   font-family: Arial, sans-serif;
 }
-
 h2 {
   margin: 0 0 8px;
 }
-
 .topo {
   margin-bottom: 20px;
 }
-
 .titulo-linha {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
-
 #atualizar {
   width: auto;
   min-width: 105px;
@@ -41,18 +34,15 @@ h2 {
   margin: 0;
   flex-shrink: 0;
 }
-
 #atualizar:disabled {
   opacity: 0.6;
   cursor: wait;
 }
-
 #status {
   color: #aaa;
   font-size: 13px;
   margin-top: 8px;
 }
-
 #busca {
   width: 100%;
   padding: 13px;
@@ -63,7 +53,6 @@ h2 {
   margin-bottom: 15px;
   font-size: 15px;
 }
-
 .card {
   background: #1b2230;
   border: 1px solid #30394a;
@@ -71,13 +60,11 @@ h2 {
   padding: 12px;
   margin-bottom: 12px;
 }
-
 .evento {
   display: flex;
   gap: 12px;
   align-items: center;
 }
-
 .evento img {
   width: 95px;
   height: 65px;
@@ -86,18 +73,15 @@ h2 {
   background: #333;
   flex-shrink: 0;
 }
-
 .nome {
   font-weight: bold;
   font-size: 15px;
 }
-
 .info {
   font-size: 12px;
   color: #aaa;
   margin-top: 6px;
 }
-
 .link {
   width: 100%;
   margin-top: 12px;
@@ -110,7 +94,6 @@ h2 {
   resize: vertical;
   overflow-wrap: anywhere;
 }
-
 button {
   width: 100%;
   padding: 11px;
@@ -122,75 +105,55 @@ button {
   font-weight: bold;
   cursor: pointer;
 }
-
 button:disabled {
   background: #555;
 }
-
 .erro {
   color: #ff7777;
 }
 </style>
 </head>
-
 <body>
-
 <div class="topo">
   <div class="titulo-linha">
     <h2>Gerador de Players</h2>
     <button id="atualizar" type="button">ATUALIZAR</button>
   </div>
-
   <div id="status">Carregando eventos...</div>
 </div>
-
 <input id="busca" placeholder="Pesquisar evento...">
-
 <div id="lista"></div>
-
 <script>
-
 // ======================================
 // APIS DE EVENTOS
 // ======================================
-
 const API_EVENTOS = [
   "https://myapiplay.top/api/dsn/dsnplay.php?api=todososeventos",
   "https://myapiplay.top/api/dsn/dsnplay.php?api=cazetv",
   "https://myapiplay.top/api/dsn/dsnplay.php?api=xsports"
 ];
-
 // ======================================
 // CONFIGURAÇÕES
 // ======================================
-
 const API_DETALHE =
   "https://myapiplay.top/api/dsn/dsnplay.php?id=";
-
 const PLAYER_BASE =
   "https://futaniumwebapp.vercel.app/painel2/linksmpd/canal.html";
-
 const STREAM_BASE =
   "https://live-ftc-eu-east-1.media.dssott.com/";
-
 const CACHE_EVENTOS_MS = 60 * 1000;
 const CACHE_DETALHES_MS = 2 * 60 * 1000;
-
 const CHAVE_EVENTOS = "gerador_eventos_cache_v1";
 const CHAVE_DETALHES = "gerador_detalhes_cache_v1";
-
 let eventos = [];
 let resultados = [];
 let carregando = false;
-
 const lista = document.getElementById("lista");
 const statusEl = document.getElementById("status");
 const botaoAtualizar = document.getElementById("atualizar");
-
 // ======================================
 // CACHE
 // ======================================
-
 function lerCache(chave) {
   try {
     return JSON.parse(localStorage.getItem(chave) || "null");
@@ -198,7 +161,6 @@ function lerCache(chave) {
     return null;
   }
 }
-
 function salvarCache(chave, dados) {
   try {
     localStorage.setItem(chave, JSON.stringify(dados));
@@ -206,11 +168,9 @@ function salvarCache(chave, dados) {
     console.warn("Não foi possível salvar cache:", erro);
   }
 }
-
 // ======================================
 // IDENTIFICAR EVENTOS AO VIVO
 // ======================================
-
 function estaAoVivo(evento) {
   const campos = [
     evento.status,
@@ -220,14 +180,12 @@ function estaAoVivo(evento) {
     evento.badge,
     evento.label
   ];
-
   return campos.some(valor => {
     const texto = String(valor || "")
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
       .trim();
-
     return (
       texto.includes("ao vivo") ||
       texto.includes("aovivo") ||
@@ -236,57 +194,39 @@ function estaAoVivo(evento) {
     );
   });
 }
-
 // ======================================
 // COMBINAR EVENTOS DUPLICADOS
 // ======================================
-
 function combinarEventos(respostas) {
   const mapa = new Map();
-
   respostas.flat().forEach(evento => {
     if (!evento || !evento.id) return;
-
     const id = String(evento.id);
     const anterior = mapa.get(id);
-
     if (!anterior) {
       mapa.set(id, evento);
       return;
     }
-
-    // Combina os dados das APIs
     const combinado = {
       ...anterior,
       ...evento
     };
-
-    // Não perde a informação de ao vivo
     if (estaAoVivo(anterior) || estaAoVivo(evento)) {
       combinado.status = "AO VIVO";
       combinado._badgeLabel = "AO VIVO";
     }
-
-    // Preserva imagem se uma das APIs não tiver imagem
     combinado.img = evento.img || anterior.img || "";
-
     mapa.set(id, combinado);
   });
-
   return [...mapa.values()];
 }
-
 // ======================================
 // BUSCAR DETALHES DE CADA EVENTO
 // ======================================
-
 async function buscarDetalhe(evento) {
   const id = String(evento.id);
-
   const cache = lerCache(CHAVE_DETALHES) || {};
   const salvo = cache[id];
-
-  // Reaproveita detalhes recentes
   if (
     salvo &&
     salvo.timestamp &&
@@ -301,24 +241,18 @@ async function buscarDetalhe(evento) {
       aoVivo: estaAoVivo(evento)
     };
   }
-
   try {
     const resposta = await fetch(
       API_DETALHE + encodeURIComponent(evento.id)
     );
-
     if (!resposta.ok) {
       throw new Error("HTTP " + resposta.status);
     }
-
     const dados = await resposta.json();
-
     if (!dados.success || !dados.file || !dados.clearkey) {
       throw new Error("Dados de reprodução indisponíveis");
     }
-
     const partes = dados.clearkey.split(":");
-
     if (
       partes.length !== 2 ||
       !partes[0] ||
@@ -326,24 +260,29 @@ async function buscarDetalhe(evento) {
     ) {
       throw new Error("Formato de chave inválido");
     }
-
     const mpd = /^https?:\/\//i.test(dados.file)
       ? dados.file
       : STREAM_BASE + dados.file.replace(/^\/+/, "");
-
     const url = new URL(PLAYER_BASE);
-
     url.searchParams.set("get", mpd);
-
     const imagem = dados.img || evento.img || "";
-
     if (imagem) {
       url.searchParams.set("img", imagem);
     }
-
     url.searchParams.set("key", partes[0]);
     url.searchParams.set("key2", partes[1]);
-
+    // ======================================
+    // NOVO: GERAR JSON DO STREAM
+    // ======================================
+    const extensao = new URL(mpd).pathname.toLowerCase();
+    const tipo = extensao.endsWith(".mpd")
+      ? "dash"
+      : "hls";
+    const jsonStream = {
+      url: mpd,
+      type: tipo,
+      clearkey: dados.clearkey
+    };
     const resultado = {
       id: id,
       nome: evento.nome || "Evento sem nome",
@@ -351,24 +290,18 @@ async function buscarDetalhe(evento) {
       status: evento.status || "",
       aoVivo: estaAoVivo(evento),
       link: url.toString(),
+      json: JSON.stringify(jsonStream, null, 2),
       erro: null
     };
-
-    // Salva os detalhes
     const cacheAtual = lerCache(CHAVE_DETALHES) || {};
-
     cacheAtual[id] = {
       timestamp: Date.now(),
       resultado: resultado
     };
-
     salvarCache(CHAVE_DETALHES, cacheAtual);
-
     return resultado;
-
   } catch (erro) {
     console.error("Erro no evento:", evento, erro);
-
     return {
       id: id,
       nome: evento.nome || "Evento sem nome",
@@ -376,20 +309,16 @@ async function buscarDetalhe(evento) {
       status: evento.status || "",
       aoVivo: estaAoVivo(evento),
       link: "",
+      json: "",
       erro: erro.message
     };
   }
 }
-
 // ======================================
 // BUSCAR LISTAS NAS TRÊS APIS
 // ======================================
-
 async function buscarListas(forcarAtualizacao) {
-
   const cache = lerCache(CHAVE_EVENTOS);
-
-  // Usa cache durante 1 minuto na abertura
   if (
     !forcarAtualizacao &&
     cache &&
@@ -398,188 +327,129 @@ async function buscarListas(forcarAtualizacao) {
     Array.isArray(cache.eventos)
   ) {
     statusEl.textContent = "Carregando eventos salvos...";
-
     return cache.eventos;
   }
-
   statusEl.textContent = "Atualizando listas das APIs...";
-
   const respostas = await Promise.all(
     API_EVENTOS.map(async api => {
       try {
         const resposta = await fetch(api);
-
         if (!resposta.ok) {
           throw new Error("HTTP " + resposta.status);
         }
-
         const dados = await resposta.json();
-
         if (!dados.success || !Array.isArray(dados.items)) {
           throw new Error("Formato de resposta inválido");
         }
-
         return dados.items;
-
       } catch (erro) {
         console.error("Erro na API:", api, erro);
         return [];
       }
     })
   );
-
   const todos = combinarEventos(respostas);
-
-  // Salva a lista
   salvarCache(CHAVE_EVENTOS, {
     timestamp: Date.now(),
     eventos: todos
   });
-
   return todos;
 }
-
 // ======================================
 // CARREGAR EVENTOS E PLAYERS
 // ======================================
-
 async function carregarEventos(forcarAtualizacao = false) {
-
   if (carregando) return;
-
   carregando = true;
-
   botaoAtualizar.disabled = true;
   botaoAtualizar.textContent = "AGUARDE...";
-
   try {
-
     eventos = await buscarListas(forcarAtualizacao);
-
     if (eventos.length === 0) {
       resultados = [];
       renderizar();
-
       statusEl.textContent =
         "Nenhum evento encontrado. Verifique as APIs.";
-
       return;
     }
-
-    // Ao vivos primeiro
     eventos.sort((a, b) => {
       return Number(estaAoVivo(b)) - Number(estaAoVivo(a));
     });
-
     resultados = new Array(eventos.length);
-
     statusEl.textContent =
       eventos.length + " eventos encontrados. Verificando players...";
-
     let concluidos = 0;
     let indice = 0;
-
-    // Máximo de cinco consultas simultâneas
     async function trabalhador() {
-
       while (indice < eventos.length) {
-
         const posicao = indice++;
         const evento = eventos[posicao];
-
         resultados[posicao] = await buscarDetalhe(evento);
-
         concluidos++;
-
         statusEl.textContent =
           "Verificando players: " +
           concluidos + "/" + eventos.length;
-
         renderizar();
       }
     }
-
     const quantidade = Math.min(5, eventos.length);
-
     await Promise.all(
       Array.from(
         { length: quantidade },
         () => trabalhador()
       )
     );
-
     const prontos = resultados.filter(
       item => item && item.link
     ).length;
-
     const aoVivo = resultados.filter(
       item => item && item.aoVivo
     ).length;
-
     statusEl.textContent =
       "Concluído: " + prontos +
       " players gerados de " + eventos.length +
       " eventos • " + aoVivo + " ao vivo.";
-
     renderizar();
-
   } catch (erro) {
-
     console.error(erro);
-
     statusEl.innerHTML =
       '<span class="erro">Erro: ' +
       escapar(erro.message) +
       '</span>';
-
   } finally {
-
     carregando = false;
     botaoAtualizar.disabled = false;
     botaoAtualizar.textContent = "ATUALIZAR";
   }
 }
-
 // ======================================
 // MOSTRAR EVENTOS NA TELA
 // ======================================
-
 function renderizar() {
-
   const pesquisa = document
     .getElementById("busca")
     .value.toLowerCase();
-
   lista.innerHTML = "";
-
-  // Ordena os resultados: ao vivos primeiro
   const ordenados = [...resultados]
     .filter(item => item)
     .sort((a, b) => {
       return Number(b.aoVivo) - Number(a.aoVivo);
     });
-
   ordenados.forEach(item => {
-
     if (!item.nome.toLowerCase().includes(pesquisa)) {
       return;
     }
-
     const card = document.createElement("div");
     card.className = "card";
-
     const imagem = document.createElement("img");
     imagem.src = item.img || "";
     imagem.alt = "";
     imagem.loading = "lazy";
-
     const nome = document.createElement("div");
     nome.className = "nome";
     nome.textContent = item.nome;
-
     const info = document.createElement("div");
     info.className = "info";
-
     if (item.erro) {
       info.textContent =
         "Não foi possível gerar o player: " + item.erro;
@@ -588,70 +458,76 @@ function renderizar() {
         (item.status ? item.status + " • " : "") +
         "Player pronto";
     }
-
     const topo = document.createElement("div");
     topo.className = "evento";
-
     const texto = document.createElement("div");
     texto.append(nome, info);
-
     topo.append(imagem, texto);
     card.append(topo);
-
     if (item.link) {
-
       const campo = document.createElement("textarea");
-
       campo.className = "link";
       campo.rows = 3;
       campo.readOnly = true;
       campo.value = item.link;
-
       const botao = document.createElement("button");
-
       botao.textContent = "COPIAR LINK";
-
       botao.onclick = async () => {
-
         try {
           await navigator.clipboard.writeText(item.link);
           botao.textContent = "COPIADO!";
-
         } catch {
           campo.focus();
           campo.select();
-
           const copiou = document.execCommand("copy");
-
           botao.textContent = copiou
             ? "COPIADO!"
             : "SELECIONE E COPIE O LINK";
         }
-
         setTimeout(() => {
           botao.textContent = "COPIAR LINK";
         }, 1800);
       };
-
-      card.append(campo, botao);
-
+      // ======================================
+      // NOVO: BOTÃO COPIAR JSON
+      // ======================================
+      const campoJson = document.createElement("textarea");
+      campoJson.className = "link";
+      campoJson.rows = 4;
+      campoJson.readOnly = true;
+      campoJson.value = item.json || "";
+      const botaoJson = document.createElement("button");
+      botaoJson.textContent = "COPIAR JSON";
+      botaoJson.onclick = async () => {
+        if (!item.json) return;
+        try {
+          await navigator.clipboard.writeText(item.json);
+          botaoJson.textContent = "JSON COPIADO!";
+        } catch {
+          campoJson.focus();
+          campoJson.select();
+          const copiou = document.execCommand("copy");
+          botaoJson.textContent = copiou
+            ? "JSON COPIADO!"
+            : "SELECIONE E COPIE O JSON";
+        }
+        setTimeout(() => {
+          botaoJson.textContent = "COPIAR JSON";
+        }, 1800);
+      };
+      card.append(campo, botao, campoJson, botaoJson);
     } else {
-
       const erro = document.createElement("div");
       erro.className = "info erro";
       erro.textContent = item.erro || "Link indisponível";
-
       card.append(erro);
     }
-
     lista.append(card);
   });
 }
-
 // ======================================
 // ESCAPAR TEXTO DE ERRO
 // ======================================
-
 function escapar(texto) {
   return String(texto).replace(/[&<>"']/g, c => ({
     "&": "&amp;",
@@ -661,31 +537,23 @@ function escapar(texto) {
     "'": "&#39;"
   })[c]);
 }
-
 // ======================================
 // PESQUISA
 // ======================================
-
 document.getElementById("busca").addEventListener(
   "input",
   renderizar
 );
-
 // ======================================
 // BOTÃO ATUALIZAR
 // ======================================
-
 botaoAtualizar.addEventListener("click", () => {
   carregarEventos(true);
 });
-
 // ======================================
 // INICIAR
 // ======================================
-
 carregarEventos();
-
 </script>
-
 </body>
 </html>
