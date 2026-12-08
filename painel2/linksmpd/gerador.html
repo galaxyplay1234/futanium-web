@@ -138,9 +138,7 @@ button:disabled {
 <div class="topo">
   <div class="titulo-linha">
     <h2>Gerador de Players</h2>
-    <button id="atualizar" onclick="carregarEventos(true)">
-      ATUALIZAR
-    </button>
+    <button id="atualizar" type="button">ATUALIZAR</button>
   </div>
 
   <div id="status">Carregando eventos...</div>
@@ -175,10 +173,7 @@ const PLAYER_BASE =
 const STREAM_BASE =
   "https://live-ftc-eu-east-1.media.dssott.com/";
 
-// Cache das listas: 1 minuto
 const CACHE_EVENTOS_MS = 60 * 1000;
-
-// Cache dos detalhes: 2 minutos
 const CACHE_DETALHES_MS = 2 * 60 * 1000;
 
 const CHAVE_EVENTOS = "gerador_eventos_cache_v1";
@@ -217,19 +212,68 @@ function salvarCache(chave, dados) {
 // ======================================
 
 function estaAoVivo(evento) {
-  const status = String(evento.status || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
+  const campos = [
+    evento.status,
+    evento._badgeLabel,
+    evento.displayText,
+    evento.contentType,
+    evento.badge,
+    evento.label
+  ];
 
-  return (
-    status.includes("ao vivo") ||
-    status.includes("aovivo") ||
-    status.includes("live") ||
-    status.includes("em andamento") ||
-    status.includes("andamento")
-  );
+  return campos.some(valor => {
+    const texto = String(valor || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+
+    return (
+      texto.includes("ao vivo") ||
+      texto.includes("aovivo") ||
+      texto === "live" ||
+      texto.includes("em andamento")
+    );
+  });
+}
+
+// ======================================
+// COMBINAR EVENTOS DUPLICADOS
+// ======================================
+
+function combinarEventos(respostas) {
+  const mapa = new Map();
+
+  respostas.flat().forEach(evento => {
+    if (!evento || !evento.id) return;
+
+    const id = String(evento.id);
+    const anterior = mapa.get(id);
+
+    if (!anterior) {
+      mapa.set(id, evento);
+      return;
+    }
+
+    // Combina os dados das APIs
+    const combinado = {
+      ...anterior,
+      ...evento
+    };
+
+    // Não perde a informação de ao vivo
+    if (estaAoVivo(anterior) || estaAoVivo(evento)) {
+      combinado.status = "AO VIVO";
+      combinado._badgeLabel = "AO VIVO";
+    }
+
+    // Preserva imagem se uma das APIs não tiver imagem
+    combinado.img = evento.img || anterior.img || "";
+
+    mapa.set(id, combinado);
+  });
+
+  return [...mapa.values()];
 }
 
 // ======================================
@@ -239,10 +283,10 @@ function estaAoVivo(evento) {
 async function buscarDetalhe(evento) {
   const id = String(evento.id);
 
-  // Verifica se já existe detalhe salvo recentemente
   const cache = lerCache(CHAVE_DETALHES) || {};
   const salvo = cache[id];
 
+  // Reaproveita detalhes recentes
   if (
     salvo &&
     salvo.timestamp &&
@@ -251,7 +295,10 @@ async function buscarDetalhe(evento) {
   ) {
     return {
       ...salvo.resultado,
-      status: evento.status || salvo.resultado.status
+      nome: evento.nome || salvo.resultado.nome,
+      img: evento.img || salvo.resultado.img,
+      status: evento.status || salvo.resultado.status,
+      aoVivo: estaAoVivo(evento)
     };
   }
 
@@ -272,7 +319,11 @@ async function buscarDetalhe(evento) {
 
     const partes = dados.clearkey.split(":");
 
-    if (partes.length !== 2 || !partes[0] || !partes[1]) {
+    if (
+      partes.length !== 2 ||
+      !partes[0] ||
+      !partes[1]
+    ) {
       throw new Error("Formato de chave inválido");
     }
 
@@ -284,7 +335,7 @@ async function buscarDetalhe(evento) {
 
     url.searchParams.set("get", mpd);
 
-    const imagem = dados.img || evento.img;
+    const imagem = dados.img || evento.img || "";
 
     if (imagem) {
       url.searchParams.set("img", imagem);
@@ -296,13 +347,14 @@ async function buscarDetalhe(evento) {
     const resultado = {
       id: id,
       nome: evento.nome || "Evento sem nome",
-      img: imagem || "",
+      img: imagem,
       status: evento.status || "",
+      aoVivo: estaAoVivo(evento),
       link: url.toString(),
       erro: null
     };
 
-    // Salva os detalhes para evitar novas consultas
+    // Salva os detalhes
     const cacheAtual = lerCache(CHAVE_DETALHES) || {};
 
     cacheAtual[id] = {
@@ -322,6 +374,7 @@ async function buscarDetalhe(evento) {
       nome: evento.nome || "Evento sem nome",
       img: evento.img || "",
       status: evento.status || "",
+      aoVivo: estaAoVivo(evento),
       link: "",
       erro: erro.message
     };
@@ -334,9 +387,9 @@ async function buscarDetalhe(evento) {
 
 async function buscarListas(forcarAtualizacao) {
 
-  // Usa o cache se ainda estiver válido
   const cache = lerCache(CHAVE_EVENTOS);
 
+  // Usa cache durante 1 minuto na abertura
   if (
     !forcarAtualizacao &&
     cache &&
@@ -352,7 +405,7 @@ async function buscarListas(forcarAtualizacao) {
   statusEl.textContent = "Atualizando listas das APIs...";
 
   const respostas = await Promise.all(
-    API_EVENTOS.map(async (api) => {
+    API_EVENTOS.map(async api => {
       try {
         const resposta = await fetch(api);
 
@@ -375,18 +428,9 @@ async function buscarListas(forcarAtualizacao) {
     })
   );
 
-  let todos = respostas.flat();
+  const todos = combinarEventos(respostas);
 
-  // Remove eventos duplicados pelo ID
-  todos = [
-    ...new Map(
-      todos
-        .filter(evento => evento && evento.id)
-        .map(evento => [String(evento.id), evento])
-    ).values()
-  ];
-
-  // Salva a lista para a próxima abertura
+  // Salva a lista
   salvarCache(CHAVE_EVENTOS, {
     timestamp: Date.now(),
     eventos: todos
@@ -404,6 +448,7 @@ async function carregarEventos(forcarAtualizacao = false) {
   if (carregando) return;
 
   carregando = true;
+
   botaoAtualizar.disabled = true;
   botaoAtualizar.textContent = "AGUARDE...";
 
@@ -412,11 +457,12 @@ async function carregarEventos(forcarAtualizacao = false) {
     eventos = await buscarListas(forcarAtualizacao);
 
     if (eventos.length === 0) {
+      resultados = [];
+      renderizar();
+
       statusEl.textContent =
         "Nenhum evento encontrado. Verifique as APIs.";
 
-      resultados = [];
-      renderizar();
       return;
     }
 
@@ -466,8 +512,8 @@ async function carregarEventos(forcarAtualizacao = false) {
       item => item && item.link
     ).length;
 
-    const aoVivo = eventos.filter(
-      estaAoVivo
+    const aoVivo = resultados.filter(
+      item => item && item.aoVivo
     ).length;
 
     statusEl.textContent =
@@ -506,11 +552,11 @@ function renderizar() {
 
   lista.innerHTML = "";
 
-  // Ordena novamente para garantir os ao vivos no topo
+  // Ordena os resultados: ao vivos primeiro
   const ordenados = [...resultados]
     .filter(item => item)
     .sort((a, b) => {
-      return Number(estaAoVivo(b)) - Number(estaAoVivo(a));
+      return Number(b.aoVivo) - Number(a.aoVivo);
     });
 
   ordenados.forEach(item => {
@@ -624,6 +670,14 @@ document.getElementById("busca").addEventListener(
   "input",
   renderizar
 );
+
+// ======================================
+// BOTÃO ATUALIZAR
+// ======================================
+
+botaoAtualizar.addEventListener("click", () => {
+  carregarEventos(true);
+});
 
 // ======================================
 // INICIAR
