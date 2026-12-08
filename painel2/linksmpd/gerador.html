@@ -171,7 +171,96 @@ async function carregarEventos() {
   try {
     statusEl.textContent = "Buscando eventos na primeira API...";
 
-    const resposta = await fetch(API_EVENTOS);
+    
+async function carregarEventos() {
+  try {
+    statusEl.textContent = "Buscando eventos nas APIs...";
+
+    // Busca todas as APIs ao mesmo tempo
+    const respostas = await Promise.all(
+      API_EVENTOS.map(async (api) => {
+        try {
+          const resposta = await fetch(api);
+
+          if (!resposta.ok) {
+            throw new Error("HTTP " + resposta.status);
+          }
+
+          const dados = await resposta.json();
+
+          if (!dados.success || !Array.isArray(dados.items)) {
+            throw new Error("Resposta inválida");
+          }
+
+          return dados.items;
+        } catch (erro) {
+          console.error("Erro na API:", api, erro);
+          return [];
+        }
+      })
+    );
+
+    // Junta os eventos de todas as APIs
+    eventos = respostas.flat();
+
+    // Remove eventos duplicados pelo ID
+    eventos = [...new Map(
+      eventos.map(evento => [evento.id, evento])
+    ).values()];
+
+    lista.innerHTML = "";
+
+    if (eventos.length === 0) {
+      statusEl.textContent = "Nenhum evento encontrado nas APIs.";
+      return;
+    }
+
+    statusEl.textContent =
+      eventos.length + " eventos encontrados. Buscando players...";
+
+    resultados = new Array(eventos.length);
+
+    let concluidos = 0;
+    let indice = 0;
+
+    async function trabalhador() {
+      while (indice < eventos.length) {
+        const posicao = indice++;
+        const evento = eventos[posicao];
+
+        resultados[posicao] = await buscarDetalhe(evento);
+
+        concluidos++;
+
+        statusEl.textContent =
+          "Gerando players: " + concluidos + "/" + eventos.length;
+
+        renderizar();
+      }
+    }
+
+    const quantidade = Math.min(5, eventos.length);
+
+    await Promise.all(
+      Array.from({ length: quantidade }, () => trabalhador())
+    );
+
+    const prontos = resultados.filter(
+      item => item && item.link
+    ).length;
+
+    statusEl.textContent =
+      "Concluído: " + prontos + " players gerados de " +
+      eventos.length + " eventos.";
+
+    renderizar();
+
+  } catch (erro) {
+    statusEl.innerHTML =
+      '<span class="erro">Erro: ' + escapar(erro.message) + '</span>';
+  }
+}
+
 
     if (!resposta.ok) {
       throw new Error("Erro HTTP " + resposta.status);
