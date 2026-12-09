@@ -1,0 +1,182 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Canais</title>
+
+<link rel="stylesheet"
+href="https://cdn.jsdelivr.net/npm/shaka-player@4.15.0/dist/controls.css">
+
+<style>
+html,body{
+  margin:0;
+  padding:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:#000;
+}
+
+*{
+  box-sizing:border-box;
+}
+
+#postagem{
+  position:absolute;
+  inset:0;
+  background:#000;
+}
+
+#player-container{
+  width:100%;
+  height:100%;
+  position:relative;
+  overflow:hidden;
+}
+
+video{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  background:#000;
+}
+
+.shaka-video-container{
+  width:100%;
+  height:100%;
+}
+
+.shaka-controls-container{
+  z-index:10;
+}
+</style>
+</head>
+
+<body>
+
+<div id="postagem">
+  <div id="player-container" class="shaka-video-container">
+    <video
+      id="video"
+      class="shaka-video"
+      poster=""
+      autoplay
+      playsinline>
+    </video>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/shaka-player@4.15.0/dist/shaka-player.ui.js"></script>
+
+<script>
+
+function getParameterByName(name){
+  name=name.replace(/[\[]/,"\\[").replace(/[\]]/,"\\]");
+  var regex=new RegExp("[\\?&]"+name+"=([^&#]*)"),
+      r=regex.exec(location.search);
+
+  return r===null
+    ?""
+    :decodeURIComponent(r[1].replace(/\+/g," "));
+}
+
+const mpd=getParameterByName('get');
+const img=getParameterByName('img');
+const keyId=getParameterByName('key');
+const key=getParameterByName('key2');
+
+const video=document.getElementById('video');
+const container=document.getElementById('player-container');
+
+if(!mpd || mpd==="#"){
+  alert("Volte para a página anterior");
+  throw new Error("URL MPD não informada");
+}
+
+video.poster=img || "";
+
+async function iniciarPlayer(){
+
+  shaka.polyfill.installAll();
+
+  if(!shaka.Player.isBrowserSupported()){
+    alert("Este dispositivo não suporta o Shaka Player.");
+    return;
+  }
+
+  const player=new shaka.Player();
+
+  await player.attach(video);
+
+  const ui=video['ui'];
+
+  // Configuração dos controles
+  const uiInstance=new shaka.ui.Overlay(
+    player,
+    container,
+    video
+  );
+
+  uiInstance.configure({
+    controlPanelElements:[
+      'play_pause',
+      'time_and_duration',
+      'spacer',
+      'mute',
+      'volume',
+      'fullscreen'
+    ],
+    addBigPlayButton:true,
+    fadeDelay:3,
+    doubleClickForFullscreen:true
+  });
+
+  // Configuração ClearKey
+  if(keyId && key){
+    player.configure({
+      drm:{
+        clearKeys:{
+          [keyId.toLowerCase().replace(/-/g,"")]:
+          key.toLowerCase().replace(/-/g,"")
+        }
+      }
+    });
+  }
+
+  // Diagnóstico de erros
+  player.addEventListener('error',function(event){
+    console.error(
+      "Erro Shaka:",
+      event.detail
+    );
+  });
+
+  try{
+
+    await player.load(mpd);
+
+    video.play().catch(function(error){
+      console.log("Autoplay bloqueado:",error);
+    });
+
+  }catch(error){
+
+    console.error("Erro ao carregar vídeo:",error);
+
+    alert(
+      "Não foi possível reproduzir este canal. Verifique a URL, o DRM e a compatibilidade do dispositivo."
+    );
+
+  }
+}
+
+document.addEventListener('DOMContentLoaded',function(){
+  iniciarPlayer();
+});
+
+</script>
+
+</body>
+</html>
