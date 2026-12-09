@@ -3205,18 +3205,22 @@ function renderGames() {
       return statusA - statusB;
     }
 
-    // Ordena por horário crescente dentro de cada grupo
-    const timeA = Number(
-      (a.time || "").replace(/[^\d]/g, "")
-    ) || 0;
+    // Dentro de cada grupo:
+// Ao vivo: jogo que começou mais recentemente primeiro
+// Não iniciados e encerrados: horário crescente
+const timeA = Number(
+  (a.time || "").replace(/[^\d]/g, "")
+) || 0;
 
-    const timeB = Number(
-      (b.time || "").replace(/[^\d]/g, "")
-    ) || 0;
+const timeB = Number(
+  (b.time || "").replace(/[^\d]/g, "")
+) || 0;
 
-    return timeA - timeB;
+if (statusA === 0 && statusB === 0) {
+  return timeB - timeA;
+}
 
-  });
+return timeA - timeB;
 
 
   const ul = document.getElementById("games-list");
