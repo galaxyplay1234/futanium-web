@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Canais</title>
+
+<link href="https://vjs.zencdn.net/8.23.4/video-js.css" rel="stylesheet">
+
+<style>
+html,body{
+  margin:0;
+  padding:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:#000;
+}
+
+*{
+  box-sizing:border-box;
+}
+
+#postagem{
+  position:absolute;
+  inset:0;
+  background:#000;
+}
+
+#player{
+  width:100%;
+  height:100%;
+}
+
+.video-js{
+  width:100%;
+  height:100%;
+  background:#000;
+}
+
+.video-js video{
+  object-fit:contain;
+}
+
+.video-js .vjs-big-play-button{
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+}
+</style>
+</head>
+
+<body>
+
+<div id="postagem">
+  <video
+    id="player"
+    class="video-js vjs-default-skin vjs-big-play-centered"
+    controls
+    autoplay
+    playsinline
+    preload="auto">
+  </video>
+</div>
+
+<script src="https://vjs.zencdn.net/8.23.4/video.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/shaka-player@4.15.0/dist/shaka-player.compiled.js"></script>
+
+<script type="module">
+
+import { ShakaPlayback } from "https://cdn.jsdelivr.net/npm/@videojs/shaka-video@0.1.0/dist/index.js";
+
+function getParameterByName(name){
+  name=name.replace(/[\[]/,"\\[").replace(/[\]]/,"\\]");
+  const regex=new RegExp("[\\?&]"+name+"=([^&#]*)");
+  const r=regex.exec(location.search);
+
+  return r===null
+    ?""
+    :decodeURIComponent(r[1].replace(/\+/g," "));
+}
+
+const mpd=getParameterByName("get");
+const img=getParameterByName("img");
+const keyId=getParameterByName("key");
+const key=getParameterByName("key2");
+
+if(!mpd || mpd==="#"){
+  alert("Volte para a página anterior");
+  throw new Error("URL MPD não informada");
+}
+
+function normalizeKey(value){
+  return value.replace(/-/g,"").trim().toLowerCase();
+}
+
+const videoElement=document.getElementById("player");
+
+videoElement.poster=img || "";
+
+const player=videojs(videoElement,{
+  controls:true,
+  autoplay:true,
+  muted:false,
+  fluid:false,
+  responsive:true,
+  fill:true,
+  preload:"auto",
+  html5:{
+    nativeAudioTracks:false,
+    nativeVideoTracks:false
+  }
+});
+
+// Registra o motor Shaka no Video.js
+const playback=new ShakaPlayback();
+player.registerTech("ShakaPlayback",playback);
+
+const source={
+  src:mpd,
+  type:"application/dash+xml"
+};
+
+if(keyId && key){
+  source.drm={
+    "org.w3.clearkey":{
+      clearkeys:{
+        [normalizeKey(keyId)]:normalizeKey(key)
+      }
+    }
+  };
+}
+
+player.src({
+  ...source,
+  engine:{
+    shaka:{
+      drm:{
+        clearKeys:keyId && key
+          ?{
+            [normalizeKey(keyId)]:normalizeKey(key)
+          }
+          :{}
+      }
+    }
+  }
+});
+
+player.ready(function(){
+  player.play().catch(function(error){
+    console.log("Autoplay:",error);
+  });
+});
+
+player.on("error",function(){
+  console.error("Erro Video.js:",player.error());
+});
+
+</script>
+
+</body>
+</html>
