@@ -61,80 +61,6 @@ video,
 .shaka-controls-container{
   z-index:10;
 }
-
-/* BOTÃO DE QUALIDADE */
-#quality-button{
-  position:absolute;
-  right:20px;
-  bottom:85px;
-  z-index:1000;
-  padding:12px 17px;
-  background:rgba(20,20,20,.92);
-  color:white;
-  border:1px solid rgba(255,255,255,.3);
-  border-radius:6px;
-  font-size:15px;
-  font-weight:bold;
-  cursor:pointer;
-}
-
-/* MENU DE QUALIDADE */
-#quality-menu{
-  position:absolute;
-  right:20px;
-  bottom:135px;
-  z-index:1001;
-  width:230px;
-  max-height:65vh;
-  overflow-y:auto;
-  background:rgba(15,15,15,.96);
-  border:1px solid rgba(255,255,255,.2);
-  border-radius:8px;
-  padding:6px;
-  display:none;
-  color:white;
-  font-family:Arial,sans-serif;
-}
-
-#quality-menu.aberto{
-  display:block;
-}
-
-.quality-option{
-  display:block;
-  width:100%;
-  padding:12px 10px;
-  border:0;
-  border-bottom:1px solid rgba(255,255,255,.10);
-  background:transparent;
-  color:white;
-  text-align:left;
-  font-size:15px;
-  cursor:pointer;
-}
-
-.quality-option:last-child{
-  border-bottom:0;
-}
-
-.quality-option:focus,
-.quality-option:hover{
-  background:rgba(255,255,255,.18);
-  outline:1px solid rgba(255,255,255,.5);
-}
-
-.quality-option.selecionado{
-  color:#42e879;
-  font-weight:bold;
-}
-
-#quality-title{
-  padding:10px;
-  font-size:14px;
-  font-weight:bold;
-  color:#aaa;
-  border-bottom:1px solid #444;
-}
 </style>
 </head>
 
@@ -142,7 +68,6 @@ video,
 
 <div id="postagem">
   <div id="player-container" class="shaka-video-container">
-
     <video
       id="video"
       class="shaka-video"
@@ -150,16 +75,6 @@ video,
       autoplay
       playsinline>
     </video>
-
-    <button id="quality-button" type="button">
-      Qualidade: Automática
-    </button>
-
-    <div id="quality-menu">
-      <div id="quality-title">SELECIONAR QUALIDADE</div>
-      <div id="quality-options"></div>
-    </div>
-
   </div>
 </div>
 
@@ -185,10 +100,6 @@ const key=getParameterByName('key2');
 const video=document.getElementById('video');
 const container=document.getElementById('player-container');
 
-const qualityButton=document.getElementById('quality-button');
-const qualityMenu=document.getElementById('quality-menu');
-const qualityOptions=document.getElementById('quality-options');
-
 if(!mpd || mpd==="#"){
   alert("Volte para a página anterior");
   throw new Error("URL MPD não informada");
@@ -209,25 +120,33 @@ async function iniciarPlayer(){
 
   await player.attach(video);
 
-  // Configuração dos controles Shaka
-  const uiInstance=new shaka.ui.Overlay(
-    player,
-    container,
-    video
-  );
+  const ui=video['ui'];
 
-  uiInstance.configure({
-    controlPanelElements:[
-      'play_pause',
-      'spacer',
-      'mute',
-      'volume',
-      'fullscreen'
-    ],
-    addBigPlayButton:true,
-    fadeDelay:3,
-    doubleClickForFullscreen:true
-  });
+  // Configuração dos controles
+const uiInstance=new shaka.ui.Overlay(
+  player,
+  container,
+  video
+);
+
+uiInstance.configure({
+  controlPanelElements:[
+    'play_pause',
+    'spacer',
+    'mute',
+    'volume',
+    'overflow_menu',
+    'fullscreen'
+  ],
+
+  overflowMenuButtons:[
+    'quality'
+  ],
+
+  addBigPlayButton:true,
+  fadeDelay:3,
+  doubleClickForFullscreen:true
+});
 
   // Configuração ClearKey
   if(keyId && key){
@@ -249,194 +168,16 @@ async function iniciarPlayer(){
     );
   });
 
-  // ======================================
-  // MENU PERSONALIZADO DE RESOLUÇÕES
-  // ======================================
-
-  let qualidadeManual=false;
-  let tracksDisponiveis=[];
-
-  function fecharMenu(){
-    qualityMenu.classList.remove('aberto');
-  }
-
-  function atualizarBotao(){
-    if(!qualidadeManual){
-      qualityButton.textContent="Qualidade: Automática";
-    }
-  }
-
-  function marcarSelecionado(trackSelecionada){
-
-    const botoes=qualityOptions.querySelectorAll('.quality-option');
-
-    botoes.forEach(function(botao){
-      botao.classList.remove('selecionado');
-    });
-
-    const botaoAtivo=qualityOptions.querySelector(
-      '[data-track-id="' + trackSelecionada + '"]'
-    );
-
-    if(botaoAtivo){
-      botaoAtivo.classList.add('selecionado');
-    }
-  }
-
-  function selecionarAutomatico(){
-
-    qualidadeManual=false;
-
-    player.configure({
-      abr:{
-        enabled:true
-      }
-    });
-
-    qualityButton.textContent="Qualidade: Automática";
-
-    qualityOptions.querySelectorAll('.quality-option').forEach(function(botao){
-      botao.classList.remove('selecionado');
-    });
-
-    const automatico=qualityOptions.querySelector('[data-auto="true"]');
-
-    if(automatico){
-      automatico.classList.add('selecionado');
-    }
-
-    fecharMenu();
-
-  }
-
-  function selecionarQualidade(track){
-
-    qualidadeManual=true;
-
-    // Desativa ABR para respeitar a escolha manual
-    player.configure({
-      abr:{
-        enabled:false
-      }
-    });
-
-    // Seleciona a variante escolhida
-    player.selectVariantTrack(track,true);
-
-    qualityButton.textContent=
-      "Qualidade: " +
-      (track.height || "?") +
-      "p";
-
-    marcarSelecionado(track.id);
-
-    fecharMenu();
-
-    console.log(
-      "Qualidade selecionada:",
-      track.width + "x" + track.height,
-      track.bandwidth
-    );
-
-  }
-
-  function montarMenu(){
-
-    qualityOptions.innerHTML="";
-
-    tracksDisponiveis=player.getVariantTracks();
-
-    // Opção automática
-    const botaoAuto=document.createElement('button');
-
-    botaoAuto.type='button';
-    botaoAuto.className='quality-option selecionado';
-    botaoAuto.textContent='✓ Automática';
-    botaoAuto.dataset.auto='true';
-
-    botaoAuto.addEventListener('click',selecionarAutomatico);
-
-    qualityOptions.appendChild(botaoAuto);
-
-    // Todas as variantes disponíveis
-    tracksDisponiveis.forEach(function(track){
-
-      const altura=track.height || 0;
-      const largura=track.width || 0;
-      const bitrate=Math.round((track.bandwidth || 0)/1000);
-
-      const botao=document.createElement('button');
-
-      botao.type='button';
-      botao.className='quality-option';
-      botao.dataset.trackId=track.id;
-
-      botao.textContent=
-        altura ? altura+'p' : 'Resolução desconhecida';
-
-      if(largura && altura){
-        botao.textContent += ' ('+largura+'x'+altura+')';
-      }
-
-      if(bitrate){
-        botao.textContent += ' — '+bitrate+' kbps';
-      }
-
-      botao.addEventListener('click',function(){
-        selecionarQualidade(track);
-      });
-
-      qualityOptions.appendChild(botao);
-
-    });
-
-    if(tracksDisponiveis.length===0){
-
-      const aviso=document.createElement('div');
-
-      aviso.className='quality-option';
-      aviso.textContent='Nenhuma qualidade disponível';
-
-      qualityOptions.appendChild(aviso);
-
-    }
-
-    console.log(
-      "Total de variantes disponíveis:",
-      tracksDisponiveis.length
-    );
-
-  }
-
-  // Abrir e fechar menu
-  qualityButton.addEventListener('click',function(){
-
-    qualityMenu.classList.toggle('aberto');
-
-  });
-
-  // Fechar clicando fora
-  document.addEventListener('click',function(event){
-
-    if(
-      !qualityMenu.contains(event.target) &&
-      !qualityButton.contains(event.target)
-    ){
-      fecharMenu();
-    }
-
-  });
-
   try{
 
     await player.load(mpd);
-
-    // Monta o menu depois que o MPD for carregado
-    montarMenu();
-
+    
+    
     video.play().catch(function(error){
       console.log("Autoplay bloqueado:",error);
     });
+    
+    
 
   }catch(error){
 
