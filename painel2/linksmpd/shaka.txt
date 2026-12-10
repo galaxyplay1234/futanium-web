@@ -24,28 +24,38 @@ html,body{
 }
 
 #postagem{
-  position:absolute;
-  inset:0;
+  position:fixed;
+  top:0;
+  left:0;
+  width:100vw;
+  height:100vh;
+  overflow:hidden;
   background:#000;
 }
 
-#player-container{
-  width:100%;
-  height:100%;
-  position:relative;
+#player-container,
+.shaka-video-container{
+  position:relative !important;
+  width:100vw !important;
+  height:100vh !important;
+  max-width:none !important;
+  max-height:none !important;
+  margin:0 !important;
+  padding:0 !important;
   overflow:hidden;
+  aspect-ratio:auto !important;
 }
 
-video{
-  width:100%;
-  height:100%;
+video,
+#video{
+  display:block !important;
+  position:relative !important;
+  width:100% !important;
+  height:100% !important;
+  max-width:none !important;
+  max-height:none !important;
   object-fit:contain;
   background:#000;
-}
-
-.shaka-video-container{
-  width:100%;
-  height:100%;
 }
 
 .shaka-controls-container{
@@ -122,7 +132,6 @@ async function iniciarPlayer(){
   uiInstance.configure({
     controlPanelElements:[
       'play_pause',
-      'time_and_duration',
       'spacer',
       'mute',
       'volume',
