@@ -120,56 +120,9 @@ async function iniciarPlayer(){
 
   await player.attach(video);
 
-  // ======================================
-  // IDENTIFICAÇÃO DO DISPOSITIVO
-  // ======================================
-
-  const ua=navigator.userAgent;
-
-  const isTV =
-    /SmartTV|Tizen|Web0S|WebOS|NetCast|HbbTV|Android TV|GoogleTV|BRAVIA|AFT/i.test(ua) ||
-    (/Android/i.test(ua) && !/Mobile/i.test(ua));
-
-  // ======================================
-  // QUALIDADE INICIAL
-  // ======================================
-
-  let qualidadeLiberada=false;
-
-  if(isTV){
-
-    // TV começa limitada a aproximadamente 360p
-    player.configure({
-      abr:{
-        enabled:true,
-        defaultBandwidthEstimate:800000,
-        restrictions:{
-          maxBandwidth:1000000,
-          maxHeight:480
-        }
-      }
-    });
-
-  }else{
-
-    // CELULAR: configurações padrão do Shaka
-    // Sem limite de resolução ou bitrate
-    // Sem estimativa inicial forçada
-
-    player.configure({
-      abr:{
-        enabled:true
-      }
-    });
-
-  }
-
   const ui=video['ui'];
 
-  // ======================================
-  // CONFIGURAÇÃO DOS CONTROLES
-  // ======================================
-
+  // Configuração dos controles
   const uiInstance=new shaka.ui.Overlay(
     player,
     container,
@@ -189,10 +142,7 @@ async function iniciarPlayer(){
     doubleClickForFullscreen:true
   });
 
-  // ======================================
-  // CONFIGURAÇÃO CLEARKEY
-  // ======================================
-
+  // Configuração ClearKey
   if(keyId && key){
     player.configure({
       drm:{
@@ -204,10 +154,7 @@ async function iniciarPlayer(){
     });
   }
 
-  // ======================================
-  // DIAGNÓSTICO DE ERROS
-  // ======================================
-
+  // Diagnóstico de erros
   player.addEventListener('error',function(event){
     console.error(
       "Erro Shaka:",
@@ -218,62 +165,6 @@ async function iniciarPlayer(){
   try{
 
     await player.load(mpd);
-
-    // ======================================
-    // MONITORAMENTO DE VELOCIDADE NA TV
-    // ======================================
-
-    if(isTV){
-
-      let amostrasAcima40=0;
-
-      const monitorQualidade=setInterval(function(){
-
-        if(qualidadeLiberada){
-          clearInterval(monitorQualidade);
-          return;
-        }
-
-        const stats=player.getStats();
-        const velocidade=stats.estimatedBandwidth || 0;
-
-        console.log(
-          "Velocidade estimada:",
-          (velocidade/1000000).toFixed(2),
-          "Mbps"
-        );
-
-        if(velocidade>40000000){
-          amostrasAcima40++;
-        }else{
-          amostrasAcima40=0;
-        }
-
-        // Três medições consecutivas acima de 40 Mbps
-        if(amostrasAcima40>=3){
-
-          qualidadeLiberada=true;
-
-          // Volta às restrições padrão do Shaka
-          player.configure({
-            abr:{
-              restrictions:{
-                maxBandwidth:Infinity,
-                maxHeight:Infinity
-              }
-            }
-          });
-
-          console.log(
-            "TV liberada para qualidade automática padrão!"
-          );
-
-          clearInterval(monitorQualidade);
-        }
-
-      },5000);
-
-    }
 
     video.play().catch(function(error){
       console.log("Autoplay bloqueado:",error);
