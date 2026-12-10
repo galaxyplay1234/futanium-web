@@ -119,6 +119,20 @@ async function iniciarPlayer(){
   const player=new shaka.Player();
 
   await player.attach(video);
+  
+  
+  // Configuração de qualidade: aproximadamente 360p
+player.configure({
+  abr:{
+    enabled:true,
+    defaultBandwidthEstimate:800000,
+    restrictions:{
+      maxBandwidth:1000000,
+      maxHeight:480
+    }
+  }
+});
+  
 
   const ui=video['ui'];
 
@@ -165,6 +179,9 @@ async function iniciarPlayer(){
   try{
 
     await player.load(mpd);
+    
+    
+    
 
     video.play().catch(function(error){
       console.log("Autoplay bloqueado:",error);
