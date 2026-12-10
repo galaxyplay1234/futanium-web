@@ -172,43 +172,7 @@ uiInstance.configure({
 
     await player.load(mpd);
     
-    // MOSTRAR RESOLUÇÕES NA TELA
-const diagnostico = document.createElement('div');
-
-diagnostico.style.cssText = `
-  position:fixed;
-  top:15px;
-  left:15px;
-  z-index:99999;
-  background:rgba(0,0,0,0.90);
-  color:#00ff66;
-  padding:15px;
-  font:14px Arial;
-  border:1px solid #00ff66;
-  border-radius:8px;
-  max-height:70vh;
-  overflow:auto;
-`;
-
-const tracks = player.getVariantTracks();
-
-diagnostico.innerHTML =
-  '<b>RESOLUÇÕES RECEBIDAS PELO SHAKA</b><br><br>';
-
-tracks.forEach(track => {
-  diagnostico.innerHTML +=
-    `${track.width}x${track.height} — ` +
-    `${Math.round(track.bandwidth / 1000)} kbps<br>`;
-});
-
-if(tracks.length === 0){
-  diagnostico.innerHTML += 'Nenhuma faixa encontrada.';
-}
-
-document.body.appendChild(diagnostico);
-
-setTimeout(() => diagnostico.remove(), 20000);
-
+    
     video.play().catch(function(error){
       console.log("Autoplay bloqueado:",error);
     });
