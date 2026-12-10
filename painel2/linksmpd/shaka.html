@@ -120,8 +120,6 @@ async function iniciarPlayer(){
 
   await player.attach(video);
 
-  
-
   const ui=video['ui'];
 
   // Configuração dos controles
@@ -167,9 +165,6 @@ async function iniciarPlayer(){
   try{
 
     await player.load(mpd);
-    
-    
-    
 
     video.play().catch(function(error){
       console.log("Autoplay bloqueado:",error);
