@@ -166,7 +166,6 @@ async function iniciarPlayer(){
 player.configure({
   abr: {
     enabled: true,
-    defaultBandwidthEstimate: 5000000,
     restrictions: {
       minWidth: 0,
       minHeight: 0,
@@ -202,48 +201,41 @@ player.configure({
     await player.load(mpd);
 
     
- // Mostra na tela o que o MPD tem e o que o player deixou visível
-try {
-  const resposta = await fetch(mpd);
-  const texto = await resposta.text();
-  const doc = new DOMParser().parseFromString(texto, "application/xml");
-  const reps = [...doc.querySelectorAll("Representation")];
+ // Pega todas as alturas únicas que existem, mesmo as que o menu esconde
+const tracks = player.getVariantTracks();
+const alturas = [...new Set(tracks.map(t => t.height))].sort((a,b) => a-b);
+console.log("Alturas reais:", alturas);
 
-  const doMpd = reps.map(r => 
-    (r.getAttribute("height") || "?") + "p | " + 
-    (r.getAttribute("codecs") || "sem codec") + " | " +
-    Math.round((parseInt(r.getAttribute("bandwidth")||"0")/1000)) + "kbps"
-  ).join("\n");
-
-  const tracks = player.getVariantTracks();
-  const doPlayer = tracks.map(t => 
-    t.height + "p | " + t.videoCodec + " | " + Math.round(t.bandwidth/1000) + "kbps"
-  ).join("\n") || "NENHUMA";
-
-  const todas = player.getManifest().variants.map(v => 
-    (v.video ? v.video.height : "?") + "p | " + (v.video ? v.video.codecs : "?")
-  ).join("\n");
-
-  const debugEl = document.getElementById("debug-qualidade");
-  if (debugEl) {
-    debugEl.textContent =
-      "=== NO MPD ===\n" + doMpd +
-      "\n\n=== PLAYER MOSTRA ===\n" + doPlayer +
-      "\n\n=== MANIFESTO DO SHAKA ===\n" + todas;
-  }
-} catch (e) {
-  const debugEl = document.getElementById("debug-qualidade");
-  if (debugEl) debugEl.textContent = "Erro ao ler MPD: " + e.message;
-}
-
-// NÃO some mais, fica fixo na tela
-// Pra esconder depois, é só tocar 2 vezes na tela
-document.addEventListener('dblclick', () => {
-  const debugEl = document.getElementById("debug-qualidade");
-  if (debugEl) {
-    debugEl.style.display = debugEl.style.display === "none" ? "block" : "none";
-  }
+// Cria um menu simples na tela
+let menuHtml = '<div style="position:fixed;bottom:60px;right:10px;z-index:99999;background:rgba(0,0,0,0.85);color:#fff;padding:10px;border-radius:8px;font-family:monospace;font-size:13px;">';
+menuHtml += '<div style="margin-bottom:6px;">QUALIDADE</div>';
+menuHtml += '<button onclick="window.setAuto()" style="display:block;width:100%;margin:2px 0;padding:6px;">Automática</button>';
+alturas.forEach(h => {
+  menuHtml += `<button onclick="window.setQualidade(${h})" style="display:block;width:100%;margin:2px 0;padding:6px;">${h}p</button>`;
 });
+menuHtml += '</div>';
+
+const divMenu = document.createElement('div');
+divMenu.innerHTML = menuHtml;
+document.body.appendChild(divMenu);
+
+// Funções pra trocar
+window.setAuto = () => {
+  player.configure({ abr: { enabled: true } });
+  alert("Automática");
+};
+
+window.setQualidade = (altura) => {
+  // Acha a melhor track dessa altura
+  const candidatas = player.getVariantTracks().filter(t => t.height === altura);
+  // Pega a de maior bandwidth dessa altura
+  candidatas.sort((a,b) => b.bandwidth - a.bandwidth);
+  if (candidatas[0]) {
+    player.configure({ abr: { enabled: false } });
+    player.selectVariantTrack(candidatas[0], true);
+    alert("Trocado pra " + altura + "p");
+  }
+};
 
 
 
