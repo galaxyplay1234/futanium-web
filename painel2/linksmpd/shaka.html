@@ -146,6 +146,14 @@ async function iniciarPlayer(){
     doubleClickForFullscreen:true
   });
 
+
+player.configure({
+  abr: {
+    enabled: true,
+    defaultBandwidthEstimate: 2000000
+  }
+});
+
   // Configuração ClearKey
   if(keyId && key){
     player.configure({
