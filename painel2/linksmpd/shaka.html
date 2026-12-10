@@ -123,24 +123,25 @@ async function iniciarPlayer(){
   const ui=video['ui'];
 
   // Configuração dos controles
-  const uiInstance=new shaka.ui.Overlay(
-    player,
-    container,
-    video
-  );
+const uiInstance=new shaka.ui.Overlay(
+  player,
+  container,
+  video
+);
 
-  uiInstance.configure({
-    controlPanelElements:[
-      'play_pause',
-      'spacer',
-      'mute',
-      'volume',
-      'fullscreen'
-    ],
-    addBigPlayButton:true,
-    fadeDelay:3,
-    doubleClickForFullscreen:true
-  });
+uiInstance.configure({
+  controlPanelElements:[
+    'play_pause',
+    'spacer',
+    'mute',
+    'volume',
+    'resolution',
+    'fullscreen'
+  ],
+  addBigPlayButton:true,
+  fadeDelay:3,
+  doubleClickForFullscreen:true
+});
 
   // Configuração ClearKey
   if(keyId && key){
