@@ -236,11 +236,14 @@ try {
   if (debugEl) debugEl.textContent = "Erro ao ler MPD: " + e.message;
 }
 
-// Some depois de 10 segundos se você quiser
-setTimeout(() => {
+// NÃO some mais, fica fixo na tela
+// Pra esconder depois, é só tocar 2 vezes na tela
+document.addEventListener('dblclick', () => {
   const debugEl = document.getElementById("debug-qualidade");
-  if (debugEl) debugEl.style.display = "none";
-}, 10000);
+  if (debugEl) {
+    debugEl.style.display = debugEl.style.display === "none" ? "block" : "none";
+  }
+});
 
 
 
