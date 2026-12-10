@@ -169,19 +169,29 @@ async function iniciarPlayer(){
 
     console.log("FAIXAS DE VÍDEO:");
 
+
+console.log("========== DIAGNÓSTICO DE QUALIDADE ==========");
+
+const videoTracks = player.getVideoTracks() || [];
+const variantTracks = player.getVariantTracks() || [];
+
+console.log("FAIXAS DE VÍDEO:", videoTracks);
+console.log("FAIXAS VARIANT:", variantTracks);
+
 console.table(
-  player.getVideoTracks().map(t => ({
+  variantTracks.map(t => ({
     id: t.id,
-    resolucao: t.width + "x" + t.height,
+    resolucao: `${t.width}x${t.height}`,
     altura: t.height,
     bitrate: t.bandwidth,
     ativo: t.active,
     permitido: t.allowed,
-    idioma: t.language,
-    label: t.label,
-    roles: JSON.stringify(t.roles)
+    videoCodec: t.videoCodec
   }))
 );
+
+console.log("Total de resoluções:", variantTracks.length);
+
 
     video.play().catch(function(error){
       console.log("Autoplay bloqueado:",error);
