@@ -90,21 +90,6 @@ const key=getParameterByName('key2');
 const video=document.getElementById('video');
 const container=document.getElementById('player-container');
 
-// CONFIGURAÇÃO DE QUALIDADE
-const LIMITE_540 = 2900000;
-const LIMITE_720 = 5500000;
-
-// Velocidade necessária para liberar 720p
-const VELOCIDADE_LIBERAR_720 = 50000000;
-
-// Velocidade para voltar ao limite de 540p
-const VELOCIDADE_VOLTAR_540 = 45000000;
-
-let monitorQualidade = null;
-let contadorAlta = 0;
-let contadorBaixa = 0;
-let qualidade720Liberada = false;
-
 if(!mpd || mpd==="#"){
   alert("Volte para a página anterior");
   throw new Error("URL MPD não informada");
@@ -125,7 +110,20 @@ async function iniciarPlayer(){
 
   await player.attach(video);
 
-  // CONTROLES
+  // Configuração de qualidade e estabilidade
+  player.configure({
+    abr:{
+      enabled:true,
+      defaultBandwidthEstimate:2500000,
+      restrictions:{
+        maxBandwidth:2588000
+      }
+    }
+  });
+
+  const ui=video['ui'];
+
+  // Configuração dos controles
   const uiInstance=new shaka.ui.Overlay(
     player,
     container,
@@ -146,33 +144,7 @@ async function iniciarPlayer(){
     doubleClickForFullscreen:true
   });
 
-  // CONFIGURAÇÃO DE INTERNET E ABR
-  player.configure({
-    abr:{
-      enabled:true,
-
-      // Usa a medição real do Shaka
-      useNetworkInformation:false,
-
-      // Estimativa inicial conservadora
-      defaultBandwidthEstimate:2500000,
-
-      switchInterval:8,
-      bandwidthUpgradeTarget:0.85,
-      bandwidthDowngradeTarget:0.95,
-
-      restrictions:{
-        maxBandwidth:LIMITE_540
-      }
-    },
-
-    streaming:{
-      bufferingGoal:30,
-      rebufferingGoal:5
-    }
-  });
-
-  // CLEARKEY
+  // Configuração ClearKey
   if(keyId && key){
     player.configure({
       drm:{
@@ -184,9 +156,12 @@ async function iniciarPlayer(){
     });
   }
 
-  // DIAGNÓSTICO
+  // Diagnóstico de erros
   player.addEventListener('error',function(event){
-    console.error("Erro Shaka:",event.detail);
+    console.error(
+      "Erro Shaka:",
+      event.detail
+    );
   });
 
   try{
@@ -197,9 +172,6 @@ async function iniciarPlayer(){
       console.log("Autoplay bloqueado:",error);
     });
 
-    // MONITORAMENTO DA INTERNET
-    iniciarMonitorQualidade(player);
-
   }catch(error){
 
     console.error("Erro ao carregar vídeo:",error);
@@ -207,88 +179,9 @@ async function iniciarPlayer(){
     alert(
       "Não foi possível reproduzir este canal. Verifique a URL, o DRM e a compatibilidade do dispositivo."
     );
+
   }
 }
-
-
-// MONITORAMENTO AUTOMÁTICO DE QUALIDADE
-function iniciarMonitorQualidade(player){
-
-  if(monitorQualidade){
-    clearInterval(monitorQualidade);
-  }
-
-  monitorQualidade=setInterval(function(){
-
-    try{
-
-      const stats=player.getStats();
-      const velocidade=stats.estimatedBandwidth || 0;
-
-      console.log(
-        "Internet estimada:",
-        (velocidade/1000000).toFixed(2),
-        "Mbps"
-      );
-
-      if(!qualidade720Liberada){
-
-        if(velocidade >= VELOCIDADE_LIBERAR_720){
-          contadorAlta++;
-        }else{
-          contadorAlta=0;
-        }
-
-        // Exige 3 medições consecutivas acima de 50 Mbps
-        if(contadorAlta >= 3){
-
-          qualidade720Liberada=true;
-          contadorAlta=0;
-
-          player.configure({
-            abr:{
-              restrictions:{
-                maxBandwidth:LIMITE_720
-              }
-            }
-          });
-
-          console.log("720p liberado!");
-        }
-
-      }else{
-
-        if(velocidade < VELOCIDADE_VOLTAR_540){
-          contadorBaixa++;
-        }else{
-          contadorBaixa=0;
-        }
-
-        // Exige 3 medições abaixo de 45 Mbps
-        if(contadorBaixa >= 3){
-
-          qualidade720Liberada=false;
-          contadorBaixa=0;
-
-          player.configure({
-            abr:{
-              restrictions:{
-                maxBandwidth:LIMITE_540
-              }
-            }
-          });
-
-          console.log("Voltando para limite de 540p.");
-        }
-      }
-
-    }catch(error){
-      console.error("Erro no monitoramento:",error);
-    }
-
-  },5000);
-}
-
 
 document.addEventListener('DOMContentLoaded',function(){
   iniciarPlayer();
