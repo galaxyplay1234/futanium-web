@@ -63,10 +63,14 @@ video,
 }
 
 /* =====================================
-   CORREÇÃO ESPECÍFICA DA LISTA  DE RESOLUÇÕES
+   CORREÇÃO DA LISTA DE RESOLUÇÕES
    ===================================== */
 
-.shaka-video-container .shaka-settings-menu.shaka-resolutions{
+/* Menu de qualidade principal e submenu */
+
+.shaka-resolutions,
+.shaka-settings-menu.shaka-resolutions,
+.shaka-sub-menu.shaka-resolutions{
 
   display:flex;
 
@@ -74,68 +78,71 @@ video,
 
   height:auto !important;
 
-  max-height:calc(100vh - 100px) !important;
+  min-height:0 !important;
+
+  max-height:75vh !important;
 
   overflow-y:auto !important;
 
   overflow-x:hidden !important;
 
-  -webkit-overflow-scrolling:touch !important;
-
   overscroll-behavior-y:contain !important;
+
+  -webkit-overflow-scrolling:touch !important;
 
   touch-action:pan-y !important;
 
-  scrollbar-width:thin;
+  scrollbar-width:thin !important;
 
   scrollbar-color:#888 transparent;
 
+  scroll-behavior:auto;
+
 }
 
-/* Não comprimir os itens da lista */
+/* Botões das resoluções */
 
-.shaka-settings-menu.shaka-resolutions button{
+.shaka-resolutions button{
 
   flex-shrink:0 !important;
 
-  min-height:36px !important;
+  min-height:38px !important;
+
+  height:auto !important;
 
 }
 
-/* Barra de rolagem da qualidade */
+/* Barra de rolagem */
 
-.shaka-settings-menu.shaka-resolutions::-webkit-scrollbar{
+.shaka-resolutions::-webkit-scrollbar{
 
-  width:7px;
+  width:8px !important;
 
 }
 
-.shaka-settings-menu.shaka-resolutions::-webkit-scrollbar-thumb{
+.shaka-resolutions::-webkit-scrollbar-thumb{
 
-  background:#888;
+  background:#888 !important;
 
   border-radius:10px;
 
 }
 
-.shaka-settings-menu.shaka-resolutions::-webkit-scrollbar-track{
+.shaka-resolutions::-webkit-scrollbar-track{
 
   background:transparent;
 
 }
 
-/* =====================================
-   MENU GERAL SHAKA
-   ===================================== */
+/* Menus gerais */
 
 .shaka-overflow-menu,
-.shaka-settings-menu{
-
-  overflow-x:hidden;
-
-  -webkit-overflow-scrolling:touch;
+.shaka-settings-menu,
+.shaka-sub-menu{
 
   overscroll-behavior:contain;
+
+  -webkit-overflow-scrolling:touch;
 
 }
 
@@ -191,6 +198,109 @@ if(!mpd || mpd==="#"){
 
 video.poster=img || "";
 
+
+/* =====================================
+   AJUSTE AUTOMÁTICO DOS MENUS
+   ===================================== */
+
+function ajustarMenuResolucao(){
+
+  const menus=container.querySelectorAll(
+    '.shaka-resolutions'
+  );
+
+  menus.forEach(menu=>{
+
+    menu.style.setProperty(
+      'max-height',
+      '75vh',
+      'important'
+    );
+
+    menu.style.setProperty(
+      'overflow-y',
+      'auto',
+      'important'
+    );
+
+    menu.style.setProperty(
+      'overflow-x',
+      'hidden',
+      'important'
+    );
+
+    menu.style.setProperty(
+      'min-height',
+      '0',
+      'important'
+    );
+
+    menu.style.setProperty(
+      '-webkit-overflow-scrolling',
+      'touch',
+      'important'
+    );
+
+    menu.querySelectorAll('button').forEach(button=>{
+
+      button.style.setProperty(
+        'flex-shrink',
+        '0',
+        'important'
+      );
+
+    });
+
+  });
+
+}
+
+
+/* =====================================
+   NAVEGAÇÃO POR CONTROLE REMOTO
+   ===================================== */
+
+container.addEventListener('focusin',function(event){
+
+  const button=event.target.closest(
+    '.shaka-resolutions button'
+  );
+
+  if(!button)return;
+
+  const menu=button.closest('.shaka-resolutions');
+
+  if(!menu)return;
+
+  // Mantém o botão selecionado visível
+  requestAnimationFrame(function(){
+
+    const menuRect=menu.getBoundingClientRect();
+    const buttonRect=button.getBoundingClientRect();
+
+    if(buttonRect.bottom>menuRect.bottom){
+
+      menu.scrollTop+=
+        buttonRect.bottom-menuRect.bottom;
+
+    }
+
+    if(buttonRect.top<menuRect.top){
+
+      menu.scrollTop-=
+        menuRect.top-buttonRect.top;
+
+    }
+
+  });
+
+});
+
+
+/* =====================================
+   INICIALIZAÇÃO DO PLAYER
+   ===================================== */
+
 async function iniciarPlayer(){
 
   shaka.polyfill.installAll();
@@ -238,6 +348,31 @@ async function iniciarPlayer(){
 
   });
 
+
+  // OBSERVA OS MENUS CRIADOS PELO SHAKA
+
+  const observer=new MutationObserver(function(){
+
+    ajustarMenuResolucao();
+
+  });
+
+  observer.observe(container,{
+
+    childList:true,
+
+    subtree:true,
+
+    attributes:true,
+
+    attributeFilter:[
+      'class',
+      'style'
+    ]
+
+  });
+
+
   // Configuração ClearKey
 
   if(keyId && key){
@@ -257,6 +392,7 @@ async function iniciarPlayer(){
 
   }
 
+
   // Diagnóstico de erros
 
   player.addEventListener('error',function(event){
@@ -268,6 +404,7 @@ async function iniciarPlayer(){
 
   });
 
+
   try{
 
     await player.load(mpd);
@@ -277,9 +414,13 @@ async function iniciarPlayer(){
     console.log(
       "Resoluções disponíveis:",
       player.getVariantTracks().map(t => ({
+
         resolucao:t.width+"x"+t.height,
+
         bitrate:t.bandwidth,
+
         permitido:t.allowed
+
       }))
     );
 
@@ -288,6 +429,8 @@ async function iniciarPlayer(){
       console.log("Autoplay bloqueado:",error);
 
     });
+
+    ajustarMenuResolucao();
 
   }catch(error){
 
