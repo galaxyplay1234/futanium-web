@@ -168,37 +168,7 @@ async function iniciarPlayer(){
     await player.load(mpd);
 
     
- // =====================================
- // TV - 540P FIXO - 1 MBPS
- // =====================================
-
- player.configure({
-   abr: {
-     enabled: false
-   }
- });
-
- const tracks = player.getVariantTracks();
-
- const track540 = tracks
-   .filter(t =>
-     t.height === 540 &&
-     t.allowed &&
-     t.bandwidth <= 1000000
-   )
-   .sort((a, b) => b.bandwidth - a.bandwidth)[0];
-
- if (track540) {
-
-   player.selectVariantTrack(track540, true);
-
-   console.log("TV FIXADA EM 540P - 1 MBPS");
-
- } else {
-
-   console.warn("Não existe faixa 540p de até 1 Mbps.");
-
- }
+ 
 
 
 
