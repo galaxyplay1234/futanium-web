@@ -120,29 +120,59 @@ async function iniciarPlayer(){
 
   await player.attach(video);
 
-  // Qualidade automática conforme o dispositivo e a internet
-const ua = navigator.userAgent;
+  // ======================================
+  // IDENTIFICAÇÃO DO DISPOSITIVO
+  // ======================================
 
-const isTV =
-  /SmartTV|Tizen|Web0S|WebOS|NetCast|HbbTV|Android TV|GoogleTV|BRAVIA|AFT/i.test(ua) ||
-  (/Android/i.test(ua) && !/Mobile/i.test(ua));
+  const ua=navigator.userAgent;
 
-player.configure({
-  abr: {
-    enabled: true,
+  const isTV =
+    /SmartTV|Tizen|Web0S|WebOS|NetCast|HbbTV|Android TV|GoogleTV|BRAVIA|AFT/i.test(ua) ||
+    (/Android/i.test(ua) && !/Mobile/i.test(ua));
 
-    // TV começa conservadora; celular começa com estimativa maior
-    defaultBandwidthEstimate: isTV ? 1000000 : 5000000
-  },
+  // ======================================
+  // QUALIDADE INICIAL
+  // ======================================
 
-  restrictions: {
-    maxHeight: 1080
+  let qualidadeLiberada=false;
+
+  if(isTV){
+
+    // TV: começa limitada a aproximadamente 360p
+    player.configure({
+      abr:{
+        enabled:true,
+        useNetworkInformation:false,
+        defaultBandwidthEstimate:1000000,
+        restrictions:{
+          maxBandwidth:1000000,
+          maxHeight:480
+        }
+      }
+    });
+
+  }else{
+
+    // CELULAR: sem limite de 360p
+    player.configure({
+      abr:{
+        enabled:true,
+        useNetworkInformation:false,
+        defaultBandwidthEstimate:20000000,
+        restrictions:{
+          maxHeight:1080
+        }
+      }
+    });
+
   }
-});
+
+  // ======================================
+  // CONFIGURAÇÃO DOS CONTROLES
+  // ======================================
 
   const ui=video['ui'];
 
-  // Configuração dos controles
   const uiInstance=new shaka.ui.Overlay(
     player,
     container,
@@ -163,7 +193,10 @@ player.configure({
     doubleClickForFullscreen:true
   });
 
-  // Configuração ClearKey
+  // ======================================
+  // CONFIGURAÇÃO CLEARKEY
+  // ======================================
+
   if(keyId && key){
     player.configure({
       drm:{
@@ -175,7 +208,10 @@ player.configure({
     });
   }
 
-  // Diagnóstico de erros
+  // ======================================
+  // DIAGNÓSTICO DE ERROS
+  // ======================================
+
   player.addEventListener('error',function(event){
     console.error(
       "Erro Shaka:",
@@ -186,6 +222,61 @@ player.configure({
   try{
 
     await player.load(mpd);
+
+    // ======================================
+    // MONITORAMENTO DE QUALIDADE NA TV
+    // ======================================
+
+    if(isTV){
+
+      let amostrasAcima40=0;
+
+      const monitorQualidade=setInterval(function(){
+
+        if(qualidadeLiberada){
+          clearInterval(monitorQualidade);
+          return;
+        }
+
+        const stats=player.getStats();
+        const velocidade=stats.estimatedBandwidth || 0;
+
+        console.log(
+          "Velocidade estimada:",
+          (velocidade/1000000).toFixed(2),
+          "Mbps"
+        );
+
+        if(velocidade>=40000000){
+          amostrasAcima40++;
+        }else{
+          amostrasAcima40=0;
+        }
+
+        // Três medições consecutivas acima de 40 Mbps
+        if(amostrasAcima40>=3){
+
+          qualidadeLiberada=true;
+
+          player.configure({
+            abr:{
+              restrictions:{
+                maxBandwidth:Infinity,
+                maxHeight:1080
+              }
+            }
+          });
+
+          console.log(
+            "Qualidade HD liberada na TV!"
+          );
+
+          clearInterval(monitorQualidade);
+        }
+
+      },5000);
+
+    }
 
     video.play().catch(function(error){
       console.log("Autoplay bloqueado:",error);
