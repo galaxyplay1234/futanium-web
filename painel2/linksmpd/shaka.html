@@ -150,7 +150,17 @@ async function iniciarPlayer(){
 player.configure({
   abr: {
     enabled: true,
-    defaultBandwidthEstimate: 2000000
+    defaultBandwidthEstimate: 5000000,
+    restrictions: {
+      minWidth: 0,
+      minHeight: 0,
+      maxWidth: Infinity,
+      maxHeight: Infinity,
+      maxPixels: Infinity,
+      minPixels: 0,
+      minBandwidth: 0,
+      maxBandwidth: Infinity
+    }
   }
 });
 
