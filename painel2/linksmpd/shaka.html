@@ -61,6 +61,35 @@ video,
 .shaka-controls-container{
   z-index:10;
 }
+
+
+/* Faz o menu da engrenagem ter rolagem */
+.shaka-overflow-menu,
+.shaka-overflow-menu-list {
+  max-height: 70vh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scrollbar-width: thin;
+}
+
+/* Deixa a lista de qualidade com rolagem também */
+.shaka-overflow-menu .shaka-overflow-menu-list,
+.shaka-quality-menu {
+  max-height: 60vh !important;
+  overflow-y: auto !important;
+  display: block !important;
+}
+
+/* Pra aparecer a barra no celular */
+.shaka-overflow-menu::-webkit-scrollbar,
+.shaka-overflow-menu-list::-webkit-scrollbar {
+  width: 6px;
+}
+.shaka-overflow-menu::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.4);
+  border-radius: 3px;
+}
+
 </style>
 </head>
 
@@ -78,21 +107,7 @@ video,
   </div>
 </div>
 
-<div id="debug-qualidade" style="
-  position:fixed;
-  top:10px;
-  left:10px;
-  z-index:9999;
-  background:rgba(0,0,0,0.8);
-  color:#fff;
-  font-family:monospace;
-  font-size:13px;
-  padding:10px 12px;
-  border-radius:8px;
-  max-width:90vw;
-  white-space:pre-wrap;
-  pointer-events:none;
-">Carregando...</div>
+
 
 <script src="https://cdn.jsdelivr.net/npm/shaka-player@4.15.0/dist/shaka-player.ui.js"></script>
 
@@ -201,42 +216,7 @@ player.configure({
     await player.load(mpd);
 
     
- // Pega todas as alturas únicas que existem, mesmo as que o menu esconde
-const tracks = player.getVariantTracks();
-const alturas = [...new Set(tracks.map(t => t.height))].sort((a,b) => a-b);
-console.log("Alturas reais:", alturas);
-
-// Cria um menu simples na tela
-let menuHtml = '<div style="position:fixed;bottom:60px;right:10px;z-index:99999;background:rgba(0,0,0,0.85);color:#fff;padding:10px;border-radius:8px;font-family:monospace;font-size:13px;">';
-menuHtml += '<div style="margin-bottom:6px;">QUALIDADE</div>';
-menuHtml += '<button onclick="window.setAuto()" style="display:block;width:100%;margin:2px 0;padding:6px;">Automática</button>';
-alturas.forEach(h => {
-  menuHtml += `<button onclick="window.setQualidade(${h})" style="display:block;width:100%;margin:2px 0;padding:6px;">${h}p</button>`;
-});
-menuHtml += '</div>';
-
-const divMenu = document.createElement('div');
-divMenu.innerHTML = menuHtml;
-document.body.appendChild(divMenu);
-
-// Funções pra trocar
-window.setAuto = () => {
-  player.configure({ abr: { enabled: true } });
-  alert("Automática");
-};
-
-window.setQualidade = (altura) => {
-  // Acha a melhor track dessa altura
-  const candidatas = player.getVariantTracks().filter(t => t.height === altura);
-  // Pega a de maior bandwidth dessa altura
-  candidatas.sort((a,b) => b.bandwidth - a.bandwidth);
-  if (candidatas[0]) {
-    player.configure({ abr: { enabled: false } });
-    player.selectVariantTrack(candidatas[0], true);
-    alert("Trocado pra " + altura + "p");
-  }
-};
-
+ 
 
 
     video.play().catch(function(error){
