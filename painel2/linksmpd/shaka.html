@@ -61,6 +61,39 @@ video,
 .shaka-controls-container{
   z-index:10;
 }
+
+/* CORREÇÃO DA ROLAGEM DOS MENUS SHAKA */
+
+.shaka-overflow-menu,
+.shaka-settings-menu{
+  max-height:75vh !important;
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+  -webkit-overflow-scrolling:touch !important;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+}
+
+/* Impede que os itens sejam comprimidos */
+
+.shaka-overflow-menu button,
+.shaka-settings-menu button{
+  flex-shrink:0;
+}
+
+/* Barra de rolagem */
+
+.shaka-overflow-menu::-webkit-scrollbar,
+.shaka-settings-menu::-webkit-scrollbar{
+  width:6px;
+}
+
+.shaka-overflow-menu::-webkit-scrollbar-thumb,
+.shaka-settings-menu::-webkit-scrollbar-thumb{
+  background:#888;
+  border-radius:10px;
+}
+
 </style>
 </head>
 
@@ -135,8 +168,14 @@ async function iniciarPlayer(){
       'spacer',
       'mute',
       'volume',
+      'overflow_menu',
       'fullscreen'
     ],
+
+    overflowMenuButtons:[
+      'quality'
+    ],
+
     addBigPlayButton:true,
     fadeDelay:3,
     doubleClickForFullscreen:true
