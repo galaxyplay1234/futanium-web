@@ -6,9 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Canais</title>
 
-<!-- Shaka Player UI -->
+<!-- Shaka Player original do CodePen -->
+<script src="https://cdn.jsdelivr.net/npm/shaka-player@5.2.11/dist/shaka-player.ui.min.js"></script>
+
 <link rel="stylesheet"
-href="https://cdn.jsdelivr.net/npm/shaka-player@4.15.0/dist/controls.css">
+href="https://cdn.jsdelivr.net/npm/shaka-player@5.2.11/dist/controls.min.css">
 
 <style>
 html,body{
@@ -24,78 +26,51 @@ html,body{
   box-sizing:border-box;
 }
 
-#postagem{
-  position:fixed;
+[data-shaka-player-container]{
+  position:absolute;
   inset:0;
-  width:100vw;
-  height:100vh;
-  overflow:hidden;
+  width:100%;
+  height:100%;
+  max-width:none;
+  max-height:none;
   background:#000;
+  overflow:hidden;
 }
 
-#player-container{
-  position:absolute !important;
-  inset:0 !important;
-  width:100% !important;
-  height:100% !important;
-  max-width:none !important;
-  max-height:none !important;
-  margin:0 !important;
-  padding:0 !important;
-  overflow:hidden;
-  background:#000;
-}
-
-#video,
-video.shaka-video{
-  display:block !important;
-  position:absolute !important;
-  inset:0 !important;
-  width:100% !important;
-  height:100% !important;
-  max-width:none !important;
-  max-height:none !important;
+#video{
+  width:100%;
+  height:100%;
   object-fit:contain;
   background:#000;
 }
-
-.shaka-controls-container{
-  z-index:10;
-}
 </style>
+
 </head>
 
 <body>
 
-<div id="postagem">
+<!-- Estrutura original do CodePen -->
 
-  <!-- Container gerenciado automaticamente pelo Shaka -->
+<div
+  data-shaka-player-container
+  data-shaka-player-cast-receiver-id="1BA79154">
 
-  <div
-    id="player-container"
-    data-shaka-player-container
-    class="shaka-video-container">
-
-    <video
-      id="video"
-      data-shaka-player
-      class="shaka-video"
-      poster=""
-      autoplay
-      playsinline>
-    </video>
-
-  </div>
+  <video
+    autoplay
+    playsinline
+    data-shaka-player
+    id="video"
+    poster=""
+    style="width:100%;height:100%">
+  </video>
 
 </div>
 
-<!-- Biblioteca Shaka Player -->
-<script src="https://cdn.jsdelivr.net/npm/shaka-player@4.15.0/dist/shaka-player.ui.js"></script>
 
 <script>
 
 // =====================================
-// CAPTURA DOS PARÂMETROS
+// PARÂMETROS DO FUTANIUM
 // =====================================
 
 function getParameterByName(name){
@@ -111,15 +86,14 @@ function getParameterByName(name){
 
 }
 
-const mpd=getParameterByName('get');
+const manifestUri=getParameterByName('get');
 const img=getParameterByName('img');
 const keyId=getParameterByName('key');
 const key=getParameterByName('key2');
 
 const video=document.getElementById('video');
-const container=document.getElementById('player-container');
 
-if(!mpd || mpd==="#"){
+if(!manifestUri || manifestUri==="#"){
 
   alert("Volte para a página anterior");
 
@@ -131,163 +105,90 @@ video.poster=img || "";
 
 
 // =====================================
-// INICIALIZAÇÃO DO SHAKA
+// INICIALIZAÇÃO ORIGINAL DO CODEPEN
 // =====================================
 
-async function iniciarPlayer(){
+async function init(){
+
+  // Recupera a interface criada automaticamente
+
+  const video=document.getElementById('video');
+
+  const ui=video['ui'];
+
+  const controls=ui.getControls();
+
+  const player=controls.getPlayer();
+
+  // Acesso pelo console
+
+  window.player=player;
+  window.ui=ui;
+
+  // =====================================
+  // CLEARKEY
+  // =====================================
+
+  if(keyId && key){
+
+    player.configure({
+
+      drm:{
+        clearKeys:{
+
+          [keyId.toLowerCase().replace(/-/g,"")]:
+          key.toLowerCase().replace(/-/g,"")
+
+        }
+      }
+
+    });
+
+  }
+
+  // =====================================
+  // ERROS DO PLAYER
+  // =====================================
+
+  player.addEventListener('error',onPlayerErrorEvent);
+
+  controls.addEventListener('error',onUIErrorEvent);
+
+  // =====================================
+  // CARREGAMENTO DO MPD
+  // =====================================
 
   try{
 
-    // Recupera a interface criada automaticamente
-    const ui=video['ui'];
+    console.log("Carregando MPD:",manifestUri);
 
-    if(!ui){
+    await player.load(manifestUri);
 
-      throw new Error("Interface Shaka não foi inicializada.");
-
-    }
-
-    // Recupera os controles
-    const controls=ui.getControls();
-
-    // Recupera o player conectado à interface
-    const player=controls.getPlayer();
-
-    // Disponibiliza para diagnóstico
-    window.player=player;
-    window.ui=ui;
-
-    // =====================================
-    // CONFIGURAÇÃO DOS CONTROLES
-    // =====================================
-
-    ui.configure({
-
-      controlPanelElements:[
-        'play_pause',
-        'spacer',
-        'mute',
-        'volume',
-        'overflow_menu',
-        'fullscreen'
-      ],
-
-      overflowMenuButtons:[
-        'quality'
-      ],
-
-      addBigPlayButton:true,
-
-      fadeDelay:3,
-
-      doubleClickForFullscreen:true
-
-    });
-
-
-    // =====================================
-    // CONFIGURAÇÃO CLEARKEY
-    // =====================================
-
-    if(keyId && key){
-
-      player.configure({
-
-        drm:{
-          clearKeys:{
-
-            [keyId.toLowerCase().replace(/-/g,"")]:
-            key.toLowerCase().replace(/-/g,"")
-
-          }
-        }
-
-      });
-
-    }
-
-
-    // =====================================
-    // ERROS DO PLAYER
-    // =====================================
-
-    player.addEventListener('error',function(event){
-
-      console.error(
-        "Erro Shaka Player:",
-        event.detail
-      );
-
-    });
-
-    controls.addEventListener('error',function(event){
-
-      console.error(
-        "Erro Shaka UI:",
-        event.detail
-      );
-
-    });
-
-
-    // =====================================
-    // CARREGAMENTO DO MPD
-    // =====================================
-
-    console.log("Carregando MPD:",mpd);
-
-    await player.load(mpd);
-
-    console.log("MPD carregado com sucesso!");
-
-    // =====================================
-    // DIAGNÓSTICO DE RESOLUÇÕES
-    // =====================================
+    console.log("O vídeo foi carregado com sucesso!");
 
     console.table(
 
       player.getVariantTracks().map(t=>({
 
-        id:t.id,
-
         resolucao:t.width+"x"+t.height,
 
         bitrate:t.bandwidth,
 
-        permitido:t.allowed,
-
-        ativo:t.active,
-
-        codec:t.videoCodec
+        permitido:t.allowed
 
       }))
 
     );
 
+    video.play().catch(error=>{
 
-    // =====================================
-    // REPRODUÇÃO
-    // =====================================
-
-    video.play().catch(function(error){
-
-      console.log(
-        "Autoplay bloqueado:",
-        error
-      );
+      console.log("Autoplay bloqueado:",error);
 
     });
 
   }catch(error){
 
-    console.error(
-      "Erro ao iniciar Shaka:",
-      error
-    );
-
-    alert(
-      "Não foi possível iniciar o player. Verifique o MPD, DRM e compatibilidade do dispositivo."
-    );
+    onPlayerError(error);
 
   }
 
@@ -295,26 +196,55 @@ async function iniciarPlayer(){
 
 
 // =====================================
-// EVENTOS DE INICIALIZAÇÃO DA INTERFACE
+// TRATAMENTO DE ERROS ORIGINAL
+// =====================================
+
+function onPlayerErrorEvent(errorEvent){
+
+  onPlayerError(errorEvent.detail);
+
+}
+
+function onPlayerError(error){
+
+  console.error(
+    "Erro Shaka:",
+    error.code,
+    error
+  );
+
+}
+
+function onUIErrorEvent(errorEvent){
+
+  onPlayerError(errorEvent.detail);
+
+}
+
+function initFailed(errorEvent){
+
+  console.error(
+    "Não foi possível carregar a interface Shaka:",
+    errorEvent
+  );
+
+  alert("Falha ao iniciar o Shaka Player.");
+
+}
+
+
+// =====================================
+// EVENTOS DE INICIALIZAÇÃO
 // =====================================
 
 document.addEventListener(
   'shaka-ui-loaded',
-  iniciarPlayer
+  init
 );
 
 document.addEventListener(
   'shaka-ui-load-failed',
-  function(event){
-
-    console.error(
-      "Falha ao carregar Shaka UI:",
-      event
-    );
-
-    alert("Não foi possível carregar a interface do player.");
-
-  }
+  initFailed
 );
 
 </script>
