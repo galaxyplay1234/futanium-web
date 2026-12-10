@@ -175,6 +175,18 @@ uiInstance.configure({
     video.play().catch(function(error){
       console.log("Autoplay bloqueado:",error);
     });
+    
+    console.log("RESOLUÇÕES DISPONÍVEIS:");
+
+console.table(
+  player.getVariantTracks().map(track => ({
+    largura: track.width,
+    altura: track.height,
+    bitrate: Math.round(track.bandwidth / 1000) + " kbps",
+    codec: track.videoCodec,
+    ativo: track.active
+  }))
+);
 
   }catch(error){
 
