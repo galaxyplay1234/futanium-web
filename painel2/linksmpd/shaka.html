@@ -42,7 +42,7 @@ html,body{
   max-height:none !important;
   margin:0 !important;
   padding:0 !important;
-  overflow:hidden;
+  overflow:visible !important;
   aspect-ratio:auto !important;
 }
 
@@ -60,32 +60,45 @@ video,
 
 .shaka-controls-container{
   z-index:10;
+  overflow:visible !important;
 }
 
-
-/* Faz o menu da engrenagem ter rolagem */
+/* Menu da engrenagem + menu de qualidade com rolagem */
 .shaka-overflow-menu,
-.shaka-overflow-menu-list {
-  max-height: 70vh !important;
+.shaka-overflow-menu-list,
+.shaka-settings-menu,
+.shaka-quality-menu {
+  max-height: 60vh !important;
+  height: auto !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
+  overscroll-behavior: contain;
+  touch-action: pan-y !important;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
 }
 
-/* Deixa a lista de qualidade com rolagem também */
-.shaka-overflow-menu {
-  max-height: 80vh !important;
-  top: auto !important;
+/* Menu de qualidade fica por cima e não é cortado */
+.shaka-settings-menu {
+  position: absolute !important;
   bottom: 60px !important;
+  top: auto !important;
+  right: 10px !important;
+  left: auto !important;
+  z-index: 9999 !important;
+  background: rgba(0,0,0,0.9) !important;
+  display: block !important;
 }
 
-/* Pra aparecer a barra no celular */
+/* Barra de rolagem no celular */
 .shaka-overflow-menu::-webkit-scrollbar,
-.shaka-overflow-menu-list::-webkit-scrollbar {
+.shaka-overflow-menu-list::-webkit-scrollbar,
+.shaka-settings-menu::-webkit-scrollbar {
   width: 6px;
 }
-.shaka-overflow-menu::-webkit-scrollbar-thumb {
-  background: rgba(255,255,255,0.4);
+.shaka-overflow-menu::-webkit-scrollbar-thumb,
+.shaka-settings-menu::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.5);
   border-radius: 3px;
 }
 
