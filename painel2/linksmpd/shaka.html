@@ -62,36 +62,81 @@ video,
   z-index:10;
 }
 
-/* CORREÇÃO DA ROLAGEM DOS MENUS SHAKA */
+/* =====================================
+   CORREÇÃO ESPECÍFICA DA LISTA  DE RESOLUÇÕES
+   ===================================== */
+
+.shaka-video-container .shaka-settings-menu.shaka-resolutions{
+
+  display:flex;
+
+  flex-direction:column;
+
+  height:auto !important;
+
+  max-height:calc(100vh - 100px) !important;
+
+  overflow-y:auto !important;
+
+  overflow-x:hidden !important;
+
+  -webkit-overflow-scrolling:touch !important;
+
+  overscroll-behavior-y:contain !important;
+
+  touch-action:pan-y !important;
+
+  scrollbar-width:thin;
+
+  scrollbar-color:#888 transparent;
+
+}
+
+/* Não comprimir os itens da lista */
+
+.shaka-settings-menu.shaka-resolutions button{
+
+  flex-shrink:0 !important;
+
+  min-height:36px !important;
+
+}
+
+/* Barra de rolagem da qualidade */
+
+.shaka-settings-menu.shaka-resolutions::-webkit-scrollbar{
+
+  width:7px;
+
+}
+
+.shaka-settings-menu.shaka-resolutions::-webkit-scrollbar-thumb{
+
+  background:#888;
+
+  border-radius:10px;
+
+}
+
+.shaka-settings-menu.shaka-resolutions::-webkit-scrollbar-track{
+
+  background:transparent;
+
+}
+
+/* =====================================
+   MENU GERAL SHAKA
+   ===================================== */
 
 .shaka-overflow-menu,
 .shaka-settings-menu{
-  max-height:75vh !important;
-  overflow-y:auto !important;
-  overflow-x:hidden !important;
-  -webkit-overflow-scrolling:touch !important;
+
+  overflow-x:hidden;
+
+  -webkit-overflow-scrolling:touch;
+
   overscroll-behavior:contain;
-  touch-action:pan-y;
-}
 
-/* Impede que os itens sejam comprimidos */
-
-.shaka-overflow-menu button,
-.shaka-settings-menu button{
-  flex-shrink:0;
-}
-
-/* Barra de rolagem */
-
-.shaka-overflow-menu::-webkit-scrollbar,
-.shaka-settings-menu::-webkit-scrollbar{
-  width:6px;
-}
-
-.shaka-overflow-menu::-webkit-scrollbar-thumb,
-.shaka-settings-menu::-webkit-scrollbar-thumb{
-  background:#888;
-  border-radius:10px;
 }
 
 </style>
@@ -116,13 +161,16 @@ video,
 <script>
 
 function getParameterByName(name){
+
   name=name.replace(/[\[]/,"\\[").replace(/[\]]/,"\\]");
+
   var regex=new RegExp("[\\?&]"+name+"=([^&#]*)"),
       r=regex.exec(location.search);
 
   return r===null
     ?""
     :decodeURIComponent(r[1].replace(/\+/g," "));
+
 }
 
 const mpd=getParameterByName('get');
@@ -134,8 +182,11 @@ const video=document.getElementById('video');
 const container=document.getElementById('player-container');
 
 if(!mpd || mpd==="#"){
+
   alert("Volte para a página anterior");
+
   throw new Error("URL MPD não informada");
+
 }
 
 video.poster=img || "";
@@ -145,17 +196,19 @@ async function iniciarPlayer(){
   shaka.polyfill.installAll();
 
   if(!shaka.Player.isBrowserSupported()){
+
     alert("Este dispositivo não suporta o Shaka Player.");
+
     return;
+
   }
 
   const player=new shaka.Player();
 
   await player.attach(video);
 
-  const ui=video['ui'];
-
   // Configuração dos controles
+
   const uiInstance=new shaka.ui.Overlay(
     player,
     container,
@@ -163,6 +216,7 @@ async function iniciarPlayer(){
   );
 
   uiInstance.configure({
+
     controlPanelElements:[
       'play_pause',
       'spacer',
@@ -177,36 +231,62 @@ async function iniciarPlayer(){
     ],
 
     addBigPlayButton:true,
+
     fadeDelay:3,
+
     doubleClickForFullscreen:true
+
   });
 
   // Configuração ClearKey
+
   if(keyId && key){
+
     player.configure({
+
       drm:{
         clearKeys:{
+
           [keyId.toLowerCase().replace(/-/g,"")]:
           key.toLowerCase().replace(/-/g,"")
+
         }
       }
+
     });
+
   }
 
   // Diagnóstico de erros
+
   player.addEventListener('error',function(event){
+
     console.error(
       "Erro Shaka:",
       event.detail
     );
+
   });
 
   try{
 
     await player.load(mpd);
 
+    // Diagnóstico das resoluções disponíveis
+
+    console.log(
+      "Resoluções disponíveis:",
+      player.getVariantTracks().map(t => ({
+        resolucao:t.width+"x"+t.height,
+        bitrate:t.bandwidth,
+        permitido:t.allowed
+      }))
+    );
+
     video.play().catch(function(error){
+
       console.log("Autoplay bloqueado:",error);
+
     });
 
   }catch(error){
@@ -218,10 +298,13 @@ async function iniciarPlayer(){
     );
 
   }
+
 }
 
 document.addEventListener('DOMContentLoaded',function(){
+
   iniciarPlayer();
+
 });
 
 </script>
