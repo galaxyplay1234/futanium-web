@@ -167,38 +167,21 @@ async function iniciarPlayer(){
 
     await player.load(mpd);
 
-    // Remove limites de resolução e bitrate
-    // Mantém o ABR automático do Shaka
-    player.configure({
-      abr:{
-        enabled:true,
-        restrictions:{
-          minWidth:0,
-          minHeight:0,
-          maxWidth:Infinity,
-          maxHeight:Infinity,
-          minBandwidth:0,
-          maxBandwidth:Infinity
-        }
-      }
-    });
+    console.log("FAIXAS DE VÍDEO:");
 
-    // Verifica as variantes disponíveis
-    const tracks=player.getVariantTracks();
-
-    console.table(
-      tracks.map(track=>({
-        resolucao:track.width+"x"+track.height,
-        bitrate:Math.round(track.bandwidth/1000)+" kbps",
-        permitido:track.allowed,
-        ativo:track.active
-      }))
-    );
-
-    console.log(
-      "Variantes de vídeo recebidas:",
-      tracks.length
-    );
+console.table(
+  player.getVideoTracks().map(t => ({
+    id: t.id,
+    resolucao: t.width + "x" + t.height,
+    altura: t.height,
+    bitrate: t.bandwidth,
+    ativo: t.active,
+    permitido: t.allowed,
+    idioma: t.language,
+    label: t.label,
+    roles: JSON.stringify(t.roles)
+  }))
+);
 
     video.play().catch(function(error){
       console.log("Autoplay bloqueado:",error);
