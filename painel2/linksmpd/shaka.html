@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Canais</title>
 
+<!-- Shaka Player UI -->
 <link rel="stylesheet"
 href="https://cdn.jsdelivr.net/npm/shaka-player@4.15.0/dist/controls.css">
 
@@ -25,31 +26,31 @@ html,body{
 
 #postagem{
   position:fixed;
-  top:0;
-  left:0;
+  inset:0;
   width:100vw;
   height:100vh;
   overflow:hidden;
   background:#000;
 }
 
-#player-container,
-.shaka-video-container{
-  position:relative !important;
-  width:100vw !important;
-  height:100vh !important;
+#player-container{
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  height:100% !important;
   max-width:none !important;
   max-height:none !important;
   margin:0 !important;
   padding:0 !important;
   overflow:hidden;
-  aspect-ratio:auto !important;
+  background:#000;
 }
 
-video,
-#video{
+#video,
+video.shaka-video{
   display:block !important;
-  position:relative !important;
+  position:absolute !important;
+  inset:0 !important;
   width:100% !important;
   height:100% !important;
   max-width:none !important;
@@ -67,29 +68,47 @@ video,
 <body>
 
 <div id="postagem">
-  <div id="player-container" class="shaka-video-container">
+
+  <!-- Container gerenciado automaticamente pelo Shaka -->
+
+  <div
+    id="player-container"
+    data-shaka-player-container
+    class="shaka-video-container">
+
     <video
       id="video"
+      data-shaka-player
       class="shaka-video"
       poster=""
       autoplay
       playsinline>
     </video>
+
   </div>
+
 </div>
 
+<!-- Biblioteca Shaka Player -->
 <script src="https://cdn.jsdelivr.net/npm/shaka-player@4.15.0/dist/shaka-player.ui.js"></script>
 
 <script>
 
+// =====================================
+// CAPTURA DOS PARÂMETROS
+// =====================================
+
 function getParameterByName(name){
+
   name=name.replace(/[\[]/,"\\[").replace(/[\]]/,"\\]");
+
   var regex=new RegExp("[\\?&]"+name+"=([^&#]*)"),
       r=regex.exec(location.search);
 
   return r===null
     ?""
     :decodeURIComponent(r[1].replace(/\+/g," "));
+
 }
 
 const mpd=getParameterByName('get');
@@ -101,95 +120,202 @@ const video=document.getElementById('video');
 const container=document.getElementById('player-container');
 
 if(!mpd || mpd==="#"){
+
   alert("Volte para a página anterior");
+
   throw new Error("URL MPD não informada");
+
 }
 
 video.poster=img || "";
 
+
+// =====================================
+// INICIALIZAÇÃO DO SHAKA
+// =====================================
+
 async function iniciarPlayer(){
-
-  shaka.polyfill.installAll();
-
-  if(!shaka.Player.isBrowserSupported()){
-    alert("Este dispositivo não suporta o Shaka Player.");
-    return;
-  }
-
-  const player=new shaka.Player();
-
-  await player.attach(video);
-
-  const ui=video['ui'];
-
-  // Configuração dos controles
-  const uiInstance=new shaka.ui.Overlay(
-    player,
-    container,
-    video
-  );
-
-  uiInstance.configure({
-    controlPanelElements:[
-      'play_pause',
-      'spacer',
-      'mute',
-      'volume',
-      'overflow_menu',
-      'fullscreen'
-    ],
-
-    overflowMenuButtons:[
-      'quality'
-    ],
-
-    addBigPlayButton:true,
-    fadeDelay:3,
-    doubleClickForFullscreen:true
-  });
-
-  // Configuração ClearKey
-  if(keyId && key){
-    player.configure({
-      drm:{
-        clearKeys:{
-          [keyId.toLowerCase().replace(/-/g,"")]:
-          key.toLowerCase().replace(/-/g,"")
-        }
-      }
-    });
-  }
-
-  // Diagnóstico de erros
-  player.addEventListener('error',function(event){
-    console.error(
-      "Erro Shaka:",
-      event.detail
-    );
-  });
 
   try{
 
+    // Recupera a interface criada automaticamente
+    const ui=video['ui'];
+
+    if(!ui){
+
+      throw new Error("Interface Shaka não foi inicializada.");
+
+    }
+
+    // Recupera os controles
+    const controls=ui.getControls();
+
+    // Recupera o player conectado à interface
+    const player=controls.getPlayer();
+
+    // Disponibiliza para diagnóstico
+    window.player=player;
+    window.ui=ui;
+
+    // =====================================
+    // CONFIGURAÇÃO DOS CONTROLES
+    // =====================================
+
+    ui.configure({
+
+      controlPanelElements:[
+        'play_pause',
+        'spacer',
+        'mute',
+        'volume',
+        'overflow_menu',
+        'fullscreen'
+      ],
+
+      overflowMenuButtons:[
+        'quality'
+      ],
+
+      addBigPlayButton:true,
+
+      fadeDelay:3,
+
+      doubleClickForFullscreen:true
+
+    });
+
+
+    // =====================================
+    // CONFIGURAÇÃO CLEARKEY
+    // =====================================
+
+    if(keyId && key){
+
+      player.configure({
+
+        drm:{
+          clearKeys:{
+
+            [keyId.toLowerCase().replace(/-/g,"")]:
+            key.toLowerCase().replace(/-/g,"")
+
+          }
+        }
+
+      });
+
+    }
+
+
+    // =====================================
+    // ERROS DO PLAYER
+    // =====================================
+
+    player.addEventListener('error',function(event){
+
+      console.error(
+        "Erro Shaka Player:",
+        event.detail
+      );
+
+    });
+
+    controls.addEventListener('error',function(event){
+
+      console.error(
+        "Erro Shaka UI:",
+        event.detail
+      );
+
+    });
+
+
+    // =====================================
+    // CARREGAMENTO DO MPD
+    // =====================================
+
+    console.log("Carregando MPD:",mpd);
+
     await player.load(mpd);
 
+    console.log("MPD carregado com sucesso!");
+
+    // =====================================
+    // DIAGNÓSTICO DE RESOLUÇÕES
+    // =====================================
+
+    console.table(
+
+      player.getVariantTracks().map(t=>({
+
+        id:t.id,
+
+        resolucao:t.width+"x"+t.height,
+
+        bitrate:t.bandwidth,
+
+        permitido:t.allowed,
+
+        ativo:t.active,
+
+        codec:t.videoCodec
+
+      }))
+
+    );
+
+
+    // =====================================
+    // REPRODUÇÃO
+    // =====================================
+
     video.play().catch(function(error){
-      console.log("Autoplay bloqueado:",error);
+
+      console.log(
+        "Autoplay bloqueado:",
+        error
+      );
+
     });
 
   }catch(error){
 
-    console.error("Erro ao carregar vídeo:",error);
+    console.error(
+      "Erro ao iniciar Shaka:",
+      error
+    );
 
     alert(
-      "Não foi possível reproduzir este canal. Verifique a URL, o DRM e a compatibilidade do dispositivo."
+      "Não foi possível iniciar o player. Verifique o MPD, DRM e compatibilidade do dispositivo."
     );
 
   }
+
 }
 
-document.addEventListener('DOMContentLoaded',function(){
-  iniciarPlayer();
-});
+
+// =====================================
+// EVENTOS DE INICIALIZAÇÃO DA INTERFACE
+// =====================================
+
+document.addEventListener(
+  'shaka-ui-loaded',
+  iniciarPlayer
+);
+
+document.addEventListener(
+  'shaka-ui-load-failed',
+  function(event){
+
+    console.error(
+      "Falha ao carregar Shaka UI:",
+      event
+    );
+
+    alert("Não foi possível carregar a interface do player.");
+
+  }
+);
 
 </script>
 
