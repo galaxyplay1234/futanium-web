@@ -171,10 +171,6 @@ uiInstance.configure({
   try{
 
     await player.load(mpd);
-
-    video.play().catch(function(error){
-      console.log("Autoplay bloqueado:",error);
-    });
     
     console.log("RESOLUÇÕES DISPONÍVEIS:");
 
@@ -187,6 +183,12 @@ console.table(
     ativo: track.active
   }))
 );
+
+    video.play().catch(function(error){
+      console.log("Autoplay bloqueado:",error);
+    });
+    
+    
 
   }catch(error){
 
