@@ -120,15 +120,23 @@ async function iniciarPlayer(){
 
   await player.attach(video);
 
-  // Configuração de qualidade: aproximadamente 360p
+  // Qualidade automática conforme o dispositivo e a internet
+const ua = navigator.userAgent;
+
+const isTV =
+  /SmartTV|Tizen|Web0S|WebOS|NetCast|HbbTV|Android TV|GoogleTV|BRAVIA|AFT/i.test(ua) ||
+  (/Android/i.test(ua) && !/Mobile/i.test(ua));
+
 player.configure({
-  abr:{
-    enabled:true,
-    defaultBandwidthEstimate:800000,
-    restrictions:{
-      maxBandwidth:1000000,
-      maxHeight:480
-    }
+  abr: {
+    enabled: true,
+
+    // TV começa conservadora; celular começa com estimativa maior
+    defaultBandwidthEstimate: isTV ? 1000000 : 5000000
+  },
+
+  restrictions: {
+    maxHeight: 1080
   }
 });
 
