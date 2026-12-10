@@ -78,6 +78,22 @@ video,
   </div>
 </div>
 
+<div id="debug-qualidade" style="
+  position:fixed;
+  top:10px;
+  left:10px;
+  z-index:9999;
+  background:rgba(0,0,0,0.8);
+  color:#fff;
+  font-family:monospace;
+  font-size:13px;
+  padding:10px 12px;
+  border-radius:8px;
+  max-width:90vw;
+  white-space:pre-wrap;
+  pointer-events:none;
+">Carregando...</div>
+
 <script src="https://cdn.jsdelivr.net/npm/shaka-player@4.15.0/dist/shaka-player.ui.js"></script>
 
 <script>
@@ -186,7 +202,45 @@ player.configure({
     await player.load(mpd);
 
     
- 
+ // Mostra na tela o que o MPD tem e o que o player deixou visível
+try {
+  const resposta = await fetch(mpd);
+  const texto = await resposta.text();
+  const doc = new DOMParser().parseFromString(texto, "application/xml");
+  const reps = [...doc.querySelectorAll("Representation")];
+
+  const doMpd = reps.map(r => 
+    (r.getAttribute("height") || "?") + "p | " + 
+    (r.getAttribute("codecs") || "sem codec") + " | " +
+    Math.round((parseInt(r.getAttribute("bandwidth")||"0")/1000)) + "kbps"
+  ).join("\n");
+
+  const tracks = player.getVariantTracks();
+  const doPlayer = tracks.map(t => 
+    t.height + "p | " + t.videoCodec + " | " + Math.round(t.bandwidth/1000) + "kbps"
+  ).join("\n") || "NENHUMA";
+
+  const todas = player.getManifest().variants.map(v => 
+    (v.video ? v.video.height : "?") + "p | " + (v.video ? v.video.codecs : "?")
+  ).join("\n");
+
+  const debugEl = document.getElementById("debug-qualidade");
+  if (debugEl) {
+    debugEl.textContent =
+      "=== NO MPD ===\n" + doMpd +
+      "\n\n=== PLAYER MOSTRA ===\n" + doPlayer +
+      "\n\n=== MANIFESTO DO SHAKA ===\n" + todas;
+  }
+} catch (e) {
+  const debugEl = document.getElementById("debug-qualidade");
+  if (debugEl) debugEl.textContent = "Erro ao ler MPD: " + e.message;
+}
+
+// Some depois de 10 segundos se você quiser
+setTimeout(() => {
+  const debugEl = document.getElementById("debug-qualidade");
+  if (debugEl) debugEl.style.display = "none";
+}, 10000);
 
 
 
