@@ -120,33 +120,31 @@ async function iniciarPlayer(){
 
   await player.attach(video);
 
-  const ui=video['ui'];
+  // Configuração original da engrenagem Shaka
+  const uiInstance=new shaka.ui.Overlay(
+    player,
+    container,
+    video
+  );
 
-  // Configuração dos controles
-const uiInstance=new shaka.ui.Overlay(
-  player,
-  container,
-  video
-);
+  uiInstance.configure({
+    controlPanelElements:[
+      'play_pause',
+      'spacer',
+      'mute',
+      'volume',
+      'overflow_menu',
+      'fullscreen'
+    ],
 
-uiInstance.configure({
-  controlPanelElements:[
-    'play_pause',
-    'spacer',
-    'mute',
-    'volume',
-    'overflow_menu',
-    'fullscreen'
-  ],
+    overflowMenuButtons:[
+      'quality'
+    ],
 
-  overflowMenuButtons:[
-    'quality'
-  ],
-
-  addBigPlayButton:true,
-  fadeDelay:3,
-  doubleClickForFullscreen:true
-});
+    addBigPlayButton:true,
+    fadeDelay:3,
+    doubleClickForFullscreen:true
+  });
 
   // Configuração ClearKey
   if(keyId && key){
@@ -162,22 +160,49 @@ uiInstance.configure({
 
   // Diagnóstico de erros
   player.addEventListener('error',function(event){
-    console.error(
-      "Erro Shaka:",
-      event.detail
-    );
+    console.error("Erro Shaka:",event.detail);
   });
 
   try{
 
     await player.load(mpd);
-    
-    
+
+    // Remove limites de resolução e bitrate
+    // Mantém o ABR automático do Shaka
+    player.configure({
+      abr:{
+        enabled:true,
+        restrictions:{
+          minWidth:0,
+          minHeight:0,
+          maxWidth:Infinity,
+          maxHeight:Infinity,
+          minBandwidth:0,
+          maxBandwidth:Infinity
+        }
+      }
+    });
+
+    // Verifica as variantes disponíveis
+    const tracks=player.getVariantTracks();
+
+    console.table(
+      tracks.map(track=>({
+        resolucao:track.width+"x"+track.height,
+        bitrate:Math.round(track.bandwidth/1000)+" kbps",
+        permitido:track.allowed,
+        ativo:track.active
+      }))
+    );
+
+    console.log(
+      "Variantes de vídeo recebidas:",
+      tracks.length
+    );
+
     video.play().catch(function(error){
       console.log("Autoplay bloqueado:",error);
     });
-    
-    
 
   }catch(error){
 
