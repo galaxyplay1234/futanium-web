@@ -110,16 +110,17 @@ async function iniciarPlayer(){
 
   await player.attach(video);
 
-  // Configuração de qualidade e estabilidade
-  player.configure({
-    abr:{
-      enabled:true,
-      defaultBandwidthEstimate:2500000,
-      restrictions:{
-        maxBandwidth:2588000
-      }
+  // Configuração de qualidade: aproximadamente 360p
+player.configure({
+  abr:{
+    enabled:true,
+    defaultBandwidthEstimate:800000,
+    restrictions:{
+      maxBandwidth:1000000,
+      maxHeight:480
     }
-  });
+  }
+});
 
   const ui=video['ui'];
 
