@@ -168,33 +168,37 @@ async function iniciarPlayer(){
     await player.load(mpd);
 
     
-const tracks = player.getVariantTracks();
 
-console.log("Resoluções disponíveis:", tracks.map(t => ({
-  altura: t.height,
-  largura: t.width,
-  bitrate: t.bandwidth
-})));
+const verificarQualidade = () => {
+  const tracks = player.getVariantTracks();
 
-const track720 = tracks
-  .filter(t => t.height === 720 && t.allowed)
-  .sort((a, b) => b.bandwidth - a.bandwidth)[0];
+  console.log("=== QUALIDADES DO MPD ===");
 
-if (track720) {
-  console.log("720p encontrado:", track720);
+  console.table(tracks.map(t => ({
+    resolucao: `${t.width}x${t.height}`,
+    altura: t.height,
+    bitrate: t.bandwidth,
+    permitido: t.allowed,
+    codec: t.videoCodec,
+    ativo: t.active
+  })));
 
-  // Mantém a seleção manual de qualidade
-  player.configure({
-    abr: {
-      enabled: false
-    }
-  });
+  const maior = Math.max(
+    0,
+    ...tracks.map(t => t.height || 0)
+  );
 
-  // Seleciona 720p
-  player.selectVariantTrack(track720, true);
-} else {
-  console.warn("Não foi encontrada faixa 720p permitida no MPD.");
-}
+  console.log("MAIOR RESOLUÇÃO:", maior + "p");
+  console.log(
+    "EXISTE 720P:",
+    tracks.some(t => t.height === 720)
+  );
+};
+
+verificarQualidade();
+
+player.addEventListener('trackschanged', verificarQualidade);
+
 
     video.play().catch(function(error){
       console.log("Autoplay bloqueado:",error);
