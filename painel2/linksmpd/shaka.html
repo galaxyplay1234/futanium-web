@@ -42,7 +42,7 @@ html,body{
   max-height:none !important;
   margin:0 !important;
   padding:0 !important;
-  overflow:visible !important;
+  overflow:hidden;
   aspect-ratio:auto !important;
 }
 
@@ -60,48 +60,7 @@ video,
 
 .shaka-controls-container{
   z-index:10;
-  overflow:visible !important;
 }
-
-/* Menu da engrenagem + menu de qualidade com rolagem */
-.shaka-overflow-menu,
-.shaka-overflow-menu-list,
-.shaka-settings-menu,
-.shaka-quality-menu {
-  max-height: 60vh !important;
-  height: auto !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  overscroll-behavior: contain;
-  touch-action: pan-y !important;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-}
-
-/* Menu de qualidade fica por cima e não é cortado */
-.shaka-settings-menu {
-  position: absolute !important;
-  bottom: 60px !important;
-  top: auto !important;
-  right: 10px !important;
-  left: auto !important;
-  z-index: 9999 !important;
-  background: rgba(0,0,0,0.9) !important;
-  display: block !important;
-}
-
-/* Barra de rolagem no celular */
-.shaka-overflow-menu::-webkit-scrollbar,
-.shaka-overflow-menu-list::-webkit-scrollbar,
-.shaka-settings-menu::-webkit-scrollbar {
-  width: 6px;
-}
-.shaka-overflow-menu::-webkit-scrollbar-thumb,
-.shaka-settings-menu::-webkit-scrollbar-thumb {
-  background: rgba(255,255,255,0.5);
-  border-radius: 3px;
-}
-
 </style>
 </head>
 
@@ -118,8 +77,6 @@ video,
     </video>
   </div>
 </div>
-
-
 
 <script src="https://cdn.jsdelivr.net/npm/shaka-player@4.15.0/dist/shaka-player.ui.js"></script>
 
@@ -163,7 +120,9 @@ async function iniciarPlayer(){
 
   await player.attach(video);
 
-  // Configuração original da engrenagem Shaka
+  const ui=video['ui'];
+
+  // Configuração dos controles
   const uiInstance=new shaka.ui.Overlay(
     player,
     container,
@@ -176,35 +135,12 @@ async function iniciarPlayer(){
       'spacer',
       'mute',
       'volume',
-      'overflow_menu',
       'fullscreen'
     ],
-
-    overflowMenuButtons:[
-      'quality'
-    ],
-
     addBigPlayButton:true,
     fadeDelay:3,
     doubleClickForFullscreen:true
   });
-
-
-player.configure({
-  abr: {
-    enabled: true,
-    restrictions: {
-      minWidth: 0,
-      minHeight: 0,
-      maxWidth: Infinity,
-      maxHeight: Infinity,
-      maxPixels: Infinity,
-      minPixels: 0,
-      minBandwidth: 0,
-      maxBandwidth: Infinity
-    }
-  }
-});
 
   // Configuração ClearKey
   if(keyId && key){
@@ -220,16 +156,15 @@ player.configure({
 
   // Diagnóstico de erros
   player.addEventListener('error',function(event){
-    console.error("Erro Shaka:",event.detail);
+    console.error(
+      "Erro Shaka:",
+      event.detail
+    );
   });
 
   try{
 
     await player.load(mpd);
-
-    
- 
-
 
     video.play().catch(function(error){
       console.log("Autoplay bloqueado:",error);
