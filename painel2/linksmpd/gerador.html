@@ -111,33 +111,6 @@ button:disabled {
 .erro {
   color: #ff7777;
 }
-
-
-.abas {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 15px;
-}
-
-.aba {
-  flex: 1;
-  margin: 0;
-  padding: 12px 8px;
-  background: #1b2230;
-  border: 1px solid #30394a;
-  color: #aaa;
-}
-
-.aba.ativa {
-  background: #2478ed;
-  border-color: #2478ed;
-  color: #fff;
-}
-
-.oculto {
-  display: none;
-}
-
 </style>
 </head>
 <body>
@@ -146,25 +119,10 @@ button:disabled {
     <h2>Gerador de Players</h2>
     <button id="atualizar" type="button">ATUALIZAR</button>
   </div>
-  
-  
-  
   <div id="status">Carregando eventos...</div>
 </div>
-
-<div class="abas">
-  <button class="aba ativa" id="abaEventos" type="button">
-    EVENTOS
-  </button>
-
-  <button class="aba" id="abaEmBreve" type="button">
-    EM BREVE
-  </button>
-</div>
-
 <input id="busca" placeholder="Pesquisar evento...">
 <div id="lista"></div>
-<div id="listaEmBreve" class="oculto"></div>
 <script>
 // ======================================
 // APIS DE EVENTOS
@@ -627,154 +585,6 @@ document.getElementById("busca").addEventListener(
 botaoAtualizar.addEventListener("click", () => {
   carregarEventos(true);
 });
-
-
-
-
-// ======================================
-// ABA EM BREVE
-// NÃO ALTERA O GERADOR ORIGINAL
-// ======================================
-
-const EMBREVE_BASE =
-  "https://futaniumwebapp.vercel.app/painel2/linksmpd/embreve.html";
-
-const abaEventos = document.getElementById("abaEventos");
-const abaEmBreve = document.getElementById("abaEmBreve");
-const listaEmBreve = document.getElementById("listaEmBreve");
-
-let abaSelecionada = "eventos";
-
-function gerarLinkEmBreve(evento) {
-  const url = new URL(EMBREVE_BASE);
-  url.searchParams.set("id", String(evento.id));
-  return url.toString();
-}
-
-function copiarLinkEmBreve(link, botao, campo) {
-  navigator.clipboard.writeText(link)
-    .then(() => {
-      botao.textContent = "COPIADO!";
-      setTimeout(() => {
-        botao.textContent = "COPIAR LINK";
-      }, 1800);
-    })
-    .catch(() => {
-      campo.focus();
-      campo.select();
-
-      const copiou = document.execCommand("copy");
-
-      botao.textContent = copiou
-        ? "COPIADO!"
-        : "SELECIONE E COPIE O LINK";
-
-      setTimeout(() => {
-        botao.textContent = "COPIAR LINK";
-      }, 1800);
-    });
-}
-
-function renderizarEmBreve() {
-  listaEmBreve.innerHTML = "";
-
-  const pesquisa = document
-    .getElementById("busca")
-    .value.toLowerCase();
-
-  const futuros = eventos.filter(evento => {
-    return !estaAoVivo(evento) &&
-      String(evento.nome || "")
-        .toLowerCase()
-        .includes(pesquisa);
-  });
-
-  if (!futuros.length) {
-    listaEmBreve.innerHTML =
-      '<div class="info">Nenhum evento em breve encontrado.</div>';
-    return;
-  }
-
-  futuros.forEach(evento => {
-    const card = document.createElement("div");
-    card.className = "card";
-
-    const topo = document.createElement("div");
-    topo.className = "evento";
-
-    const imagem = document.createElement("img");
-    imagem.src = evento.img || "";
-    imagem.alt = "";
-    imagem.loading = "lazy";
-
-    const texto = document.createElement("div");
-
-    const nome = document.createElement("div");
-    nome.className = "nome";
-    nome.textContent = evento.nome || "Evento sem nome";
-
-    const info = document.createElement("div");
-    info.className = "info";
-    info.textContent = evento.status || "EM BREVE";
-
-    texto.append(nome, info);
-    topo.append(imagem, texto);
-    card.append(topo);
-
-    const link = gerarLinkEmBreve(evento);
-
-    const campo = document.createElement("textarea");
-    campo.className = "link";
-    campo.rows = 3;
-    campo.readOnly = true;
-    campo.value = link;
-
-    const botao = document.createElement("button");
-    botao.textContent = "COPIAR LINK";
-
-    botao.onclick = () => {
-      copiarLinkEmBreve(link, botao, campo);
-    };
-
-    card.append(campo, botao);
-    listaEmBreve.append(card);
-  });
-}
-
-function trocarAba(nome) {
-  abaSelecionada = nome;
-
-  const eventosAtivo = nome === "eventos";
-
-  abaEventos.classList.toggle("ativa", eventosAtivo);
-  abaEmBreve.classList.toggle("ativa", !eventosAtivo);
-
-  lista.classList.toggle("oculto", !eventosAtivo);
-  listaEmBreve.classList.toggle("oculto", eventosAtivo);
-
-  if (!eventosAtivo) {
-    renderizarEmBreve();
-  }
-}
-
-abaEventos.addEventListener("click", () => {
-  trocarAba("eventos");
-});
-
-abaEmBreve.addEventListener("click", () => {
-  trocarAba("embreve");
-});
-
-// Atualiza a aba EM BREVE junto com a pesquisa original.
-document.getElementById("busca").addEventListener(
-  "input",
-  () => {
-    if (abaSelecionada === "embreve") {
-      renderizarEmBreve();
-    }
-  }
-);
-
 // ======================================
 // INICIAR
 // ======================================
