@@ -6,9 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Futanium Player</title>
 
-<script src="https://cdn.jsdelivr.net/npm/@clappr/player@latest/dist/clappr.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/shaka-player@4/dist/shaka-player.compiled.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dash-shaka-playback@5/dist/dash-shaka-playback.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.15.0/shaka-player.compiled.js"></script>
 
 <style>
 * {
@@ -17,183 +15,480 @@
 
 html, body {
   margin: 0;
-  padding: 0;
   width: 100%;
   height: 100%;
+  background: #000;
   overflow: hidden;
+  font-family: Arial, sans-serif;
+}
+
+#container {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  overflow: hidden;
+}
+
+#video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   background: #000;
 }
 
-#player {
-  position: fixed;
+#poster {
+  position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  background: #000;
-}
-
-#player .media-control,
-#player .container,
-#player video {
-  width: 100%;
-}
-
-#player video {
   object-fit: contain;
   background: #000;
+  pointer-events: none;
+  display: none;
+}
+
+#controls {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  padding: 45px 15px 12px;
+  background: linear-gradient(transparent, rgba(0,0,0,.85));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  opacity: 1;
+  transition: opacity .3s;
+  z-index: 5;
+}
+
+#container.hide-controls #controls {
+  opacity: 0;
+  pointer-events: none;
+}
+
+button {
+  border: 0;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  font-size: 20px;
+  padding: 5px;
+}
+
+button:focus {
+  outline: none;
+}
+
+#progress {
+  flex: 1;
+  min-width: 20px;
+  accent-color: #e50914;
+  cursor: pointer;
+}
+
+#volume {
+  width: 75px;
+  accent-color: #e50914;
+}
+
+#quality-menu {
+  display: none;
+  position: absolute;
+  right: 50px;
+  bottom: 65px;
+  background: rgba(20,20,20,.97);
+  border-radius: 6px;
+  min-width: 145px;
+  max-height: 230px;
+  overflow-y: auto;
+  z-index: 10;
+  padding: 8px;
+}
+
+#quality-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+  padding: 10px;
+  border-radius: 4px;
+}
+
+#quality-menu button:hover,
+#quality-menu button.active {
+  background: #444;
+  color: #fff;
+}
+
+#status {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  color: white;
+  background: rgba(0,0,0,.55);
+  padding: 7px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  z-index: 6;
+}
+
+#play-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  background: rgba(0,0,0,.55);
+  border: 2px solid white;
+  font-size: 28px;
+  z-index: 4;
+}
+
+#container.playing #play-center {
+  display: none;
+}
+
+@media(max-width:600px) {
+  #controls {
+    gap: 7px;
+    padding: 35px 8px 8px;
+  }
+
+  #volume {
+    width: 48px;
+  }
+
+  button {
+    font-size: 18px;
+  }
 }
 </style>
 </head>
 
 <body>
 
-<div id="player"></div>
+<div id="container">
+
+  <video id="video" playsinline></video>
+
+  <img id="poster">
+
+  <div id="status">Inicializando player...</div>
+
+  <button id="play-center">▶</button>
+
+  <div id="quality-menu"></div>
+
+  <div id="controls">
+
+    <button id="play">▶</button>
+
+    <input id="progress" type="range"
+      min="0" max="1000" value="0">
+
+    <button id="mute">🔊</button>
+
+    <input id="volume" type="range"
+      min="0" max="1" step="0.05" value="1">
+
+    <button id="quality">⚙</button>
+
+    <button id="fullscreen">⛶</button>
+
+  </div>
+
+</div>
 
 <script>
-(async function () {
+(async function() {
 
   const params = new URLSearchParams(location.search);
 
-  // Parâmetros recebidos pela URL
-  const mpd = params.get("get") || params.get("mpd");
-  const poster = params.get("img") || "";
+  const source = params.get("get") || params.get("mpd");
+  const posterURL = params.get("img") || "";
 
-  // key = KID
-  // key2 = KEY
-  const kidOriginal = params.get("key") || "";
-  const keyOriginal = params.get("key2") || "";
+  const kidRaw = params.get("key") || "";
+  const keyRaw = params.get("key2") || "";
 
-  function normalizar(valor) {
-    return valor
-      .trim()
+  const video = document.getElementById("video");
+  const container = document.getElementById("container");
+  const status = document.getElementById("status");
+  const poster = document.getElementById("poster");
+
+  const playButton = document.getElementById("play");
+  const centerButton = document.getElementById("play-center");
+  const muteButton = document.getElementById("mute");
+  const volumeControl = document.getElementById("volume");
+  const progress = document.getElementById("progress");
+  const qualityButton = document.getElementById("quality");
+  const qualityMenu = document.getElementById("quality-menu");
+  const fullscreenButton = document.getElementById("fullscreen");
+
+  let shakaPlayer = null;
+
+  function normalizeKey(value) {
+    return value.trim()
       .replace(/^0x/i, "")
       .replace(/-/g, "")
       .replace(/\s/g, "")
       .toLowerCase();
   }
 
-  const kid = normalizar(kidOriginal);
-  const clearkey = normalizar(keyOriginal);
-
-  if (!mpd) {
-    document.body.innerHTML =
-      '<div style="color:white;text-align:center;padding:30px;font-family:Arial">MPD não informado.</div>';
-    return;
+  function showStatus(message) {
+    status.textContent = message;
+    status.style.display = "block";
   }
 
-  if ((kid && !clearkey) || (!kid && clearkey)) {
-    document.body.innerHTML =
-      '<div style="color:white;text-align:center;padding:30px;font-family:Arial">KID e KEY precisam ser informados juntos.</div>';
-    return;
+  function hideStatus() {
+    status.style.display = "none";
   }
 
-  const clearKeys = {};
+  function updatePlayButtons() {
+    const playing = !video.paused;
 
-  if (kid && clearkey) {
-    if (
-      kid.length !== 32 ||
-      clearkey.length !== 32 ||
-      !/^[0-9a-f]+$/i.test(kid) ||
-      !/^[0-9a-f]+$/i.test(clearkey)
-    ) {
-      document.body.innerHTML =
-        '<div style="color:white;text-align:center;padding:30px;font-family:Arial">Formato de KID ou KEY inválido.</div>';
+    playButton.textContent = playing ? "Ⅱ" : "▶";
+
+    if (playing) {
+      container.classList.add("playing");
+    } else {
+      container.classList.remove("playing");
+    }
+  }
+
+  function togglePlay() {
+    if (video.paused) {
+      video.play().catch(error => {
+        console.error(error);
+        showStatus("Não foi possível iniciar a reprodução.");
+      });
+    } else {
+      video.pause();
+    }
+  }
+
+  playButton.onclick = togglePlay;
+  centerButton.onclick = togglePlay;
+
+  video.addEventListener("play", updatePlayButtons);
+  video.addEventListener("pause", updatePlayButtons);
+
+  muteButton.onclick = function() {
+    video.muted = !video.muted;
+    muteButton.textContent = video.muted ? "🔇" : "🔊";
+  };
+
+  volumeControl.oninput = function() {
+    video.volume = Number(this.value);
+    video.muted = video.volume === 0;
+    muteButton.textContent = video.muted ? "🔇" : "🔊";
+  };
+
+  video.addEventListener("timeupdate", function() {
+    if (video.duration && Number.isFinite(video.duration)) {
+      progress.value =
+        (video.currentTime / video.duration) * 1000;
+    }
+  });
+
+  progress.oninput = function() {
+    if (video.duration && Number.isFinite(video.duration)) {
+      video.currentTime =
+        (Number(this.value) / 1000) * video.duration;
+    }
+  };
+
+  fullscreenButton.onclick = function() {
+    if (!document.fullscreenElement) {
+      container.requestFullscreen?.();
+    } else {
+      document.exitFullscreen?.();
+    }
+  };
+
+  qualityButton.onclick = function(event) {
+    event.stopPropagation();
+
+    qualityMenu.style.display =
+      qualityMenu.style.display === "block" ? "none" : "block";
+  };
+
+  document.addEventListener("click", function(event) {
+    if (!qualityMenu.contains(event.target) &&
+        event.target !== qualityButton) {
+      qualityMenu.style.display = "none";
+    }
+  });
+
+  if (posterURL) {
+    poster.src = posterURL;
+    poster.style.display = "block";
+    video.addEventListener("playing", () => {
+      poster.style.display = "none";
+    }, { once: true });
+  }
+
+  function updateQualityMenu() {
+
+    qualityMenu.innerHTML = "";
+
+    const tracks = shakaPlayer.getVariantTracks();
+
+    const uniqueTracks = new Map();
+
+    tracks.forEach(track => {
+      if (track.height) {
+        const label = track.height + "p";
+
+        if (!uniqueTracks.has(label)) {
+          uniqueTracks.set(label, track);
+        }
+      }
+    });
+
+    const autoButton = document.createElement("button");
+    autoButton.textContent = "✓ Automático";
+
+    autoButton.onclick = function() {
+      shakaPlayer.configure({
+        abr: { enabled: true }
+      });
+
+      updateQualityMenu();
+      qualityMenu.style.display = "none";
+    };
+
+    qualityMenu.appendChild(autoButton);
+
+    const heights = [...uniqueTracks.entries()]
+      .sort((a, b) => b[1].height - a[1].height);
+
+    heights.forEach(([label, track]) => {
+
+      const button = document.createElement("button");
+
+      button.textContent = label;
+
+      button.onclick = function() {
+
+        shakaPlayer.configure({
+          abr: { enabled: false }
+        });
+
+        shakaPlayer.selectVariantTrack(track, true);
+
+        qualityMenu.style.display = "none";
+      };
+
+      qualityMenu.appendChild(button);
+    });
+
+    if (heights.length === 0) {
+      const item = document.createElement("button");
+      item.textContent = "Qualidade automática";
+      item.disabled = true;
+      qualityMenu.appendChild(item);
+    }
+  }
+
+  try {
+
+    if (!source) {
+      showStatus("Endereço do vídeo não informado.");
       return;
     }
 
-    clearKeys[kid] = clearkey;
-  }
+    if (!shaka.Player.isBrowserSupported()) {
+      showStatus("Navegador incompatível com Shaka.");
+      return;
+    }
 
-  // Verifica compatibilidade do Shaka
-  shaka.polyfill.installAll();
+    const kid = normalizeKey(kidRaw);
+    const key = normalizeKey(keyRaw);
 
-  if (!shaka.Player.isBrowserSupported()) {
-    document.body.innerHTML =
-      '<div style="color:white;text-align:center;padding:30px;font-family:Arial">Este navegador não suporta Shaka Player.</div>';
-    return;
-  }
+    if ((kid && !key) || (!kid && key)) {
+      showStatus("KID e KEY precisam ser informados juntos.");
+      return;
+    }
 
-  // Configuração do Clappr + Shaka
-  const config = {
+    const clearKeys = {};
 
-    source: mpd,
+    if (kid && key) {
+      if (
+        kid.length !== 32 ||
+        key.length !== 32 ||
+        !/^[0-9a-f]{32}$/.test(kid) ||
+        !/^[0-9a-f]{32}$/.test(key)
+      ) {
+        showStatus("Formato de chave inválido.");
+        return;
+      }
 
-    parentId: "#player",
+      clearKeys[kid] = key;
+    }
 
-    plugins: [DashShakaPlayback],
+    shaka.polyfill.installAll();
 
-    width: "100%",
-    height: "100%",
+    shakaPlayer = new shaka.Player();
 
-    autoPlay: true,
-    mute: true,
+    await shakaPlayer.attach(video);
 
-    poster: poster,
-
-    playback: {
-      crossOrigin: "anonymous",
-      preload: "auto"
-    },
-
-    // CONFIGURAÇÕES DO MOTOR SHAKA
-    shakaConfiguration: {
+    shakaPlayer.configure({
 
       drm: {
         clearKeys: clearKeys
       },
 
-      preferredAudioLanguage: "pt-BR",
-
       abr: {
-        enabled: true
+        enabled: true,
+        defaultBandwidthEstimate: 3000000
       },
 
       streaming: {
         bufferingGoal: 30,
-        rebufferingGoal: 10,
+        rebufferingGoal: 5,
         bufferBehind: 30
       },
 
-      restrictions: {
-        minWidth: 0,
-        minHeight: 0,
-        maxWidth: Infinity,
-        maxHeight: Infinity
-      }
-    },
+      preferredAudioLanguage: "pt-BR"
+    });
 
-    shakaOnBeforeLoad: function (shakaPlayer) {
+    shakaPlayer.addEventListener("error", function(event) {
+      console.error("Erro Shaka:", event.detail);
 
-      console.log("Motor Shaka inicializado.");
+      showStatus(
+        "Erro de reprodução: " +
+        (event.detail.code || "verifique o console")
+      );
+    });
 
-      shakaPlayer.addEventListener("error", function (event) {
-        console.error("Erro Shaka:", event.detail);
-      });
+    shakaPlayer.addEventListener("adaptation", updateQualityMenu);
+    shakaPlayer.addEventListener("variantchanged", updateQualityMenu);
 
-    }
-  };
+    showStatus("Carregando vídeo...");
 
-  try {
+    await shakaPlayer.load(source);
 
-    window.player = new Clappr.Player(config);
+    updateQualityMenu();
 
-    window.player.on(
-      Clappr.Events.PLAYER_ERROR,
-      function (error) {
-        console.error("Erro Clappr:", error);
-      }
+    hideStatus();
+
+    poster.style.display = "none";
+
+    video.play().catch(() => {
+      showStatus("Toque no botão para iniciar.");
+    });
+
+  } catch(error) {
+
+    console.error("Erro ao iniciar Shaka:", error);
+
+    showStatus(
+      "Falha ao carregar vídeo. Código: " +
+      (error.code || error.message || "desconhecido")
     );
-
-    window.player.on(
-      Clappr.Events.PLAYER_PLAY,
-      function () {
-        console.log("Reprodução iniciada.");
-      }
-    );
-
-  } catch (error) {
-
-    console.error("Falha ao iniciar:", error);
 
   }
 
