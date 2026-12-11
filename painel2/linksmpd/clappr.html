@@ -58,12 +58,14 @@ html, body {
   align-items: center;
   gap: 12px;
   opacity: 1;
-  transition: opacity .3s ease;
+  visibility: visible;
+  transition: opacity .3s ease, visibility .3s ease;
   z-index: 5;
 }
 
 #container.hide-controls #controls {
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
 }
 
@@ -121,18 +123,6 @@ button:focus {
   color: #fff;
 }
 
-#status {
-  position: absolute;
-  top: 15px;
-  left: 15px;
-  color: white;
-  background: rgba(0,0,0,.55);
-  padding: 7px 10px;
-  border-radius: 4px;
-  font-size: 12px;
-  z-index: 6;
-}
-
 #play-center {
   position: absolute;
   top: 50%;
@@ -145,16 +135,10 @@ button:focus {
   border: 2px solid white;
   font-size: 28px;
   z-index: 4;
-  transition: opacity .3s ease;
 }
 
 #container.playing #play-center {
   display: none;
-}
-
-#container.hide-controls #play-center {
-  opacity: 0;
-  pointer-events: none;
 }
 
 @media(max-width:600px) {
@@ -181,8 +165,6 @@ button:focus {
   <video id="video" playsinline></video>
 
   <img id="poster">
-
-  <div id="status">Inicializando player...</div>
 
   <button id="play-center">▶</button>
 
@@ -221,7 +203,6 @@ button:focus {
 
   const video = document.getElementById("video");
   const container = document.getElementById("container");
-  const status = document.getElementById("status");
   const poster = document.getElementById("poster");
 
   const playButton = document.getElementById("play");
@@ -232,11 +213,10 @@ button:focus {
   const qualityButton = document.getElementById("quality");
   const qualityMenu = document.getElementById("quality-menu");
   const fullscreenButton = document.getElementById("fullscreen");
+  const controls = document.getElementById("controls");
 
   let shakaPlayer = null;
   let hideControlsTimer = null;
-  let pointerStartX = 0;
-  let pointerStartY = 0;
 
   // =====================================
   // CONTROLES AUTOMÁTICOS
@@ -248,35 +228,34 @@ button:focus {
 
     clearTimeout(hideControlsTimer);
 
-    hideControlsTimer = setTimeout(() => {
+    if (qualityMenu.style.display === "block") {
+      return;
+    }
+
+    hideControlsTimer = setTimeout(function() {
 
       if (qualityMenu.style.display === "block") {
-        mostrarControles();
         return;
       }
 
-      if (!video.paused) {
-        container.classList.add("hide-controls");
-      }
+      container.classList.add("hide-controls");
 
     }, 3000);
   }
 
   function esconderControles() {
+
     clearTimeout(hideControlsTimer);
+
+    if (qualityMenu.style.display === "block") {
+      qualityMenu.style.display = "none";
+    }
+
     container.classList.add("hide-controls");
+
   }
 
-  // Toque na área do vídeo: mostra ou esconde
-  container.addEventListener("click", function(event) {
-
-    if (
-      event.target.closest("#controls") ||
-      event.target.closest("#quality-menu")
-    ) {
-      mostrarControles();
-      return;
-    }
+  function alternarControles() {
 
     if (container.classList.contains("hide-controls")) {
       mostrarControles();
@@ -284,29 +263,38 @@ button:focus {
       esconderControles();
     }
 
-  });
+  }
 
-  // Movimento do mouse
-  container.addEventListener("mousemove", function() {
+  // Evita que cliques nos controles sejam tratados como toque no vídeo
+  controls.addEventListener("click", function(event) {
+    event.stopPropagation();
     mostrarControles();
   });
 
-  // Toque na tela
-  container.addEventListener("touchstart", function(event) {
+  qualityMenu.addEventListener("click", function(event) {
+    event.stopPropagation();
+    mostrarControles();
+  });
 
-    const target = event.target;
+  // Clique/toque somente na área do vídeo
+  video.addEventListener("click", function(event) {
+    event.stopPropagation();
+    alternarControles();
+  });
+
+  // Movimento do mouse mostra os controles
+  container.addEventListener("mousemove", function(event) {
 
     if (
-      target.closest("#controls") ||
-      target.closest("#quality-menu")
+      event.target.closest("#controls") ||
+      event.target.closest("#quality-menu")
     ) {
-      mostrarControles();
       return;
     }
 
     mostrarControles();
 
-  }, { passive: true });
+  });
 
   // =====================================
   // FUNÇÕES DO PLAYER
@@ -318,15 +306,6 @@ button:focus {
       .replace(/-/g, "")
       .replace(/\s/g, "")
       .toLowerCase();
-  }
-
-  function showStatus(message) {
-    status.textContent = message;
-    status.style.display = "block";
-  }
-
-  function hideStatus() {
-    status.style.display = "none";
   }
 
   function updatePlayButtons() {
@@ -351,8 +330,7 @@ button:focus {
     if (video.paused) {
 
       video.play().catch(error => {
-        console.error(error);
-        showStatus("Não foi possível iniciar a reprodução.");
+        console.error("Erro ao iniciar vídeo:", error);
       });
 
     } else {
@@ -363,14 +341,23 @@ button:focus {
 
   }
 
-  playButton.onclick = togglePlay;
-  centerButton.onclick = togglePlay;
+  playButton.onclick = function(event) {
+    event.stopPropagation();
+    togglePlay();
+  };
+
+  centerButton.onclick = function(event) {
+    event.stopPropagation();
+    togglePlay();
+  };
 
   video.addEventListener("play", updatePlayButtons);
   video.addEventListener("pause", updatePlayButtons);
 
   // Volume
-  muteButton.onclick = function() {
+  muteButton.onclick = function(event) {
+
+    event.stopPropagation();
 
     video.muted = !video.muted;
 
@@ -417,7 +404,9 @@ button:focus {
   };
 
   // Tela cheia
-  fullscreenButton.onclick = function() {
+  fullscreenButton.onclick = function(event) {
+
+    event.stopPropagation();
 
     mostrarControles();
 
@@ -433,25 +422,33 @@ button:focus {
 
   };
 
-  // Menu de qualidade
+  // =====================================
+  // MENU DE QUALIDADE
+  // =====================================
+
   qualityButton.onclick = function(event) {
 
     event.stopPropagation();
 
     mostrarControles();
 
-    qualityMenu.style.display =
-      qualityMenu.style.display === "block" ? "none" : "block";
+    const aberto = qualityMenu.style.display === "block";
 
-    if (qualityMenu.style.display === "block") {
-      clearTimeout(hideControlsTimer);
-    } else {
+    if (aberto) {
+
+      qualityMenu.style.display = "none";
       mostrarControles();
+
+    } else {
+
+      qualityMenu.style.display = "block";
+
+      clearTimeout(hideControlsTimer);
+
     }
 
   };
 
-  // Clique fora do menu
   document.addEventListener("click", function(event) {
 
     if (
@@ -477,16 +474,14 @@ button:focus {
     poster.src = posterURL;
     poster.style.display = "block";
 
-    video.addEventListener("playing", () => {
-
+    video.addEventListener("playing", function() {
       poster.style.display = "none";
-
     }, { once: true });
 
   }
 
   // =====================================
-  // QUALIDADE DO SHAKA
+  // QUALIDADE SHAKA
   // =====================================
 
   function updateQualityMenu() {
@@ -584,30 +579,18 @@ button:focus {
   try {
 
     if (!source) {
-
-      showStatus("Endereço do vídeo não informado.");
-
       return;
-
     }
 
     if (!shaka.Player.isBrowserSupported()) {
-
-      showStatus("Navegador incompatível com Shaka.");
-
       return;
-
     }
 
     const kid = normalizeKey(kidRaw);
     const key = normalizeKey(keyRaw);
 
     if ((kid && !key) || (!kid && key)) {
-
-      showStatus("KID e KEY precisam ser informados juntos.");
-
       return;
-
     }
 
     const clearKeys = {};
@@ -620,11 +603,7 @@ button:focus {
         !/^[0-9a-f]{32}$/.test(kid) ||
         !/^[0-9a-f]{32}$/.test(key)
       ) {
-
-        showStatus("Formato de chave inválido.");
-
         return;
-
       }
 
       clearKeys[kid] = key;
@@ -659,48 +638,30 @@ button:focus {
     });
 
     shakaPlayer.addEventListener("error", function(event) {
-
       console.error("Erro Shaka:", event.detail);
-
-      showStatus(
-        "Erro de reprodução: " +
-        (event.detail.code || "verifique o console")
-      );
-
     });
 
     shakaPlayer.addEventListener("adaptation", updateQualityMenu);
 
     shakaPlayer.addEventListener("variantchanged", updateQualityMenu);
 
-    showStatus("Carregando vídeo...");
-
     await shakaPlayer.load(source);
 
     updateQualityMenu();
 
-    hideStatus();
-
     poster.style.display = "none";
 
-    video.play().catch(() => {
-
-      showStatus("Toque no botão para iniciar.");
-
-      mostrarControles();
-
+    // Tenta iniciar automaticamente sem mensagens na tela
+    video.play().catch(function(error) {
+      console.log("Autoplay não permitido pelo navegador:", error);
     });
 
+    // Controles visíveis inicialmente
     mostrarControles();
 
   } catch(error) {
 
     console.error("Erro ao iniciar Shaka:", error);
-
-    showStatus(
-      "Falha ao carregar vídeo. Código: " +
-      (error.code || error.message || "desconhecido")
-    );
 
   }
 
