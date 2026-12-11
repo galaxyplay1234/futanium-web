@@ -1,0 +1,434 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<title>Jogo em Breve</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #10141d;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.container {
+  width: 100%;
+  max-width: 500px;
+  text-align: center;
+}
+
+.logo {
+  font-size: 22px;
+  font-weight: bold;
+  margin-bottom: 25px;
+  letter-spacing: 1px;
+}
+
+.card {
+  background: #1b2230;
+  border: 1px solid #30394a;
+  border-radius: 14px;
+  padding: 15px;
+  overflow: hidden;
+}
+
+.imagem {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+  border-radius: 9px;
+  background: #30394a;
+  display: block;
+}
+
+.nome {
+  font-size: 19px;
+  font-weight: bold;
+  margin-top: 18px;
+  line-height: 1.4;
+}
+
+.status {
+  margin-top: 20px;
+  padding: 15px 10px;
+  background: #101722;
+  border: 1px solid #39465a;
+  border-radius: 9px;
+}
+
+.status-titulo {
+  color: #ffb52e;
+  font-size: 17px;
+  font-weight: bold;
+  animation: pulsar 1.5s infinite;
+}
+
+.status-descricao {
+  color: #aaa;
+  font-size: 13px;
+  margin-top: 9px;
+}
+
+.ponto {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffb52e;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.rodape {
+  color: #777;
+  font-size: 12px;
+  margin-top: 20px;
+}
+
+.erro {
+  color: #ff7777;
+  font-size: 14px;
+  margin-top: 15px;
+}
+
+@keyframes pulsar {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: .45;
+  }
+}
+
+@media (max-width: 400px) {
+  .imagem {
+    height: 190px;
+  }
+
+  .nome {
+    font-size: 17px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="logo">
+    FUTANIUM
+  </div>
+
+  <div class="card">
+
+    <img
+      id="imagem"
+      class="imagem"
+      src=""
+      alt="Imagem do evento"
+    >
+
+    <div id="nome" class="nome">
+      Carregando evento...
+    </div>
+
+    <div class="status">
+
+      <div class="status-titulo">
+        <span class="ponto"></span>
+        JOGO COMEÇA EM BREVE
+      </div>
+
+      <div class="status-descricao" id="descricao">
+        Estamos aguardando o início da transmissão.
+      </div>
+
+    </div>
+
+    <div id="erro" class="erro"></div>
+
+  </div>
+
+  <div class="rodape">
+    Esta página será atualizada automaticamente.
+  </div>
+
+</div>
+
+<script>
+// ======================================
+// CONFIGURAÇÕES
+// ======================================
+
+const API_EVENTOS = [
+  "https://myapiplay.top/api/dsn/dsnplay.php?api=todososeventos",
+  "https://myapiplay.top/api/dsn/dsnplay.php?api=futebol",
+  "https://myapiplay.top/api/dsn/dsnplay.php?api=cazetv",
+  "https://myapiplay.top/api/dsn/dsnplay.php?api=xsports"
+];
+
+const CANAL_BASE =
+  "https://futaniumwebapp.vercel.app/painel2/linksmpd/canal.html";
+
+const INTERVALO_ATUALIZACAO = 15000;
+
+// ======================================
+// ELEMENTOS
+// ======================================
+
+const imagemEl = document.getElementById("imagem");
+const nomeEl = document.getElementById("nome");
+const descricaoEl = document.getElementById("descricao");
+const erroEl = document.getElementById("erro");
+
+// ======================================
+// PEGAR ID DA URL
+// ======================================
+
+const parametros = new URLSearchParams(window.location.search);
+const eventoId = parametros.get("id");
+
+if (!eventoId) {
+  nomeEl.textContent = "Evento não informado";
+  descricaoEl.textContent = "Não foi possível identificar o evento.";
+  erroEl.textContent = "ID do evento não encontrado na URL.";
+}
+
+// ======================================
+// ESTADO
+// ======================================
+
+let eventoAtual = null;
+let verificando = false;
+let redirecionando = false;
+
+// ======================================
+// IDENTIFICAR SE ESTÁ AO VIVO
+// ======================================
+
+function estaAoVivo(evento) {
+
+  const campos = [
+    evento.status,
+    evento._badgeLabel,
+    evento.displayText,
+    evento.contentType,
+    evento.badge,
+    evento.label
+  ];
+
+  return campos.some(valor => {
+
+    const texto = String(valor || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+
+    return (
+      texto.includes("ao vivo") ||
+      texto.includes("aovivo") ||
+      texto === "live" ||
+      texto.includes("em andamento")
+    );
+
+  });
+}
+
+// ======================================
+// ATUALIZAR INFORMAÇÕES NA TELA
+// ======================================
+
+function atualizarTela(evento) {
+
+  eventoAtual = evento;
+
+  const nome =
+    evento.nome ||
+    evento.title ||
+    evento.titulo ||
+    "Evento";
+
+  const imagem =
+    evento.img ||
+    evento.image ||
+    evento.imagem ||
+    "";
+
+  nomeEl.textContent = nome;
+
+  if (imagem) {
+    imagemEl.src = imagem;
+  }
+
+  descricaoEl.textContent =
+    evento.status || "Aguardando o início da transmissão.";
+
+}
+
+// ======================================
+// REDIRECIONAR PARA CANAL.HTML
+// ======================================
+
+function redirecionarParaCanal(evento) {
+
+  if (redirecionando) return;
+
+  redirecionando = true;
+
+  descricaoEl.textContent =
+    "O jogo começou! Abrindo transmissão...";
+
+  const url = new URL(CANAL_BASE);
+
+  url.searchParams.set("id", String(evento.id));
+
+  const imagem =
+    evento.img ||
+    evento.image ||
+    evento.imagem ||
+    "";
+
+  if (imagem) {
+    url.searchParams.set("img", imagem);
+  }
+
+  setTimeout(() => {
+    window.location.replace(url.toString());
+  }, 1200);
+
+}
+
+// ======================================
+// CONSULTAR APIS
+// ======================================
+
+async function consultarEventos() {
+
+  if (verificando || redirecionando || !eventoId) {
+    return;
+  }
+
+  verificando = true;
+
+  try {
+
+    const respostas = await Promise.all(
+
+      API_EVENTOS.map(async api => {
+
+        try {
+
+          const resposta = await fetch(api, {
+            cache: "no-store"
+          });
+
+          if (!resposta.ok) {
+            throw new Error("HTTP " + resposta.status);
+          }
+
+          const dados = await resposta.json();
+
+          if (
+            !dados.success ||
+            !Array.isArray(dados.items)
+          ) {
+            return [];
+          }
+
+          return dados.items;
+
+        } catch (erro) {
+
+          console.warn("Falha ao consultar API:", api, erro);
+
+          return [];
+
+        }
+
+      })
+
+    );
+
+    const todos = respostas.flat();
+
+    // Procura o evento pelo ID recebido na URL.
+    const evento = todos.find(item =>
+      item &&
+      item.id &&
+      String(item.id) === String(eventoId)
+    );
+
+    if (!evento) {
+
+      erroEl.textContent =
+        "Aguardando o evento aparecer na programação...";
+
+      descricaoEl.textContent =
+        "Verificando programação automaticamente.";
+
+      return;
+
+    }
+
+    erroEl.textContent = "";
+
+    atualizarTela(evento);
+
+    // Se o evento começou, redireciona.
+    if (estaAoVivo(evento)) {
+      redirecionarParaCanal(evento);
+    }
+
+  } catch (erro) {
+
+    console.error("Erro ao verificar evento:", erro);
+
+    erroEl.textContent =
+      "Não foi possível atualizar o evento. Tentaremos novamente.";
+
+  } finally {
+
+    verificando = false;
+
+  }
+
+}
+
+// ======================================
+// INICIALIZAÇÃO
+// ======================================
+
+if (eventoId) {
+
+  consultarEventos();
+
+  setInterval(
+    consultarEventos,
+    INTERVALO_ATUALIZACAO
+  );
+
+}
+
+</script>
+
+</body>
+</html>
