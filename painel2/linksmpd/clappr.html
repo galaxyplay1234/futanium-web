@@ -42,11 +42,13 @@ html, body {
   max-height: none !important;
   object-fit: contain;
   background: #000;
-  visibility: hidden;
+  visibility: visible !important;
+  opacity: 1 !important;
 }
 
 #container.video-ready #video {
-  visibility: visible;
+  visibility: visible !important;
+  opacity: 1 !important;
 }
 
 #poster {
@@ -231,7 +233,7 @@ button:focus {
   let shakaPlayer = null;
 
   // =====================================
-  // AJUSTE INICIAL PARA TV BOX
+  // AJUSTE DE DIMENSÕES PARA TV BOX
   // =====================================
 
   function ajustarVideo() {
@@ -242,21 +244,16 @@ button:focus {
     video.style.top = "0";
     video.style.left = "0";
 
-  }
-
-  function mostrarVideo() {
-
-    ajustarVideo();
-
     container.classList.add("video-ready");
 
   }
 
   ajustarVideo();
 
-  video.addEventListener("loadeddata", mostrarVideo);
-  video.addEventListener("playing", mostrarVideo);
-  video.addEventListener("canplay", mostrarVideo);
+  video.addEventListener("loadedmetadata", ajustarVideo);
+  video.addEventListener("loadeddata", ajustarVideo);
+  video.addEventListener("playing", ajustarVideo);
+  video.addEventListener("canplay", ajustarVideo);
 
   window.addEventListener("resize", ajustarVideo);
 
@@ -732,7 +729,7 @@ button:focus {
 
     await shakaPlayer.attach(video);
 
-    // Reaplica as dimensões depois de anexar o Shaka
+    // Reaplica dimensões depois de anexar o Shaka
     ajustarVideo();
 
     shakaPlayer.configure({
