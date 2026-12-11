@@ -126,13 +126,27 @@ body {
     font-size: 17px;
   }
 }
+
+/* ======================================
+   PLAYER DENTRO DA PAGINA EMBREVE
+====================================== */
+
+#canalFrame {
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+  z-index: 9999;
+}
 </style>
 </head>
 
 <body>
 
 <div class="container">
-
 
   <div class="card">
 
@@ -164,9 +178,14 @@ body {
 
   </div>
 
-
-
 </div>
+
+<!-- CANAL ABRE DENTRO DA PAGINA -->
+<iframe
+  id="canalFrame"
+  allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+  allowfullscreen
+></iframe>
 
 <script>
 // ======================================
@@ -193,6 +212,7 @@ const imagemEl = document.getElementById("imagem");
 const nomeEl = document.getElementById("nome");
 const descricaoEl = document.getElementById("descricao");
 const erroEl = document.getElementById("erro");
+const canalFrame = document.getElementById("canalFrame");
 
 // ======================================
 // PEGAR ID DA URL
@@ -280,7 +300,7 @@ function atualizarTela(evento) {
 }
 
 // ======================================
-// REDIRECIONAR PARA CANAL.HTML
+// ABRIR CANAL DENTRO DO EMBREVE
 // ======================================
 
 function redirecionarParaCanal(evento) {
@@ -307,7 +327,16 @@ function redirecionarParaCanal(evento) {
   }
 
   setTimeout(() => {
-    window.location.replace(url.toString());
+
+    // Esconde a tela EM BREVE
+    document.querySelector(".container").style.display = "none";
+
+    // Exibe o iframe ocupando toda a tela
+    canalFrame.style.display = "block";
+
+    // Carrega o canal dentro da própria página
+    canalFrame.src = url.toString();
+
   }, 1200);
 
 }
@@ -388,7 +417,7 @@ async function consultarEventos() {
 
     atualizarTela(evento);
 
-    // Se o evento começou, redireciona.
+    // Se o evento começou, abre o canal no iframe.
     if (estaAoVivo(evento)) {
       redirecionarParaCanal(evento);
     }
