@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Futanium Player</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@clappr/player@latest/dist/clappr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/shaka-player@4/dist/shaka-player.compiled.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dash-shaka-playback@5/dist/dash-shaka-playback.min.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+#player {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+
+#player .media-control,
+#player .container,
+#player video {
+  width: 100%;
+}
+
+#player video {
+  object-fit: contain;
+  background: #000;
+}
+</style>
+</head>
+
+<body>
+
+<div id="player"></div>
+
+<script>
+(async function () {
+
+  const params = new URLSearchParams(location.search);
+
+  // Parâmetros recebidos pela URL
+  const mpd = params.get("get") || params.get("mpd");
+  const poster = params.get("img") || "";
+
+  // key = KID
+  // key2 = KEY
+  const kidOriginal = params.get("key") || "";
+  const keyOriginal = params.get("key2") || "";
+
+  function normalizar(valor) {
+    return valor
+      .trim()
+      .replace(/^0x/i, "")
+      .replace(/-/g, "")
+      .replace(/\s/g, "")
+      .toLowerCase();
+  }
+
+  const kid = normalizar(kidOriginal);
+  const clearkey = normalizar(keyOriginal);
+
+  if (!mpd) {
+    document.body.innerHTML =
+      '<div style="color:white;text-align:center;padding:30px;font-family:Arial">MPD não informado.</div>';
+    return;
+  }
+
+  if ((kid && !clearkey) || (!kid && clearkey)) {
+    document.body.innerHTML =
+      '<div style="color:white;text-align:center;padding:30px;font-family:Arial">KID e KEY precisam ser informados juntos.</div>';
+    return;
+  }
+
+  const clearKeys = {};
+
+  if (kid && clearkey) {
+    if (
+      kid.length !== 32 ||
+      clearkey.length !== 32 ||
+      !/^[0-9a-f]+$/i.test(kid) ||
+      !/^[0-9a-f]+$/i.test(clearkey)
+    ) {
+      document.body.innerHTML =
+        '<div style="color:white;text-align:center;padding:30px;font-family:Arial">Formato de KID ou KEY inválido.</div>';
+      return;
+    }
+
+    clearKeys[kid] = clearkey;
+  }
+
+  // Verifica compatibilidade do Shaka
+  shaka.polyfill.installAll();
+
+  if (!shaka.Player.isBrowserSupported()) {
+    document.body.innerHTML =
+      '<div style="color:white;text-align:center;padding:30px;font-family:Arial">Este navegador não suporta Shaka Player.</div>';
+    return;
+  }
+
+  // Configuração do Clappr + Shaka
+  const config = {
+
+    source: mpd,
+
+    parentId: "#player",
+
+    plugins: [DashShakaPlayback],
+
+    width: "100%",
+    height: "100%",
+
+    autoPlay: true,
+    mute: true,
+
+    poster: poster,
+
+    playback: {
+      crossOrigin: "anonymous",
+      preload: "auto"
+    },
+
+    // CONFIGURAÇÕES DO MOTOR SHAKA
+    shakaConfiguration: {
+
+      drm: {
+        clearKeys: clearKeys
+      },
+
+      preferredAudioLanguage: "pt-BR",
+
+      abr: {
+        enabled: true
+      },
+
+      streaming: {
+        bufferingGoal: 30,
+        rebufferingGoal: 10,
+        bufferBehind: 30
+      },
+
+      restrictions: {
+        minWidth: 0,
+        minHeight: 0,
+        maxWidth: Infinity,
+        maxHeight: Infinity
+      }
+    },
+
+    shakaOnBeforeLoad: function (shakaPlayer) {
+
+      console.log("Motor Shaka inicializado.");
+
+      shakaPlayer.addEventListener("error", function (event) {
+        console.error("Erro Shaka:", event.detail);
+      });
+
+    }
+  };
+
+  try {
+
+    window.player = new Clappr.Player(config);
+
+    window.player.on(
+      Clappr.Events.PLAYER_ERROR,
+      function (error) {
+        console.error("Erro Clappr:", error);
+      }
+    );
+
+    window.player.on(
+      Clappr.Events.PLAYER_PLAY,
+      function () {
+        console.log("Reprodução iniciada.");
+      }
+    );
+
+  } catch (error) {
+
+    console.error("Falha ao iniciar:", error);
+
+  }
+
+})();
+</script>
+
+</body>
+</html>
