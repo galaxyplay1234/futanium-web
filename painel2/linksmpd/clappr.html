@@ -216,13 +216,18 @@ button:focus {
   const controls = document.getElementById("controls");
 
   let shakaPlayer = null;
-  let hideControlsTimer = null;
 
   // =====================================
   // CONTROLES AUTOMÁTICOS
   // =====================================
 
+  let hideControlsTimer = null;
+  let controlesVisiveis = true;
+  let ultimoToque = 0;
+
   function mostrarControles() {
+
+    controlesVisiveis = true;
 
     container.classList.remove("hide-controls");
 
@@ -234,22 +239,23 @@ button:focus {
 
     hideControlsTimer = setTimeout(function() {
 
-      if (qualityMenu.style.display === "block") {
-        return;
+      if (qualityMenu.style.display !== "block") {
+
+        controlesVisiveis = false;
+
+        container.classList.add("hide-controls");
+
       }
 
-      container.classList.add("hide-controls");
-
     }, 3000);
+
   }
 
   function esconderControles() {
 
     clearTimeout(hideControlsTimer);
 
-    if (qualityMenu.style.display === "block") {
-      qualityMenu.style.display = "none";
-    }
+    controlesVisiveis = false;
 
     container.classList.add("hide-controls");
 
@@ -257,32 +263,61 @@ button:focus {
 
   function alternarControles() {
 
-    if (container.classList.contains("hide-controls")) {
-      mostrarControles();
-    } else {
+    if (controlesVisiveis) {
+
       esconderControles();
+
+    } else {
+
+      mostrarControles();
+
     }
 
   }
 
-  // Evita que cliques nos controles sejam tratados como toque no vídeo
-  controls.addEventListener("click", function(event) {
-    event.stopPropagation();
-    mostrarControles();
-  });
+  // =====================================
+  // TOQUE NA TELA
+  // =====================================
 
-  qualityMenu.addEventListener("click", function(event) {
-    event.stopPropagation();
-    mostrarControles();
-  });
+  video.addEventListener("touchend", function(event) {
 
-  // Clique/toque somente na área do vídeo
-  video.addEventListener("click", function(event) {
-    event.stopPropagation();
+    event.preventDefault();
+
+    ultimoToque = Date.now();
+
     alternarControles();
+
+  }, { passive: false });
+
+  // Clique no computador
+  video.addEventListener("click", function(event) {
+
+    if (Date.now() - ultimoToque < 700) {
+      return;
+    }
+
+    alternarControles();
+
   });
 
-  // Movimento do mouse mostra os controles
+  // Interação nos controles
+  controls.addEventListener("click", function(event) {
+
+    event.stopPropagation();
+
+    mostrarControles();
+
+  });
+
+  controls.addEventListener("touchstart", function(event) {
+
+    event.stopPropagation();
+
+    mostrarControles();
+
+  }, { passive: true });
+
+  // Movimento do mouse
   container.addEventListener("mousemove", function(event) {
 
     if (
@@ -296,16 +331,35 @@ button:focus {
 
   });
 
+  // Menu de qualidade
+  qualityMenu.addEventListener("click", function(event) {
+
+    event.stopPropagation();
+
+    mostrarControles();
+
+  });
+
+  qualityMenu.addEventListener("touchstart", function(event) {
+
+    event.stopPropagation();
+
+    mostrarControles();
+
+  }, { passive: true });
+
   // =====================================
   // FUNÇÕES DO PLAYER
   // =====================================
 
   function normalizeKey(value) {
+
     return value.trim()
       .replace(/^0x/i, "")
       .replace(/-/g, "")
       .replace(/\s/g, "")
       .toLowerCase();
+
   }
 
   function updatePlayButtons() {
@@ -315,10 +369,15 @@ button:focus {
     playButton.textContent = playing ? "Ⅱ" : "▶";
 
     if (playing) {
+
       container.classList.add("playing");
+
     } else {
+
       container.classList.remove("playing");
+
       mostrarControles();
+
     }
 
   }
@@ -342,13 +401,19 @@ button:focus {
   }
 
   playButton.onclick = function(event) {
+
     event.stopPropagation();
+
     togglePlay();
+
   };
 
   centerButton.onclick = function(event) {
+
     event.stopPropagation();
+
     togglePlay();
+
   };
 
   video.addEventListener("play", updatePlayButtons);
@@ -370,6 +435,7 @@ button:focus {
   volumeControl.oninput = function() {
 
     video.volume = Number(this.value);
+
     video.muted = video.volume === 0;
 
     muteButton.textContent = video.muted ? "🔇" : "🔊";
@@ -437,6 +503,7 @@ button:focus {
     if (aberto) {
 
       qualityMenu.style.display = "none";
+
       mostrarControles();
 
     } else {
@@ -468,14 +535,20 @@ button:focus {
 
   });
 
-  // Capa
+  // =====================================
+  // CAPA
+  // =====================================
+
   if (posterURL) {
 
     poster.src = posterURL;
+
     poster.style.display = "block";
 
     video.addEventListener("playing", function() {
+
       poster.style.display = "none";
+
     }, { once: true });
 
   }
@@ -501,7 +574,9 @@ button:focus {
         const label = track.height + "p";
 
         if (!uniqueTracks.has(label)) {
+
           uniqueTracks.set(label, track);
+
         }
 
       }
@@ -517,7 +592,9 @@ button:focus {
       event.stopPropagation();
 
       shakaPlayer.configure({
+
         abr: { enabled: true }
+
       });
 
       updateQualityMenu();
@@ -544,7 +621,9 @@ button:focus {
         event.stopPropagation();
 
         shakaPlayer.configure({
+
           abr: { enabled: false }
+
         });
 
         shakaPlayer.selectVariantTrack(track, true);
@@ -564,6 +643,7 @@ button:focus {
       const item = document.createElement("button");
 
       item.textContent = "Qualidade automática";
+
       item.disabled = true;
 
       qualityMenu.appendChild(item);
@@ -578,20 +658,15 @@ button:focus {
 
   try {
 
-    if (!source) {
-      return;
-    }
+    if (!source) return;
 
-    if (!shaka.Player.isBrowserSupported()) {
-      return;
-    }
+    if (!shaka.Player.isBrowserSupported()) return;
 
     const kid = normalizeKey(kidRaw);
+
     const key = normalizeKey(keyRaw);
 
-    if ((kid && !key) || (!kid && key)) {
-      return;
-    }
+    if ((kid && !key) || (!kid && key)) return;
 
     const clearKeys = {};
 
@@ -603,7 +678,9 @@ button:focus {
         !/^[0-9a-f]{32}$/.test(kid) ||
         !/^[0-9a-f]{32}$/.test(key)
       ) {
+
         return;
+
       }
 
       clearKeys[kid] = key;
@@ -638,7 +715,9 @@ button:focus {
     });
 
     shakaPlayer.addEventListener("error", function(event) {
+
       console.error("Erro Shaka:", event.detail);
+
     });
 
     shakaPlayer.addEventListener("adaptation", updateQualityMenu);
@@ -651,12 +730,14 @@ button:focus {
 
     poster.style.display = "none";
 
-    // Tenta iniciar automaticamente sem mensagens na tela
+    // Reprodução automática
     video.play().catch(function(error) {
-      console.log("Autoplay não permitido pelo navegador:", error);
+
+      console.log("Autoplay bloqueado pelo navegador:", error);
+
     });
 
-    // Controles visíveis inicialmente
+    // Inicia com os controles visíveis
     mostrarControles();
 
   } catch(error) {
