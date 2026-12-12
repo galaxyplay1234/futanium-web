@@ -5212,37 +5212,49 @@ setInterval(() => {
 }, 30000);
 
 
+
 window.colarLinkBotao = async function() {
-  const campo = document.getElementById('inline-button-link');
+    const campo = document.getElementById('inline-button-link');
 
-  if (!campo) {
-    alert('Campo Link não encontrado.');
-    return;
-  }
-
-  try {
-    if (!navigator.clipboard || !navigator.clipboard.readText) {
-      throw new Error('Clipboard não disponível');
+    if (!campo) {
+        alert('Campo Link não encontrado.');
+        return;
     }
-
-    const texto = await navigator.clipboard.readText();
-
-    if (!texto) {
-      alert('Não existe texto copiado.');
-      return;
-    }
-
-    campo.value = texto.trim();
-
-    campo.dispatchEvent(new Event('input', { bubbles: true }));
-    campo.dispatchEvent(new Event('change', { bubbles: true }));
 
     campo.focus();
 
-  } catch (erro) {
-    alert('O navegador bloqueou o acesso à área de transferência. Verifique se a página está aberta em HTTPS e permita o acesso.');
-  }
+    try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+            const texto = await navigator.clipboard.readText();
+
+            if (texto && texto.trim()) {
+                campo.value = texto.trim();
+
+                campo.dispatchEvent(
+                    new Event('input', { bubbles: true })
+                );
+
+                campo.dispatchEvent(
+                    new Event('change', { bubbles: true })
+                );
+
+                campo.focus();
+                showCopyToast('Link colado!');
+                return;
+            }
+        }
+    } catch (erro) {
+        console.log('Leitura automática da área de transferência bloqueada.');
+    }
+
+    // Alternativa para Android WebView
+    campo.focus();
+
+    alert(
+        'Toque e segure no campo Link e escolha COLAR no menu do Android.'
+    );
 };
+
 
 </script>
 </body>
