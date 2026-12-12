@@ -1,4 +1,3 @@
-
 import fetch from "node-fetch";
 
 // =====================================================
@@ -7,19 +6,6 @@ import fetch from "node-fetch";
 
 const WORKER_URL =
   "https://futanium-painel-2-api.galaxyplay1234.workers.dev";
-
-const CACHE_DURATION = 60 * 1000;
-
-// Cache separado por tipo de acesso.
-let gamesCache = {
-  master: null,
-  normal: null
-};
-
-let gamesCacheTime = {
-  master: 0,
-  normal: 0
-};
 
 // =====================================================
 // IPs MASTER ANTIGOS
@@ -567,9 +553,6 @@ export default async function handler(req, res) {
       MASTER_IPS.includes(userIP) ||
       await checkMasterIP(userIP);
 
-    const cacheKey =
-      isMaster ? "master" : "normal";
-
     // =================================================
     // ANALYTICS
     // =================================================
@@ -577,39 +560,7 @@ export default async function handler(req, res) {
     await updateAnalytics(userIP);
 
     // =================================================
-    // VERIFICAR CACHE
-    // =================================================
-
-    const now = Date.now();
-
-    const cacheValid =
-      gamesCache[cacheKey] !== null &&
-      (now - gamesCacheTime[cacheKey]) < CACHE_DURATION;
-
-    // =================================================
-    // CACHE HIT
-    // =================================================
-
-    if (cacheValid) {
-
-      res.setHeader(
-        "Cache-Control",
-        "no-store"
-      );
-
-      res.setHeader(
-        "X-Games-Cache",
-        "HIT"
-      );
-
-      return res
-        .status(200)
-        .json(gamesCache[cacheKey]);
-
-    }
-
-    // =================================================
-    // CACHE MISS - BUSCAR NO D1
+    // BUSCAR JOGOS NO D1 (SEM CACHE)
     // =================================================
 
     const data =
@@ -619,27 +570,12 @@ export default async function handler(req, res) {
       processGames(data, isMaster);
 
     // =================================================
-    // SALVAR CACHE
-    // =================================================
-
-    gamesCache[cacheKey] =
-      games;
-
-    gamesCacheTime[cacheKey] =
-      now;
-
-    // =================================================
     // RESPOSTA
     // =================================================
 
     res.setHeader(
       "Cache-Control",
       "no-store"
-    );
-
-    res.setHeader(
-      "X-Games-Cache",
-      "MISS"
     );
 
     return res
