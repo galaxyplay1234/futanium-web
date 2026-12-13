@@ -1,1 +1,12 @@
-ndnd
+[
+  {
+    "nome": "Disney Channel",
+    "thumbnail": "https://site.com/imagens/disney.png",
+    "link": "https://futaniumwebapp.vercel.app/painel2/linksmpd/shaka.html?get=LINK_MPD&key=KID&key2=KEY"
+  },
+  {
+    "nome": "ESPN",
+    "thumbnail": "https://site.com/imagens/espn.png",
+    "link": "https://futaniumwebapp.vercel.app/painel2/linksmpd/shaka.html?get=LINK_MPD&key=KID&key2=KEY"
+  }
+]
