@@ -1,12 +1,17 @@
 [
   {
-    "nome": "Disney Channel",
-    "thumbnail": "https://site.com/imagens/disney.png",
-    "link": "https://futaniumwebapp.vercel.app/painel2/linksmpd/shaka.html?get=LINK_MPD&key=KID&key2=KEY"
+    "nome": "Caze 1",
+    "thumbnail": "https://disney.images.edge.bamgrid.com/ripcut-delivery/v2/variant/disney/0beb6aa0-7d27-49f4-a8d6-a751041b62e1/compose?format=webp&label=standard_regular_prompt_espn_178&width=1280",
+    "link": "https://futaniumwebapp.vercel.app/painel2/linksmpd/shaka.html?get=https%3A%2F%2Fta.bia-cf.live.pv-cdn.net%2Fgru-nitro%2Flive%2Fclients%2Fdash%2Fenc%2F3ynrpdanq2%2Fout%2Fv1%2F81fd4c26584044d2b1a1cc5b32fa9af0%2Fcenc.mpd&img=34475edab991ad5e92548aebd710410a&key=34475edab991ad5e92548aebd710410a&key2=501b209cccd323ac00bf5ac15b406cb4"
   },
   {
-    "nome": "ESPN",
-    "thumbnail": "https://site.com/imagens/espn.png",
-    "link": "https://futaniumwebapp.vercel.app/painel2/linksmpd/shaka.html?get=LINK_MPD&key=KID&key2=KEY"
+    "nome": "Caze 2",
+    "thumbnail": "https://disney.images.edge.bamgrid.com/ripcut-delivery/v2/variant/disney/0beb6aa0-7d27-49f4-a8d6-a751041b62e1/compose?format=webp&label=standard_regular_prompt_espn_178&width=1280",
+    "link": "https://futaniumwebapp.vercel.app/painel2/linksmpd/shaka.html?get=https%3A%2F%2Fta.bia-cf.live.pv-cdn.net%2Fgru-nitro%2Flive%2Fclients%2Fdash%2Fenc%2Fvzeco5ty0v%2Fout%2Fv1%2F44c6b8f31a2544e3b2a9bb41ed5e241e%2Fcenc.mpd&key=ac7abaa9c9481aacfbdac64fc3ec3312&key2=c0c504a2ed2e70b879a650b8770a38c6"
+  },
+  {
+    "nome": "Caze 3",
+    "thumbnail": "https://disney.images.edge.bamgrid.com/ripcut-delivery/v2/variant/disney/0beb6aa0-7d27-49f4-a8d6-a751041b62e1/compose?format=webp&label=standard_regular_prompt_espn_178&width=1280",
+    "link": "https://futaniumwebapp.vercel.app/painel2/linksmpd/shaka.html?get=https%3A%2F%2Fta.bia-cf.live.pv-cdn.net%2Fgru-nitro%2Flive%2Fclients%2Fdash%2Fenc%2Fui54qo0g6h%2Fout%2Fv1%2F620e1448188d4bbe9a28d0dd52f45bb7%2Fcenc.mpd&key=ba6aca5a550163c38d06646bb50f04e7&key2=516c3b471fce48a5b7a2e5ee7dd505f2"
   }
 ]
