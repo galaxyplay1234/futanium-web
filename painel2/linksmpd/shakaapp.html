@@ -347,6 +347,30 @@ button:disabled {
     margin: 0;
   }
 }
+
+
+.abas {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.aba {
+  flex: 1;
+  padding: 11px;
+  background: #202735;
+  color: #9ba8ba;
+  border: 1px solid #30394a;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.aba.ativa {
+  background: #2478ed;
+  color: #fff;
+  border-color: #2478ed;
+}
 </style>
 </head>
 
@@ -363,12 +387,22 @@ button:disabled {
     <button id="atualizar" type="button">ATUALIZAR</button>
   </div>
 
-  <input
-    id="busca"
-    type="search"
-    placeholder="Pesquisar evento..."
-    autocomplete="off"
-  >
+  <div class="abas">
+  <button class="aba ativa" id="abaEventos" onclick="trocarAba('eventos')">
+    EVENTOS
+  </button>
+
+  <button class="aba" id="abaCanais" onclick="trocarAba('canais')">
+    CANAIS
+  </button>
+</div>
+
+<input
+  id="busca"
+  type="search"
+  placeholder="Pesquisar evento..."
+  autocomplete="off"
+>
 
   <!-- ======================================
        PLAYER
@@ -963,6 +997,13 @@ async function carregarEventos(forcarAtualizacao = false) {
 
 function renderizar() {
 
+  if (abaAtual === "canais") {
+    renderizarCanais();
+    return;
+  }
+
+
+
   const pesquisa = document
     .getElementById("busca")
     .value.toLowerCase();
@@ -1124,8 +1165,207 @@ document.getElementById("busca").addEventListener(
 // ======================================
 
 botaoAtualizar.addEventListener("click", () => {
-  carregarEventos(true);
+
+  if (abaAtual === "canais") {
+    carregarCanais();
+  } else {
+    carregarEventos(true);
+  }
+
 });
+
+
+
+
+
+// ======================================
+// ABA CANAIS - JSON MANUAL
+// ======================================
+
+const API_CANAIS =
+  "https://futaniumwebapp.vercel.app/painel2/linksmpd/canais.json";
+
+let canais = [];
+let abaAtual = "eventos";
+
+// ======================================
+// CARREGAR JSON DE CANAIS
+// ======================================
+
+async function carregarCanais() {
+
+  statusEl.textContent = "Carregando canais...";
+
+  try {
+
+    const resposta = await fetch(
+      API_CANAIS + "?t=" + Date.now()
+    );
+
+    if (!resposta.ok) {
+      throw new Error("HTTP " + resposta.status);
+    }
+
+    const dados = await resposta.json();
+
+    if (!Array.isArray(dados)) {
+      throw new Error("Formato inválido do JSON");
+    }
+
+    canais = dados;
+
+    renderizar();
+
+    statusEl.textContent =
+      canais.length + " canais encontrados.";
+
+  } catch (erro) {
+
+    console.error("Erro ao carregar canais:", erro);
+
+    lista.innerHTML =
+      '<div class="mensagem-vazia">Erro ao carregar canais.json</div>';
+
+    statusEl.textContent =
+      "Não foi possível carregar os canais.";
+
+  }
+
+}
+
+// ======================================
+// TROCAR ABA
+// ======================================
+
+function trocarAba(aba) {
+
+  abaAtual = aba;
+
+  document
+    .getElementById("abaEventos")
+    .classList.toggle("ativa", aba === "eventos");
+
+  document
+    .getElementById("abaCanais")
+    .classList.toggle("ativa", aba === "canais");
+
+  document.getElementById("busca").value = "";
+
+  if (aba === "eventos") {
+
+    document.getElementById("busca").placeholder =
+      "Pesquisar evento...";
+
+    statusEl.textContent =
+      resultados.filter(item => item && item.link).length +
+      " players disponíveis.";
+
+    renderizar();
+
+  } else {
+
+    document.getElementById("busca").placeholder =
+      "Pesquisar canal...";
+
+    carregarCanais();
+
+  }
+
+}
+
+// ======================================
+// MOSTRAR CANAIS
+// ======================================
+
+function renderizarCanais() {
+
+  const pesquisa = document
+    .getElementById("busca")
+    .value.toLowerCase();
+
+  lista.innerHTML = "";
+
+  const filtrados = canais.filter(canal =>
+    String(canal.nome || "")
+      .toLowerCase()
+      .includes(pesquisa)
+  );
+
+  if (filtrados.length === 0) {
+
+    lista.innerHTML =
+      '<div class="mensagem-vazia">Nenhum canal encontrado.</div>';
+
+    return;
+
+  }
+
+  filtrados.forEach(canal => {
+
+    const card = document.createElement("div");
+
+    card.className = "card";
+
+    const imagem = document.createElement("img");
+
+    imagem.className = "card-imagem";
+    imagem.src = canal.thumbnail || "";
+    imagem.alt = canal.nome || "";
+    imagem.loading = "lazy";
+
+    const conteudo = document.createElement("div");
+
+    conteudo.className = "card-conteudo";
+
+    const nome = document.createElement("div");
+
+    nome.className = "nome";
+    nome.textContent = canal.nome || "Canal";
+
+    const info = document.createElement("div");
+
+    info.className = "info status-pronto";
+    info.textContent = "Canal disponível";
+
+    conteudo.append(nome, info);
+
+    card.append(imagem, conteudo);
+
+    if (canal.link) {
+
+      const botao = document.createElement("button");
+
+      botao.className = "botao-copiar";
+      botao.textContent = "COPIAR";
+
+      botao.onclick = async (e) => {
+
+        e.stopPropagation();
+
+        await copiarLink(canal.link, botao);
+
+      };
+
+      card.append(botao);
+
+      card.onclick = () => {
+
+        abrirPlayer({
+          id: "canal-" + canal.nome,
+          nome: canal.nome,
+          link: canal.link
+        });
+
+      };
+
+    }
+
+    lista.append(card);
+
+  });
+
+}
+
 
 // ======================================
 // INICIAR
