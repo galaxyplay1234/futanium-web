@@ -1,0 +1,366 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Futanium Player</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  font-family: Arial, sans-serif;
+}
+
+#player {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+}
+
+#youtube {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#youtube iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+#topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 55px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 5;
+  background: linear-gradient(#000b, transparent);
+  pointer-events: none;
+}
+
+.logo {
+  color: white;
+  font-size: 17px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: white;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff2020;
+  box-shadow: 0 0 8px #ff2020;
+}
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: transparent;
+  pointer-events: none;
+  transition: opacity .3s;
+}
+
+#playButton {
+  width: 66px;
+  height: 66px;
+  border: 0;
+  border-radius: 50%;
+  background: #1677ff;
+  color: white;
+  font-size: 27px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 3px 20px #0008;
+}
+
+#bottom {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 35px 15px 14px;
+  background: linear-gradient(transparent, #000d);
+  z-index: 5;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.control {
+  background: transparent;
+  color: white;
+  border: 0;
+  font-size: 21px;
+  cursor: pointer;
+  padding: 8px;
+  pointer-events: auto;
+}
+
+#status {
+  font-size: 11px;
+  color: #ddd;
+  pointer-events: none;
+}
+
+#message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: #000;
+  z-index: 10;
+  font-size: 14px;
+  text-align: center;
+  padding: 20px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#player:fullscreen {
+  width: 100%;
+  height: 100%;
+}
+
+@media (orientation: portrait) {
+  #player:fullscreen {
+    width: 100vw;
+    height: 100vh;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="player">
+
+  <div id="youtube"></div>
+
+  <div id="topbar">
+    <div class="logo">FUTANIUM</div>
+    <div class="live">
+      <span class="live-dot"></span>
+      AO VIVO
+    </div>
+  </div>
+
+  <div id="overlay">
+    <button id="playButton" aria-label="Reproduzir">▶</button>
+  </div>
+
+  <div id="bottom">
+    <button class="control" id="muteButton">🔊</button>
+    <span id="status">Preparando transmissão...</span>
+    <button class="control" id="fullscreenButton">⛶</button>
+  </div>
+
+  <div id="message" class="hidden"></div>
+
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+
+const videoId =
+  params.get("get") ||
+  params.get("id") ||
+  params.get("v") ||
+  "";
+
+const player = document.getElementById("player");
+const overlay = document.getElementById("overlay");
+const playButton = document.getElementById("playButton");
+const muteButton = document.getElementById("muteButton");
+const fullscreenButton = document.getElementById("fullscreenButton");
+const status = document.getElementById("status");
+const message = document.getElementById("message");
+
+let ytPlayer = null;
+let ready = false;
+let muted = false;
+
+function extrairId(valor) {
+  if (!valor) return "";
+
+  try {
+    const url = new URL(valor);
+
+    if (url.hostname.includes("youtu.be")) {
+      return url.pathname.split("/").filter(Boolean)[0] || "";
+    }
+
+    if (url.hostname.includes("youtube.com")) {
+      if (url.pathname === "/watch") {
+        return url.searchParams.get("v") || "";
+      }
+
+      const partes = url.pathname.split("/").filter(Boolean);
+
+      if (["live", "embed", "shorts"].includes(partes[0])) {
+        return partes[1] || "";
+      }
+    }
+  } catch (e) {
+    return valor;
+  }
+
+  return valor;
+}
+
+const id = extrairId(videoId);
+
+if (!id || !/^[a-zA-Z0-9_-]{11}$/.test(id)) {
+  message.textContent = "Link do YouTube inválido ou não informado.";
+  message.classList.remove("hidden");
+} else {
+
+  const tag = document.createElement("script");
+  tag.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(tag);
+
+  window.onYouTubeIframeAPIReady = function() {
+
+    ytPlayer = new YT.Player("youtube", {
+      videoId: id,
+
+      playerVars: {
+        autoplay: 0,
+        controls: 1,
+        playsinline: 1,
+        rel: 0,
+        modestbranding: 1,
+        enablejsapi: 1,
+        origin: location.origin
+      },
+
+      events: {
+        onReady: function() {
+          ready = true;
+          status.textContent = "Transmissão pronta";
+        },
+
+        onStateChange: function(event) {
+
+          if (event.data === YT.PlayerState.PLAYING) {
+            overlay.classList.add("hidden");
+            status.textContent = "Reproduzindo";
+          }
+
+          if (event.data === YT.PlayerState.PAUSED) {
+            overlay.classList.remove("hidden");
+            playButton.textContent = "▶";
+            status.textContent = "Pausado";
+          }
+
+          if (event.data === YT.PlayerState.ENDED) {
+            overlay.classList.remove("hidden");
+            status.textContent = "Transmissão encerrada";
+          }
+
+          if (event.data === YT.PlayerState.BUFFERING) {
+            status.textContent = "Carregando...";
+          }
+        },
+
+        onError: function(event) {
+          const erros = {
+            2: "Parâmetros inválidos.",
+            5: "Erro no player HTML5 do YouTube.",
+            100: "Vídeo não encontrado ou removido.",
+            101: "O canal não permite incorporação.",
+            150: "O canal não permite incorporação."
+          };
+
+          message.textContent =
+            erros[event.data] || "Erro ao reproduzir o vídeo.";
+
+          message.classList.remove("hidden");
+          status.textContent = "Erro na transmissão";
+        }
+      }
+    });
+  };
+}
+
+playButton.addEventListener("click", function() {
+  if (!ready) return;
+
+  ytPlayer.playVideo();
+});
+
+muteButton.addEventListener("click", function() {
+  if (!ready) return;
+
+  if (muted) {
+    ytPlayer.unMute();
+    muteButton.textContent = "🔊";
+    muted = false;
+  } else {
+    ytPlayer.mute();
+    muteButton.textContent = "🔇";
+    muted = true;
+  }
+});
+
+fullscreenButton.addEventListener("click", async function() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else if (player.requestFullscreen) {
+      await player.requestFullscreen();
+    } else if (player.webkitEnterFullscreen) {
+      player.webkitEnterFullscreen();
+    } else {
+      status.textContent = "Tela cheia não disponível neste navegador";
+    }
+  } catch (e) {
+    console.log("Erro ao abrir tela cheia:", e);
+  }
+});
+</script>
+
+</body>
+</html>
