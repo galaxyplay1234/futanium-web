@@ -65,6 +65,7 @@ html,body{
 
 </div>
 
+
 <script>
 
 // =====================================
@@ -101,6 +102,7 @@ if(!manifestUri || manifestUri==="#"){
 
 video.poster=img || "";
 
+
 // =====================================
 // INICIALIZAÇÃO ORIGINAL DO CODEPEN
 // =====================================
@@ -121,21 +123,6 @@ async function init(){
 
   window.player=player;
   window.ui=ui;
-
-  // FIX TELA PRETA NO CHROME
-  player.configure({
-    abr:{
-      enabled:false,
-      restrictions:{ maxWidth:1280, maxHeight:720 }
-    },
-    streaming:{
-      lowLatencyMode:false,
-      bufferingGoal:30,
-      rebufferingGoal:5,
-      bufferBehind:30
-    },
-    preferredVideoCodecs:['avc1','h264']
-  });
 
   // =====================================
   // CLEARKEY
@@ -206,6 +193,7 @@ async function init(){
 
 }
 
+
 // =====================================
 // TRATAMENTO DE ERROS ORIGINAL
 // =====================================
@@ -242,6 +230,7 @@ function initFailed(errorEvent){
   alert("Falha ao iniciar o Shaka Player.");
 
 }
+
 
 // =====================================
 // EVENTOS DE INICIALIZAÇÃO
