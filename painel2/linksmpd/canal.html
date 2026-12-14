@@ -87,11 +87,28 @@ if(!mpd||mpd==="#"){ alert("Volte para a página anterior"); }
 <script>
 const playerInstance=jwplayer("player");
 playerInstance.setup({
-  playlist:[{ image:img, sources:[{
-    default:false, type:'dash', file:mpd,
-    drm:{ clearkey:{ keyId:keyId, key:key } }, label:'Auto'
-  }]}],
-  width:'100%', height:'100%', aspectratio:'16:9', autostart:true, cast:{}
+  playlist:[{ 
+    image:img,
+    sources:[{
+      default:false,
+      type:'dash',
+      file:mpd,
+      drm:{
+        clearkey:{
+          keyId:keyId,
+          key:key
+        }
+      },
+      label:'Auto'
+    }]
+  }],
+  width:'100%',
+  height:'100%',
+  aspectratio:'16:9',
+  autostart:true,
+  volume:100,
+  mute:false,
+  cast:{}
 });
 </script>
 </body>
