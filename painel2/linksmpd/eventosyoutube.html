@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f0d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Futanium Ao Vivo</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{touch-action:manipulation}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0a0f0d;color:#f2f5f3;min-height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  header{position:sticky;top:0;z-index:10;background:rgba(10,15,13,.94);backdrop-filter:blur(12px);padding:16px 16px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  h1{font-size:24px;font-weight:800;letter-spacing:-.5px}
+  h1 span{color:#22c55e}
+  #refresh{border:1px solid rgba(255,255,255,.2);background:transparent;color:#f2f5f3;font-size:14px;font-weight:700;padding:8px 13px;border-radius:999px;cursor:pointer}
+  #updated{font-size:12px;color:#9fb3a8;margin-top:3px}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;border:1px solid rgba(255,255,255,.18);background:transparent;color:#f2f5f3;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;cursor:pointer}
+  .chip.active{background:#22c55e;border-color:#22c55e;color:#04120a}
+  .search{padding-top:10px}
+  .search input{width:100%;font-size:16px;padding:11px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#f2f5f3;outline:none}
+  main{padding:8px 16px 40px;max-width:860px;margin:0 auto}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:1px;color:#9fb3a8;margin:26px 0 12px;display:flex;align-items:center;gap:8px}
+  .pulse{width:9px;height:9px;border-radius:50%;background:#ef4444;animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.6)}70%{box-shadow:0 0 0 9px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+  .grid{display:grid;grid-template-columns:1fr;gap:14px}
+  @media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+  .card{display:block;text-decoration:none;color:inherit;overflow:hidden;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:16px}
+  .thumb{position:relative;aspect-ratio:16/9;background:#16211b}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .badge{position:absolute;top:10px;left:10px;font-size:11px;font-weight:800;letter-spacing:.6px;padding:5px 9px;border-radius:7px;color:#fff;background:#ef4444}
+  .badge.soon{background:rgba(0,0,0,.74)}
+  .channel{position:absolute;bottom:10px;left:10px;font-size:12px;font-weight:700;padding:5px 9px;border-radius:7px;background:rgba(0,0,0,.74);color:#fff;border-left:4px solid var(--c,#22c55e)}
+  .body{padding:12px 14px 14px}
+  .title{font-size:15px;font-weight:650;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .meta{font-size:13px;color:#9fb3a8;margin-top:7px}
+  .meta b{color:#22c55e}
+  .empty{text-align:center;color:#9fb3a8;padding:56px 20px;font-size:15px;line-height:1.55}
+  footer{text-align:center;color:#5f7268;font-size:12px;padding:0 20px 34px;line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Futanium <span>●</span> Ao Vivo</h1>
+    <button id="refresh" type="button">Atualizar</button>
+  </div>
+  <div id="updated">Carregando transmissões…</div>
+  <div class="chips" id="chips"></div>
+  <div class="search"><input id="q" type="search" placeholder="Buscar jogo, time, campeonato…" autocomplete="off"></div>
+</header>
+
+<main id="feed"><div class="empty">Buscando na CazéTV, GOAT, SportyNet e Xsports…</div></main>
+<footer>Transmissões oficiais no YouTube. Toque em um evento para assistir no canal.</footer>
+
+<script>
+"use strict";
+const TZ = "America/Sao_Paulo";
+const CHANNELS = [
+  { name:"CazéTV",    handle:"@CazeTV",          color:"#8b5cf6" },
+  { name:"Canal GOAT",handle:"@canalgoatbr",     color:"#facc15" },
+  { name:"SportyNet", handle:"@SportyNetBrasil", color:"#ef4444" },
+  { name:"Xsports",   handle:"@xsports.brasil",  color:"#f97316" }
+];
+// O YouTube bloqueia a leitura direta de outro site (CORS), então a página
+// é lida por estes proxies públicos, um de cada vez, até um responder.
+const PROXIES = [
+  u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
+  u => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u),
+  u => "https://corsproxy.io/?url=" + encodeURIComponent(u)
+];
+
+let events = [], filter = "Todos", query = "", loading = false;
+
+/* ---------- leitura da aba Ao vivo (/streams) de cada canal ---------- */
+// PARSER START
+function textOf(o){
+  if(!o) return "";
+  if(typeof o === "string") return o;
+  if(o.simpleText) return o.simpleText;
+  if(o.content) return o.content;
+  if(Array.isArray(o.runs)) return o.runs.map(r => r.text || "").join("");
+  return "";
+}
+
+function extractInitialData(html){
+  const markers = ["var ytInitialData = ", 'ytInitialData"] = ', "ytInitialData = "];
+  for(const marker of markers){
+    const start = html.indexOf(marker);
+    if(start === -1) continue;
+    const jsonStart = html.indexOf("{", start);
+    const end = html.indexOf(";</script>", jsonStart);
+    if(jsonStart === -1 || end === -1) continue;
+    try { return JSON.parse(html.slice(jsonStart, end)); } catch(e) { /* tenta o próximo */ }
+  }
+  return null;
+}
+
+function parseScheduledText(text){
+  // Ex.: "Programado para 15/12/2026 19:00" ou "15 de dez. de 2026 às 19:00"
+  let m = text.match(/(\d{1,2})\/(\d{1,2})\/(\d{4}).{0,12}?(\d{1,2}):(\d{2})/);
+  if(m) return new Date(+m[3], +m[2]-1, +m[1], +m[4], +m[5]).toISOString();
+  const months = {jan:0,fev:1,mar:2,abr:3,mai:4,jun:5,jul:6,ago:7,set:8,out:9,nov:10,dez:11};
+  m = text.toLowerCase().match(/(\d{1,2}) de ([a-zç]{3})\.? de (\d{4}).{0,12}?(\d{1,2}):(\d{2})/);
+  if(m && months[m[2]] !== undefined)
+    return new Date(+m[3], months[m[2]], +m[1], +m[4], +m[5]).toISOString();
+  return null;
+}
+
+function eventFromRenderer(channel, id, title, raw, startTime, viewersText){
+  const s = JSON.stringify(raw).toUpperCase();
+  const isLive = s.includes('"STYLE":"LIVE"') || s.includes("BADGE_STYLE_TYPE_LIVE_NOW")
+    || s.includes('"AO VIVO"') || s.includes("ASSISTINDO AGORA") || s.includes('"IS_LIVE"');
+  const isUpcoming = !!startTime || s.includes('"STYLE":"UPCOMING"')
+    || s.includes("PROGRAMADO PARA") || s.includes("AGENDADO PARA")
+    || s.includes('"EM BREVE"') || s.includes("ESTREIA EM");
+  if(!id || !title || (!isLive && !isUpcoming)) return null;
+  return {
+    id, title,
+    channel: channel.name, color: channel.color,
+    status: isLive ? "live" : "upcoming",
+    start_time: startTime || null,
+    viewers_text: viewersText || "",
+    thumbnail: "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg",
+    url: "https://www.youtube.com/watch?v=" + id
+  };
+}
+
+function parseChannelHtml(channel, html){
+  const data = extractInitialData(html);
+  if(!data) return [];
+  const found = new Map();
+
+  (function walk(node){
+    if(!node || typeof node !== "object") return;
+    if(Array.isArray(node)){ node.forEach(walk); return; }
+
+    const renderer = node.videoRenderer || node.gridVideoRenderer;
+    if(renderer && renderer.videoId){
+      const upcoming = renderer.upcomingEventData;
+      const start = upcoming && upcoming.startTime
+        ? new Date(+upcoming.startTime * 1000).toISOString() : null;
+      const ev = eventFromRenderer(channel, renderer.videoId, textOf(renderer.title),
+        renderer, start, textOf(renderer.shortViewCountText) || textOf(renderer.viewCountText));
+      if(ev && !found.has(ev.id)) found.set(ev.id, ev);
+    }
+
+    const lockup = node.lockupViewModel;
+    if(lockup && lockup.contentId){
+      const meta = lockup.metadata && lockup.metadata.lockupMetadataViewModel;
+      const title = meta ? textOf(meta.title) : "";
+      const rowsText = JSON.stringify(meta || {});
+      const ev = eventFromRenderer(channel, lockup.contentId, title,
+        lockup, parseScheduledText(rowsText), "");
+      if(ev && !found.has(ev.id)) found.set(ev.id, ev);
+    }
+
+    Object.values(node).forEach(walk);
+  })(data);
+
+  return [...found.values()];
+}
+// PARSER END
+
+async function fetchChannel(channel){
+  const target = "https://www.youtube.com/" + channel.handle + "/streams?hl=pt-BR&gl=BR";
+  let lastError = null;
+  for(const proxy of PROXIES){
+    try{
+      const res = await fetch(proxy(target), { cache:"no-store" });
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      const html = await res.text();
+      if(!html.includes("ytInitialData")) throw new Error("página sem dados");
+      return parseChannelHtml(channel, html);
+    }catch(e){ lastError = e; }
+  }
+  throw lastError || new Error("sem resposta");
+}
+
+/* ---------- tela ---------- */
+const chipsEl = document.getElementById("chips");
+["Todos", ...CHANNELS.map(c => c.name)].forEach(name => {
+  const b = document.createElement("button");
+  b.className = "chip" + (name === filter ? " active" : "");
+  b.textContent = name;
+  b.onclick = () => {
+    filter = name;
+    document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.textContent === name));
+    render();
+  };
+  chipsEl.appendChild(b);
+});
+document.getElementById("q").addEventListener("input", e => { query = e.target.value.toLowerCase(); render(); });
+document.getElementById("refresh").addEventListener("click", load);
+
+function dayKey(d){ return new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(d); }
+function dayLabel(d){
+  const key = dayKey(d);
+  if(key === dayKey(new Date())) return "Hoje";
+  if(key === dayKey(new Date(Date.now() + 864e5))) return "Amanhã";
+  return new Intl.DateTimeFormat("pt-BR",{timeZone:TZ,weekday:"long",day:"numeric",month:"long"}).format(d);
+}
+function timeLabel(d){ return new Intl.DateTimeFormat("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}).format(d); }
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function card(e){
+  const start = e.start_time ? new Date(e.start_time) : null;
+  const when = e.status === "live"
+    ? "<b>AO VIVO agora</b>" + (e.viewers_text ? " • " + esc(e.viewers_text) : "")
+    : (start ? esc(dayLabel(start)) + " às " + timeLabel(start) : "Horário a confirmar");
+  return `<a class="card" href="${esc(e.url)}" target="_blank" rel="noopener">
+    <div class="thumb">
+      <img src="${esc(e.thumbnail)}" alt="" loading="lazy">
+      <span class="badge ${e.status === "live" ? "" : "soon"}">${e.status === "live" ? "● AO VIVO" : "EM BREVE"}</span>
+      <span class="channel" style="--c:${esc(e.color)}">${esc(e.channel)}</span>
+    </div>
+    <div class="body"><div class="title">${esc(e.title)}</div><div class="meta">${when}</div></div>
+  </a>`;
+}
+
+function render(){
+  const feed = document.getElementById("feed");
+  const list = events.filter(e =>
+    (filter === "Todos" || e.channel === filter) &&
+    (!query || (e.title + " " + e.channel).toLowerCase().includes(query)));
+  if(!list.length){
+    feed.innerHTML = `<div class="empty">Nenhuma transmissão ao vivo ou agendada<br>nos canais agora. Toque em Atualizar em instantes ⚽</div>`;
+    return;
+  }
+  let html = "";
+  const live = list.filter(e => e.status === "live");
+  const upcoming = list.filter(e => e.status !== "live")
+    .sort((a,b) => (a.start_time || "9999").localeCompare(b.start_time || "9999"));
+  if(live.length)
+    html += `<h2><span class="pulse"></span> Ao vivo agora</h2><div class="grid">${live.map(card).join("")}</div>`;
+  let currentDay = null;
+  for(const e of upcoming){
+    const label = e.start_time ? dayLabel(new Date(e.start_time)) : "Data a confirmar";
+    if(label !== currentDay){
+      if(currentDay !== null) html += "</div>";
+      html += `<h2>Em breve — ${esc(label)}</h2><div class="grid">`;
+      currentDay = label;
+    }
+    html += card(e);
+  }
+  if(currentDay !== null) html += "</div>";
+  feed.innerHTML = html;
+}
+
+async function load(){
+  if(loading) return;
+  loading = true;
+  const status = document.getElementById("updated");
+  status.textContent = "Atualizando…";
+  const results = await Promise.allSettled(CHANNELS.map(fetchChannel));
+  const fresh = results.flatMap(r => r.status === "fulfilled" ? r.value : []);
+  const failed = results.filter(r => r.status === "rejected").length;
+
+  if(fresh.length || !events.length){
+    const unique = new Map(fresh.map(e => [e.id, e]));
+    events = [...unique.values()].sort((a,b) =>
+      (a.status === b.status ? 0 : a.status === "live" ? -1 : 1) ||
+      (a.start_time || "9999").localeCompare(b.start_time || "9999"));
+    try{ localStorage.setItem("futanium-events", JSON.stringify(events)); }catch(e){}
+  }
+  const now = new Intl.DateTimeFormat("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}).format(new Date());
+  status.textContent = `${events.filter(e => e.status === "live").length} ao vivo • ${events.length} evento(s) • atualizado às ${now}` +
+    (failed ? ` • ${failed} canal(is) não respondeu` : "");
+  loading = false;
+  render();
+}
+
+try{ events = JSON.parse(localStorage.getItem("futanium-events") || "[]"); if(events.length) render(); }catch(e){}
+load();
+setInterval(load, 5 * 60 * 1000);
+</script>
+</body>
+</html>
