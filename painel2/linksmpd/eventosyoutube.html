@@ -94,7 +94,7 @@ function extractInitialData(html){
     const start = html.indexOf(marker);
     if(start === -1) continue;
     const jsonStart = html.indexOf("{", start);
-    const end = html.indexOf(";</script>", jsonStart);
+    const end = html.indexOf(";<" + "/script>", jsonStart);
     if(jsonStart === -1 || end === -1) continue;
     try { return JSON.parse(html.slice(jsonStart, end)); } catch(e) { /* tenta o próximo */ }
   }
