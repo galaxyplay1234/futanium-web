@@ -55,6 +55,7 @@
     background: #ffffff; color: #33465f; border: 1px solid #d7e0ec; white-space: nowrap;
   }
   .canal img { height: 16px; max-width: 66px; object-fit: contain; display: block; }
+  .canal img.redondo { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; }
   .canal.aberto { background: #fef3c7; color: #92400e; border-color: #fde68a; }
   .status {
     display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .6px;
@@ -147,6 +148,7 @@ const LOGOS = {
   "RTP1": W("RTP1 2026.svg"),
   "Canal 11": "https://www.canal11.pt/images/customer/logo.png",
   "BTV": W("Logo Benfica TV.png"),
+  "ESPN Brasil": W("ESPN Brasil logo.svg"),
   "ESPN": W("ESPN wordmark.svg"),
   "ESPN 2": W("ESPN2 logo.svg"),
   "ESPN 3": W("ESPN3 logo.svg"),
@@ -168,16 +170,21 @@ const LOGOS = {
   "Max": W("Max 2025 logo.svg"),
   "TNT": W("TNT Logo 2016.svg"),
   "TNT Sports": W("TNT Logo 2016.svg"),
-  "CazéTV": "https://pt.wikipedia.org/wiki/Special:FilePath/Logotipo_da_Caz%C3%A9TV.png?width=160",
-  "YouTube": W("YouTube full-color icon (2017).svg"),
+  "CazéTV": "https://unavatar.io/youtube/CazeTV",
+  "Canal GOAT": "https://unavatar.io/youtube/canalgoatbr",
+  "GOAT": "https://unavatar.io/youtube/canalgoatbr",
+  "SportyNet": "https://unavatar.io/youtube/SportyNetBrasil",
+  "Xsports": "https://unavatar.io/youtube/xsports.brasil",
+  "X Sports": "https://unavatar.io/youtube/xsports.brasil",
 };
 function logoCanal(c) {
   const nome = c.nome;
   const chave = Object.keys(LOGOS).find(k => nome.toLowerCase() === k.toLowerCase()) ||
-    Object.keys(LOGOS).find(k => nome.toLowerCase().startsWith(k.toLowerCase() + " "));
+    Object.keys(LOGOS).find(k => nome.toLowerCase().includes(k.toLowerCase()));
   const bandeira = c.pais === "PT" ? "🇵🇹" : "🇧🇷";
   if (!chave) return bandeira;
-  return `<img src="${LOGOS[chave]}" alt="" loading="lazy"
+  const redondo = LOGOS[chave].includes("unavatar.io") ? ' class="redondo"' : "";
+  return `<img${redondo} src="${LOGOS[chave]}" alt="" loading="lazy"
     onerror="this.outerHTML='${bandeira}'">`;
 }
 
