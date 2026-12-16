@@ -179,9 +179,20 @@ const LOGOS = {
 };
 function logoCanal(c) {
   const nome = c.nome;
-  const chave = Object.keys(LOGOS).find(k => nome.toLowerCase() === k.toLowerCase()) ||
-    Object.keys(LOGOS).find(k => nome.toLowerCase().includes(k.toLowerCase()));
   const bandeira = c.pais === "PT" ? "🇵🇹" : "🇧🇷";
+  /* Canal do YouTube: pega a foto de perfil pelo @ do canal.
+     Ex.: "YouTube canalgoatbr", "YouTube canalgolbrasil",
+     "YouTube LINKALVIVERDE", "YouTube cazetv" */
+  const yt = nome.match(/youtube\s+@?([\w.-]+)/i);
+  if (yt) {
+    return `<img class="redondo" src="https://unavatar.io/youtube/${yt[1]}"
+      alt="" loading="lazy" onerror="this.outerHTML='${bandeira}'">`;
+  }
+  const semAcento = normalizarNome(nome).replace(/ /g, "");
+  const chave = Object.keys(LOGOS).find(k => nome.toLowerCase() === k.toLowerCase()) ||
+    Object.keys(LOGOS).find(k =>
+      nome.toLowerCase().includes(k.toLowerCase()) ||
+      semAcento.includes(normalizarNome(k).replace(/ /g, "")));
   if (!chave) return bandeira;
   const redondo = LOGOS[chave].includes("unavatar.io") ? ' class="redondo"' : "";
   return `<img${redondo} src="${LOGOS[chave]}" alt="" loading="lazy"
