@@ -1783,8 +1783,9 @@ checkbox.addEventListener("change", () => {
     // Adiciona na ordem de seleção
     channelSelectionOrder.push(checkbox.value);
 
-    // Move imediatamente para os selecionados no topo
+        // Move para os selecionados já na ordem de seleção (1º em cima)
     selectedArea.appendChild(row);
+    reorderSelectedArea();
     row.style.display = "flex";
 
   } else {
@@ -1811,6 +1812,15 @@ updateChannelPickerCount();
     return row;
   }
   
+    function reorderSelectedArea() {
+    const rows = Array.from(selectedArea.querySelectorAll("label"));
+    rows.sort((a, b) =>
+      channelSelectionOrder.indexOf(a.querySelector("input").value) -
+      channelSelectionOrder.indexOf(b.querySelector("input").value)
+    );
+    rows.forEach(row => selectedArea.appendChild(row));
+  }
+  
   
   function updateChannelLabels() {
 
@@ -1834,9 +1844,10 @@ label.textContent =
   const selectedArea = document.createElement("div");
   selectedArea.id = "selected-channels-area";
 
-  selectedButtons.forEach(button => {
+    selectedButtons.forEach(button => {
     selectedArea.appendChild(createChannelRow(button));
   });
+  reorderSelectedArea();
 
   container.appendChild(selectedArea);
 
