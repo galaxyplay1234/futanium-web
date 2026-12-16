@@ -40,8 +40,15 @@
   .hora .pt { font-size: 11px; color: #7a8aa0; margin-top: 2px; }
   .info { flex: 1; min-width: 0; }
   .jogo { font-size: 16px; font-weight: 700; line-height: 1.3; }
-  .comp { font-size: 12px; color: #5b6b82; margin-top: 3px; }
-  .canais { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 160px; }
+  .linha-baixo {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 10px; margin-top: 3px;
+  }
+  .comp { font-size: 12px; color: #5b6b82; }
+  .canais {
+    display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end;
+    max-width: 58%; flex: 0 1 auto;
+  }
   .canal {
     font-size: 11px; font-weight: 800; padding: 5px 9px; border-radius: 8px;
     background: #e8f6ee; color: #137a3a; border: 1px solid #bfe6cd; white-space: nowrap;
@@ -150,10 +157,14 @@ function renderizar() {
         </div>
         <div class="info">
           <div class="jogo">${escapar(j.jogo)}</div>
-          <div class="comp">${j.pais === "AMBOS" ? "🇧🇷 🇵🇹" : j.pais === "PT" ? "🇵🇹" : "🇧🇷"} ${escapar(j.comp)}</div>
-          <span class="status ${classe}">${texto}</span>
+          <div class="linha-baixo">
+            <div>
+              <div class="comp">${j.pais === "AMBOS" ? "🇧🇷 🇵🇹" : j.pais === "PT" ? "🇵🇹" : "🇧🇷"} ${escapar(j.comp)}</div>
+              <span class="status ${classe}">${texto}</span>
+            </div>
+            <div class="canais">${canais}</div>
+          </div>
         </div>
-        <div class="canais">${canais}</div>
       </div>`;
   }).join("");
 }
