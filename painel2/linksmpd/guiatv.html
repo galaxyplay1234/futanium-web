@@ -50,9 +50,11 @@
     max-width: 58%; flex: 0 1 auto;
   }
   .canal {
+    display: inline-flex; align-items: center; gap: 6px;
     font-size: 11px; font-weight: 800; padding: 5px 9px; border-radius: 8px;
-    background: #e8f6ee; color: #137a3a; border: 1px solid #bfe6cd; white-space: nowrap;
+    background: #ffffff; color: #33465f; border: 1px solid #d7e0ec; white-space: nowrap;
   }
+  .canal img { height: 16px; max-width: 66px; object-fit: contain; display: block; }
   .canal.aberto { background: #fef3c7; color: #92400e; border-color: #fde68a; }
   .status {
     display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .6px;
@@ -126,6 +128,59 @@ function statusJogo(inicio) {
   return ["encerrado", "Encerrado"];
 }
 
+/* Logos dos canais (Wikimedia Commons). Canal sem logo na lista
+   mostra a bandeirinha do país no lugar. */
+const W = nome => "https://commons.wikimedia.org/wiki/Special:FilePath/" +
+  encodeURIComponent(nome) + "?width=160";
+const LOGOS = {
+  "Sport TV1": W("Sport TV1 (2023).svg"),
+  "Sport TV2": W("Sport TV2 (2023).svg"),
+  "Sport TV3": W("Sport TV3 (2023).svg"),
+  "Sport TV4": W("Sport TV4 (2023).svg"),
+  "Sport TV5": W("Sport TV5 (2023).svg"),
+  "Sport TV6": W("Sport TV6 (2023).svg"),
+  "Sport TV7": W("Sport TV7 (2024).png"),
+  "DAZN 1": W("DAZN 1 Logo.svg"),
+  "DAZN 2": W("DAZN LOGO SVG.svg"),
+  "DAZN 3": W("DAZN LOGO SVG.svg"),
+  "DAZN 4": W("DAZN LOGO SVG.svg"),
+  "RTP1": W("RTP1 2026.svg"),
+  "Canal 11": "https://www.canal11.pt/images/customer/logo.png",
+  "BTV": W("Logo Benfica TV.png"),
+  "ESPN": W("ESPN wordmark.svg"),
+  "ESPN 2": W("ESPN2 logo.svg"),
+  "ESPN 3": W("ESPN3 logo.svg"),
+  "ESPN 4": W("ESPN 4 logo.svg"),
+  "ESPN 5": W("ESPN 5 logo.svg"),
+  "ESPN 6": W("ESPN 6 logo.svg"),
+  "Disney+": W("Disney+Logo 2024 Black.png"),
+  "Disney+ Premium": W("Disney+Logo 2024 Black.png"),
+  "Sportv": W("Logotipo do SporTV (2021).svg"),
+  "Sportv2": W("Logotipo do SporTV 2 (2021).svg"),
+  "Sportv 2": W("Logotipo do SporTV 2 (2021).svg"),
+  "Sportv3": W("Logotipo do SporTV 3 (2021).svg"),
+  "Sportv 3": W("Logotipo do SporTV 3 (2021).svg"),
+  "Premiere": W("Logotipo do Premiere (2017).svg"),
+  "Globo": W("TV Globo 2021.svg"),
+  "Globoplay": W("Globoplay logo.svg"),
+  "HBO MAX": W("HBO Max (2025).svg"),
+  "HBO Max": W("HBO Max (2025).svg"),
+  "Max": W("Max 2025 logo.svg"),
+  "TNT": W("TNT Logo 2016.svg"),
+  "TNT Sports": W("TNT Logo 2016.svg"),
+  "CazéTV": "https://pt.wikipedia.org/wiki/Special:FilePath/Logotipo_da_Caz%C3%A9TV.png?width=160",
+  "YouTube": W("YouTube full-color icon (2017).svg"),
+};
+function logoCanal(c) {
+  const nome = c.nome;
+  const chave = Object.keys(LOGOS).find(k => nome.toLowerCase() === k.toLowerCase()) ||
+    Object.keys(LOGOS).find(k => nome.toLowerCase().startsWith(k.toLowerCase() + " "));
+  const bandeira = c.pais === "PT" ? "🇵🇹" : "🇧🇷";
+  if (!chave) return bandeira;
+  return `<img src="${LOGOS[chave]}" alt="" loading="lazy"
+    onerror="this.outerHTML='${bandeira}'">`;
+}
+
 function renderizar() {
   const lista = document.getElementById("lista");
   const hojeBR = chaveDiaBR(new Date());
@@ -145,7 +200,7 @@ function renderizar() {
   lista.innerHTML = doDia.map(j => {
     const [classe, texto] = statusJogo(j.data);
     const canais = j.canais.map(c =>
-      `<span class="canal${c.nome === "RTP1" || c.nome === "Globo" ? " aberto" : ""}">${c.pais === "PT" ? "🇵🇹" : "🇧🇷"} ${escapar(c.nome)}</span>`
+      `<span class="canal${c.nome === "RTP1" || c.nome === "Globo" ? " aberto" : ""}">${logoCanal(c)} ${escapar(c.nome)}</span>`
     ).join("");
     const horaPT = j.pais !== "BR"
       ? `<div class="pt">${fmtHora(j.data, TZ_PT)} 🇵🇹</div>` : "";
