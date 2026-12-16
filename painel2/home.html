@@ -206,13 +206,22 @@ class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
       </span>
     </h2>
 
-    <label class="flex items-center gap-1 text-xs text-gray-500 cursor-pointer whitespace-nowrap">
-      <input
-        type="checkbox"
-        id="toggle-all-hidden"
-        class="w-3 h-3">
-      <span>Ocultar jogos</span>
-    </label>
+    <div class="flex flex-col items-end gap-1">
+      <label class="flex items-center gap-1 text-xs text-gray-500 cursor-pointer whitespace-nowrap">
+        <input
+          type="checkbox"
+          id="toggle-all-hidden"
+          class="w-3 h-3">
+        <span>Ocultar jogos</span>
+      </label>
+      <label class="flex items-center gap-1 text-xs text-gray-500 cursor-pointer whitespace-nowrap">
+        <input
+          type="checkbox"
+          id="toggle-all-hidden-channels"
+          class="w-3 h-3">
+        <span>Ocultar canais</span>
+      </label>
+    </div>
 
   </div>
 
@@ -3258,6 +3267,7 @@ document.getElementById("games-total").textContent =
 
 // Atualiza o checkbox de selecionar todos
 updateToggleAllHidden();
+updateToggleAllHiddenChannels();
 
   gamesArr.forEach(g => {
 
@@ -4975,6 +4985,8 @@ document.addEventListener("change", async (e) => {
       }
     }
 
+    updateToggleAllHiddenChannels();
+
   } catch (error) {
 
     console.error("Erro ao ocultar canais:", error);
@@ -5128,6 +5140,126 @@ document.addEventListener("change", async (e) => {
   }
 
 });
+
+// ===== OCULTAR CANAIS DE TODOS - POR DATA INDIVIDUAL =====
+
+function updateToggleAllHiddenChannels() {
+
+  const toggle = document.getElementById("toggle-all-hidden-channels");
+  if (!toggle) return;
+
+  const today = getTodaySP();
+
+  const activeDate =
+    selectedGamesDate === "today"
+      ? today
+      : selectedGamesDate;
+
+  const games = gamesMemory.filter(game => {
+
+    const isAviso =
+      game.home?.toLowerCase() === "aviso" &&
+      game.away?.toLowerCase() === "aviso";
+
+    return !isAviso && game.date === activeDate;
+
+  });
+
+  const hiddenCount = games.filter(game => game.hideChannels).length;
+
+  toggle.checked =
+    games.length > 0 && hiddenCount === games.length;
+
+  toggle.indeterminate =
+    hiddenCount > 0 && hiddenCount < games.length;
+}
+
+
+document.addEventListener("change", async (e) => {
+
+  if (e.target.id !== "toggle-all-hidden-channels") return;
+
+  const toggle = e.target;
+  const checked = toggle.checked;
+
+  toggle.indeterminate = false;
+
+  const today = getTodaySP();
+
+  const activeDate =
+    selectedGamesDate === "today"
+      ? today
+      : selectedGamesDate;
+
+  const games = gamesMemory.filter(game => {
+
+    const isAviso =
+      game.home?.toLowerCase() === "aviso" &&
+      game.away?.toLowerCase() === "aviso";
+
+    return !isAviso && game.date === activeDate;
+
+  });
+
+  if (!games.length) {
+    toggle.checked = false;
+    return;
+  }
+
+  try {
+
+    await Promise.all(
+      games.map(game => {
+
+        const update = {
+          hideChannels: checked
+        };
+
+        // Desocultação manual: não permitir nova ocultação automática.
+        if (!checked) {
+          update.autoHideChannelsDone = true;
+        }
+
+        return apiRequest(`/api/games/${game.id}`, {
+          method: "PATCH",
+          body: JSON.stringify(update)
+        });
+
+      })
+    );
+
+    games.forEach(game => {
+      game.hideChannels = checked;
+      if (!checked) game.autoHideChannelsDone = true;
+    });
+
+    document.querySelectorAll(".home-hide-channels").forEach(checkbox => {
+
+      const game = gamesMemory.find(
+        game => String(game.id) === String(checkbox.dataset.id)
+      );
+
+      if (game && game.date === activeDate) {
+        checkbox.checked = checked;
+      }
+
+    });
+
+    updateToggleAllHiddenChannels();
+
+    renderGames();
+
+  } catch (error) {
+
+    console.error("Erro ao ocultar canais:", error);
+
+    alert("Erro ao atualizar canais: " + error.message);
+
+    updateToggleAllHiddenChannels();
+
+  }
+});
+
 
 // ===== Ocultar canais 30 minutos após encerrar =====
 async function autoHideEndedGames() {
