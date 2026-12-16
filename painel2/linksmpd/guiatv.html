@@ -138,9 +138,9 @@ function renderizar() {
   lista.innerHTML = doDia.map(j => {
     const [classe, texto] = statusJogo(j.data);
     const canais = j.canais.map(c =>
-      `<span class="canal${c === "RTP1" || c === "Globo" ? " aberto" : ""}">${escapar(c)}</span>`
+      `<span class="canal${c.nome === "RTP1" || c.nome === "Globo" ? " aberto" : ""}">${c.pais === "PT" ? "🇵🇹" : "🇧🇷"} ${escapar(c.nome)}</span>`
     ).join("");
-    const horaPT = j.pais === "PT"
+    const horaPT = j.pais !== "BR"
       ? `<div class="pt">${fmtHora(j.data, TZ_PT)} 🇵🇹</div>` : "";
     return `
       <div class="card">
@@ -150,7 +150,7 @@ function renderizar() {
         </div>
         <div class="info">
           <div class="jogo">${escapar(j.jogo)}</div>
-          <div class="comp">${j.pais === "PT" ? "🇵🇹" : "🇧🇷"} ${escapar(j.comp)}</div>
+          <div class="comp">${j.pais === "AMBOS" ? "🇧🇷 🇵🇹" : j.pais === "PT" ? "🇵🇹" : "🇧🇷"} ${escapar(j.comp)}</div>
           <span class="status ${classe}">${texto}</span>
         </div>
         <div class="canais">${canais}</div>
@@ -158,15 +158,55 @@ function renderizar() {
   }).join("");
 }
 
+/* Junta o mesmo jogo vindo do Brasil e de Portugal num card só,
+   com os canais dos dois países. */
+function normalizarNome(s) {
+  return String(s || "").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+}
+function mesmoTime(a, b) {
+  const ta = normalizarNome(a).split(" ").filter(t => t.length >= 3);
+  const tb = normalizarNome(b).split(" ").filter(t => t.length >= 3);
+  return ta.some(x => tb.some(y =>
+    x === y || (x.length >= 5 && y.length >= 5 && (x.startsWith(y.slice(0, 5)) || y.startsWith(x.slice(0, 5))))
+  ));
+}
+function mesmoJogo(a, b) {
+  if (Math.abs(a.data - b.data) > 5 * 60 * 1000) return false;
+  const [a1, a2] = a.jogo.split(/\s+x\s+/i);
+  const [b1, b2] = b.jogo.split(/\s+x\s+/i);
+  if (!a2 || !b2) return normalizarNome(a.jogo) === normalizarNome(b.jogo);
+  return (mesmoTime(a1, b1) && mesmoTime(a2, b2)) ||
+         (mesmoTime(a1, b2) && mesmoTime(a2, b1));
+}
+function juntarPaises(lista) {
+  const resultado = [];
+  for (const j of lista) {
+    const existente = resultado.find(r => r.pais !== j.pais && mesmoJogo(r, j));
+    if (existente) {
+      existente.canais.push(...j.canais);
+      existente.pais = "AMBOS";
+      if (!existente.comp && j.comp) existente.comp = j.comp;
+    } else {
+      resultado.push({ ...j, canais: [...j.canais] });
+    }
+  }
+  return resultado;
+}
+
 async function carregar() {
   try {
     const r = await fetch(API);
     if (!r.ok) throw new Error("HTTP " + r.status);
     const dados = await r.json();
-    jogos = [
-      ...(dados.brasil || []).map(j => ({ ...j, pais: "BR", data: horaLocalParaDate(j.inicio, TZ_BR) })),
-      ...(dados.portugal || []).map(j => ({ ...j, pais: "PT", data: horaLocalParaDate(j.inicio, TZ_PT) })),
-    ].filter(j => j.canais && j.canais.length && !/futsal|liga placard/i.test(j.comp || ""));
+    const todos = [
+      ...(dados.brasil || []).map(j => ({ ...j, pais: "BR", data: horaLocalParaDate(j.inicio, TZ_BR),
+        canais: (j.canais || []).map(nome => ({ nome, pais: "BR" })) })),
+      ...(dados.portugal || []).map(j => ({ ...j, pais: "PT", data: horaLocalParaDate(j.inicio, TZ_PT),
+        canais: (j.canais || []).map(nome => ({ nome, pais: "PT" })) })),
+    ].filter(j => j.canais.length && !/futsal|liga placard/i.test(j.comp || ""));
+    jogos = juntarPaises(todos);
     renderizar();
   } catch (e) {
     document.getElementById("lista").innerHTML =
