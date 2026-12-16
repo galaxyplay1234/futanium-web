@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover"/>
+<title>Guia TV Portugal — Jogos do Dia</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { touch-action: manipulation; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #0b1220;
+    color: #eef2f7;
+    min-height: 100vh;
+    padding: 18px 14px 32px;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 16px; }
+  header .flag { font-size: 30px; }
+  header h1 { font-size: 24px; font-weight: 800; letter-spacing: .2px; margin-top: 4px; }
+  header p { color: #93a4bb; font-size: 13px; margin-top: 4px; }
+  .filtros {
+    display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 12px;
+    scrollbar-width: none;
+  }
+  .filtros::-webkit-scrollbar { display: none; }
+  .filtros button {
+    flex: 0 0 auto; border: 1px solid #263650; background: #13203a; color: #c9d6ea;
+    padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .filtros button.ativo { background: #16a34a; border-color: #16a34a; color: #fff; }
+  .dia {
+    font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
+    color: #7dd3a8; margin: 18px 2px 10px;
+  }
+  .card {
+    display: flex; align-items: center; gap: 14px;
+    background: linear-gradient(180deg, #16263f, #111d31);
+    border: 1px solid #24385a; border-radius: 16px;
+    padding: 14px 16px; margin-bottom: 10px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.25);
+  }
+  .hora { text-align: center; min-width: 62px; }
+  .hora .br { font-size: 20px; font-weight: 800; color: #fff; line-height: 1.1; }
+  .hora .pt { font-size: 11px; color: #8fa3bd; margin-top: 2px; }
+  .info { flex: 1; min-width: 0; }
+  .jogo { font-size: 16px; font-weight: 700; line-height: 1.3; }
+  .comp { font-size: 12px; color: #93a4bb; margin-top: 3px; }
+  .canais { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 150px; }
+  .canal {
+    font-size: 11px; font-weight: 800; padding: 5px 9px; border-radius: 8px;
+    background: #1d3a2a; color: #7dd3a8; border: 1px solid #2c5c40; white-space: nowrap;
+  }
+  .canal.aberto { background: #3a2f12; color: #fbbf24; border-color: #6b5518; }
+  .status {
+    display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .6px;
+    padding: 3px 8px; border-radius: 999px; margin-top: 6px; text-transform: uppercase;
+  }
+  .status.aovivo { background: #dc2626; color: #fff; }
+  .status.embreve { background: #1e3a5f; color: #93c5fd; }
+  .status.encerrado { background: #26313f; color: #8fa3bd; }
+  .vazio { text-align: center; color: #93a4bb; padding: 30px 10px; font-size: 14px; }
+  footer { text-align: center; color: #64748f; font-size: 12px; margin-top: 22px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="flag">🇵🇹</div>
+    <h1>Guia TV Portugal</h1>
+    <p>Jogos do dia nos canais portugueses · hora convertida pro Brasil (Brasília)</p>
+  </header>
+
+  <div class="filtros" id="filtros"></div>
+  <div id="lista"></div>
+
+  <footer>
+    Horários de Portugal convertidos automaticamente pra Brasília.<br>
+    Grade sujeita a alteração pelos canais.
+  </footer>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   JOGOS — edite aqui.
+   "inicio" = data e hora de PORTUGAL (Lisboa), formato:
+   "2026-12-16T20:45:00"  →  a página converte pro Brasil.
+   "canais" = lista de canais; "aberto: true" destaca canal aberto.
+   ============================================================ */
+const JOGOS = [
+  // ---- Hoje, 16/12/2026 ----
+  { inicio: "2026-12-16T14:00:00", jogo: "Vianense x Mafra", comp: "Taça de Portugal", canais: ["Canal 11"] },
+  { inicio: "2026-12-16T18:00:00", jogo: "Marítimo x Lusitânia Lourosa", comp: "Taça de Portugal", canais: ["Canal 11"] },
+  { inicio: "2026-12-16T18:00:00", jogo: "Benfica x Torreense", comp: "Futsal · Liga Placard", canais: ["BTV"] },
+  { inicio: "2026-12-16T19:30:00", jogo: "Crystal Palace x Sunderland", comp: "Taça da Liga Inglesa", canais: ["Sport TV6"] },
+  { inicio: "2026-12-16T20:00:00", jogo: "Arosa x Atlético de Madrid", comp: "Taça de Espanha", canais: ["Sport TV7"] },
+  { inicio: "2026-12-16T20:00:00", jogo: "Napoli x Fiorentina", comp: "Taça de Itália", canais: ["Sport TV4"] },
+  { inicio: "2026-12-16T20:00:00", jogo: "PSV x Vitesse", comp: "Taça da Holanda", canais: ["DAZN 1"] },
+  { inicio: "2026-12-16T20:00:00", jogo: "Liverpool x Bournemouth", comp: "Taça da Liga Inglesa", canais: ["Sport TV3"] },
+  { inicio: "2026-12-16T20:30:00", jogo: "Ferreira do Zêzere x Sporting", comp: "Futsal · Liga Placard", canais: ["Por confirmar"] },
+  { inicio: "2026-12-16T20:45:00", jogo: "Sporting x Atlético CP", comp: "Taça de Portugal", canais: ["RTP1", "Sport TV1"], aberto: true },
+
+  // ---- Amanhã, 17/12/2026 ----
+  { inicio: "2026-12-17T16:00:00", jogo: "Al-Hilal x Abha", comp: "Liga Saudita", canais: ["Sport TV2"] },
+  { inicio: "2026-12-17T19:00:00", jogo: "União de Leiria x FC Porto", comp: "Taça de Portugal", canais: ["Sport TV1"] },
+  { inicio: "2026-12-17T20:00:00", jogo: "Ajax x Getafe", comp: "Liga Conferência", canais: ["DAZN 1"] },
+  { inicio: "2026-12-17T20:00:00", jogo: "Atalanta x Mjällby", comp: "Liga Conferência", canais: ["DAZN 3"] },
+  { inicio: "2026-12-17T20:00:00", jogo: "Panathinaikos x Brighton", comp: "Liga Conferência", canais: ["DAZN 2"] },
+  { inicio: "2026-12-17T20:00:00", jogo: "Real Ávila x Real Madrid", comp: "Taça de Espanha", canais: ["Sport TV3"] },
+  { inicio: "2026-12-17T20:45:00", jogo: "Benfica x Tondela", comp: "Taça de Portugal", canais: ["RTP1", "Sport TV2"], aberto: true },
+
+  // ---- Sexta, 18/12/2026 ----
+  { inicio: "2026-12-18T17:30:00", jogo: "Frosinone x Lazio", comp: "Serie A", canais: ["Sport TV1"] },
+  { inicio: "2026-12-18T17:30:00", jogo: "Energie Cottbus x Holstein Kiel", comp: "2. Bundesliga", canais: ["DAZN 1"] },
+  { inicio: "2026-12-18T19:30:00", jogo: "Bayern München x Werder Bremen", comp: "Bundesliga", canais: ["DAZN 1"] },
+  { inicio: "2026-12-18T19:45:00", jogo: "Lecce x Inter", comp: "Serie A", canais: ["Sport TV2"] }
+];
+
+const TZ_BR = "America/Sao_Paulo";
+const TZ_PT = "Europe/Lisbon";
+let filtroAtual = "Todos";
+
+/* Converte "2026-12-16T20:45:00" (hora de Lisboa) para Date real */
+function lisboaParaDate(iso) {
+  const [data, hora] = iso.split("T");
+  const [ano, mes, dia] = data.split("-").map(Number);
+  const [h, m] = hora.split(":").map(Number);
+  // Descobre o deslocamento de Lisboa nessa data
+  const tentativa = new Date(Date.UTC(ano, mes - 1, dia, h, m));
+  const emLisboa = new Date(tentativa.toLocaleString("en-US", { timeZone: TZ_PT }));
+  const emUTC = new Date(tentativa.toLocaleString("en-US", { timeZone: "UTC" }));
+  const deslocamento = emLisboa - emUTC;
+  return new Date(tentativa.getTime() - deslocamento);
+}
+
+function fmtHora(date, tz) {
+  return date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: tz });
+}
+function fmtDia(date) {
+  return date.toLocaleDateString("pt-BR", {
+    weekday: "long", day: "2-digit", month: "2-digit", timeZone: TZ_BR
+  });
+}
+function chaveDia(date) {
+  return date.toLocaleDateString("en-CA", { timeZone: TZ_BR });
+}
+
+function statusJogo(inicio) {
+  const agora = Date.now();
+  const comeco = inicio.getTime();
+  const fim = comeco + 2 * 60 * 60 * 1000; // janela de 2h
+  if (agora >= comeco && agora <= fim) return ["aovivo", "🔴 Ao vivo"];
+  if (agora < comeco) return ["embreve", "Em breve"];
+  return ["encerrado", "Encerrado"];
+}
+
+function montarFiltros() {
+  const canais = ["Todos", ...new Set(JOGOS.flatMap(j => j.canais))];
+  const box = document.getElementById("filtros");
+  box.innerHTML = "";
+  canais.forEach(c => {
+    const b = document.createElement("button");
+    b.textContent = c;
+    if (c === filtroAtual) b.className = "ativo";
+    b.onclick = () => { filtroAtual = c; montarFiltros(); renderizar(); };
+    box.appendChild(b);
+  });
+}
+
+function renderizar() {
+  const lista = document.getElementById("lista");
+  const jogos = JOGOS
+    .map(j => ({ ...j, data: lisboaParaDate(j.inicio) }))
+    .filter(j => filtroAtual === "Todos" || j.canais.includes(filtroAtual))
+    .sort((a, b) => a.data - b.data);
+
+  if (!jogos.length) {
+    lista.innerHTML = '<div class="vazio">Nenhum jogo nesse canal.</div>';
+    return;
+  }
+
+  let html = "";
+  let diaAtual = "";
+  for (const j of jogos) {
+    const chave = chaveDia(j.data);
+    if (chave !== diaAtual) {
+      diaAtual = chave;
+      html += `<div class="dia">${fmtDia(j.data)}</div>`;
+    }
+    const [classe, texto] = statusJogo(j.data);
+    const canais = j.canais.map(c =>
+      `<span class="canal${j.aberto && c === "RTP1" ? " aberto" : ""}">${c}</span>`
+    ).join("");
+    html += `
+      <div class="card">
+        <div class="hora">
+          <div class="br">${fmtHora(j.data, TZ_BR)}</div>
+          <div class="pt">${fmtHora(j.data, TZ_PT)} 🇵🇹</div>
+        </div>
+        <div class="info">
+          <div class="jogo">${j.jogo}</div>
+          <div class="comp">${j.comp}</div>
+          <span class="status ${classe}">${texto}</span>
+        </div>
+        <div class="canais">${canais}</div>
+      </div>`;
+  }
+  lista.innerHTML = html;
+}
+
+montarFiltros();
+renderizar();
+setInterval(renderizar, 60000); // atualiza o status a cada minuto
+</script>
+</body>
+</html>
