@@ -342,39 +342,25 @@ class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
             <button type="button" onclick="cancelInlineTeam('game-away-team')" class="bg-gray-500 text-white px-4 py-2 rounded w-full">Cancelar</button>
           </div>
         </div>
-        <input id="game-time" type="text" placeholder="Hora do Jogo (ex: 19:00)" 
-               class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
+        <div class="flex gap-2">
+          <input id="game-time" type="text" placeholder="Hora do Jogo (ex: 19:00)"
+                 class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400 w-1/2 min-w-0">
+          <input
+            id="game-date"
+            type="date"
+            class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400 w-1/2 min-w-0">
+        </div>
 
-        <input 
-  id="game-date" 
-  type="date"
-  class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
-
-  <div class="bg-white border rounded p-2 mb-3">
-  <label class="flex items-center gap-2 cursor-pointer">
-    <input
-      type="checkbox"
-      id="game-hide-game"
-      class="w-4 h-4">
-
-    <span class="text-sm font-semibold">
-      Ocultar jogo
-    </span>
-  </label>
-</div>
-
-  <div class="bg-white border rounded p-2 mb-3">
-  <label class="flex items-center gap-2 cursor-pointer">
-    <input
-      type="checkbox"
-      id="game-hide-channels"
-      class="w-4 h-4">
-
-    <span class="text-sm font-semibold">
-      Ocultar canais
-    </span>
-  </label>
-</div>
+        <div class="flex items-center justify-between px-1 py-1">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="game-hide-game" class="w-4 h-4">
+            <span class="text-sm font-semibold">Ocultar jogo</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="game-hide-channels" class="w-4 h-4">
+            <span class="text-sm font-semibold">Ocultar canais</span>
+          </label>
+        </div>
 
         <!-- Campos fixos para Canais -->
         <div class="flex items-center justify-between mt-2">
