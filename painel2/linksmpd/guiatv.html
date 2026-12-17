@@ -265,7 +265,7 @@ function logoCanal(c) {
 }
 
 /* Escudos dos times (TheSportsDB), com cache no aparelho. */
-const cacheEscudos = JSON.parse(localStorage.getItem("guia-tv-escudos") || "{}");
+const cacheEscudos = JSON.parse(localStorage.getItem("guia-tv-escudos-v2") || "{}");
 function jogoComEscudos(jogo) {
   const partes = jogo.split(/\s+x\s+/i);
   if (partes.length !== 2) return escapar(jogo);
@@ -279,26 +279,31 @@ function jogoComEscudos(jogo) {
 async function buscarEscudo(time) {
   const chave = normalizarNome(time);
   if (chave in cacheEscudos) return;
-  const nomes = [time, time.replace(/\s*\(F\)$/i, ""), time.replace(/^(FC|SC|EC|AC|CD|UD|RC|Real)\s+/i, "")];
+  const nomes = [time, time.replace(/-/g, " "), time.replace(/\s*\(F\)$/i, ""),
+    time.replace(/^(FC|SC|EC|AC|CD|UD|RC|Real)\s+/i, "")];
   for (const nome of [...new Set(nomes)]) {
     try {
       const r = await fetch("https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=" + encodeURIComponent(nome));
       const dados = await r.json();
-      const badge = dados.teams && dados.teams[0] && dados.teams[0].strBadge;
-      if (badge) { cacheEscudos[chave] = badge; break; }
+      const times = dados.teams || [];
+      const certo = times.find(t => normalizarNome(t.strTeam) === normalizarNome(nome)) ||
+        times.find(t => normalizarNome(t.strTeam).startsWith(normalizarNome(nome)));
+      if (certo && certo.strBadge) { cacheEscudos[chave] = certo.strBadge; break; }
     } catch (e) { /* sem escudo, segue sem */ }
   }
   if (!(chave in cacheEscudos)) cacheEscudos[chave] = "";
-  localStorage.setItem("guia-tv-escudos", JSON.stringify(cacheEscudos));
+  localStorage.setItem("guia-tv-escudos-v2", JSON.stringify(cacheEscudos));
 }
 async function carregarEscudos() {
   const faltando = [...new Set([...document.querySelectorAll("img.escudo[data-time]")]
     .map(img => img.dataset.time))];
-  for (const time of faltando) {
-    await buscarEscudo(time);
-    const url = cacheEscudos[normalizarNome(time)];
-    if (url) document.querySelectorAll(`img.escudo[data-time="${CSS.escape(time)}"]`)
-      .forEach(img => { img.src = url; img.style.display = ""; img.removeAttribute("data-time"); });
+  for (let i = 0; i < faltando.length; i += 6) {
+    await Promise.all(faltando.slice(i, i + 6).map(async (time) => {
+      await buscarEscudo(time);
+      const url = cacheEscudos[normalizarNome(time)];
+      if (url) document.querySelectorAll(`img.escudo[data-time="${CSS.escape(time)}"]`)
+        .forEach(img => { img.src = url; img.style.display = ""; img.removeAttribute("data-time"); });
+    }));
   }
 }
 
