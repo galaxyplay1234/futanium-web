@@ -28,6 +28,19 @@
     padding: 10px 14px; border-radius: 999px; font-size: 15px; font-weight: 800; cursor: pointer;
   }
   .abas button.ativo { background: #16a34a; color: #fff; box-shadow: 0 4px 12px rgba(22,163,74,.35); }
+  .busca { position: relative; margin-bottom: 16px; }
+  .busca input {
+    width: 100%; border: 1px solid #dde5ef; border-radius: 999px;
+    background: #ffffff; color: #17233a; font-size: 15px;
+    padding: 11px 42px 11px 16px; outline: none;
+  }
+  .busca input:focus { border-color: #16a34a; }
+  .busca button {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 30px; height: 30px; border: 0; border-radius: 50%;
+    background: #e6ebf2; color: #43536b; font-size: 15px; font-weight: 800;
+    cursor: pointer; display: none; align-items: center; justify-content: center;
+  }
   .card {
     display: flex; align-items: center; gap: 14px;
     background: #ffffff;
@@ -81,6 +94,11 @@
     <button id="aba-amanha">Amanhã</button>
   </div>
 
+  <div class="busca">
+    <input id="busca" type="text" placeholder="Pesquisar time, campeonato ou canal…" autocomplete="off"/>
+    <button id="busca-limpar" aria-label="Limpar pesquisa">✕</button>
+  </div>
+
   <div id="lista"><div class="vazio">Carregando jogos…</div></div>
 
   <footer>
@@ -97,6 +115,7 @@ const TZ_BR = "America/Sao_Paulo";
 const TZ_PT = "Europe/Lisbon";
 let abaAtual = "hoje";
 let jogos = [];
+let termoBusca = "";
 
 /* Converte "2026-12-16T20:45:00" na hora do fuso dado para Date real */
 function horaLocalParaDate(iso, tz) {
@@ -219,11 +238,15 @@ function renderizar() {
 
   const doDia = jogos
     .filter(j => chaveDiaBR(j.data) === diaAlvo)
+    .filter(j => !termoBusca || normalizarNome(
+      j.jogo + " " + (j.comp || "") + " " + j.canais.map(c => c.nome).join(" ")
+    ).includes(termoBusca))
     .sort((a, b) => a.data - b.data);
 
   if (!doDia.length) {
-    lista.innerHTML = '<div class="vazio">Nenhum jogo ' +
-      (abaAtual === "hoje" ? "hoje" : "amanhã") + " por enquanto.</div>";
+    lista.innerHTML = '<div class="vazio">' + (termoBusca
+      ? "Nenhum jogo encontrado nessa pesquisa."
+      : "Nenhum jogo " + (abaAtual === "hoje" ? "hoje" : "amanhã") + " por enquanto.") + "</div>";
     return;
   }
 
@@ -320,6 +343,21 @@ document.getElementById("aba-amanha").onclick = () => {
   abaAtual = "amanha";
   document.getElementById("aba-amanha").className = "ativo";
   document.getElementById("aba-hoje").className = "";
+  renderizar();
+};
+
+const campoBusca = document.getElementById("busca");
+const botaoLimpar = document.getElementById("busca-limpar");
+campoBusca.oninput = () => {
+  termoBusca = normalizarNome(campoBusca.value);
+  botaoLimpar.style.display = campoBusca.value ? "flex" : "none";
+  renderizar();
+};
+botaoLimpar.onclick = () => {
+  campoBusca.value = "";
+  termoBusca = "";
+  botaoLimpar.style.display = "none";
+  campoBusca.focus();
   renderizar();
 };
 
