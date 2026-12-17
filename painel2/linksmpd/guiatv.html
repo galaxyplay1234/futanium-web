@@ -41,6 +41,17 @@
     background: #e6ebf2; color: #43536b; font-size: 15px; font-weight: 800;
     cursor: pointer; display: none; align-items: center; justify-content: center;
   }
+  .campeonatos {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
+    margin-bottom: 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .campeonatos::-webkit-scrollbar { display: none; }
+  .campeonatos button {
+    flex: 0 0 auto; border: 1px solid #d7e0ec; background: #ffffff;
+    color: #33465f; font-size: 13px; font-weight: 800;
+    padding: 8px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  }
+  .campeonatos button.ativo { background: #16a34a; border-color: #16a34a; color: #fff; }
   .card {
     position: relative;
     display: flex; align-items: center; gap: 14px;
@@ -107,6 +118,8 @@
     <button id="busca-limpar" aria-label="Limpar pesquisa">✕</button>
   </div>
 
+  <div class="campeonatos" id="campeonatos"></div>
+
   <div id="lista"><div class="vazio">Carregando jogos…</div></div>
 
   <footer>
@@ -124,6 +137,7 @@ const TZ_PT = "Europe/Lisbon";
 let abaAtual = "hoje";
 let jogos = [];
 let termoBusca = "";
+let compSelecionada = "";
 let favoritos = new Set(JSON.parse(localStorage.getItem("guia-tv-favoritos") || "[]"));
 function chaveJogo(j) { return chaveDiaBR(j.data) + "|" + normalizarNome(j.jogo); }
 function alternarFavorito(chave) {
@@ -251,10 +265,19 @@ function renderizar() {
   const amanhaBR = chaveDiaBR(new Date(Date.now() + 24 * 60 * 60 * 1000));
   const diaAlvo = abaAtual === "hoje" ? hojeBR : amanhaBR;
 
-  const doDia = jogos
-    .filter(j => abaAtual === "favoritos"
-      ? favoritos.has(chaveJogo(j))
-      : chaveDiaBR(j.data) === diaAlvo)
+  const daAba = jogos.filter(j => abaAtual === "favoritos"
+    ? favoritos.has(chaveJogo(j))
+    : chaveDiaBR(j.data) === diaAlvo);
+  const comps = [...new Set(daAba.map(j => j.comp).filter(Boolean))].sort();
+  if (compSelecionada && !comps.includes(compSelecionada)) compSelecionada = "";
+  document.getElementById("campeonatos").innerHTML =
+    `<button class="${compSelecionada ? "" : "ativo"}" onclick="selecionarComp('')">Todos</button>` +
+    comps.map(c =>
+      `<button class="${c === compSelecionada ? "ativo" : ""}" onclick="selecionarComp('${c.replace(/'/g, "\\'")}')">${escapar(c)}</button>`
+    ).join("");
+
+  const doDia = daAba
+    .filter(j => !compSelecionada || j.comp === compSelecionada)
     .filter(j => !termoBusca || normalizarNome(
       j.jogo + " " + (j.comp || "") + " " + j.canais.map(c => c.nome).join(" ")
     ).includes(termoBusca))
@@ -375,6 +398,11 @@ document.getElementById("aba-favoritos").onclick = () => {
   document.getElementById("aba-amanha").className = "";
   renderizar();
 };
+
+function selecionarComp(comp) {
+  compSelecionada = compSelecionada === comp ? "" : comp;
+  renderizar();
+}
 
 const campoBusca = document.getElementById("busca");
 const botaoLimpar = document.getElementById("busca-limpar");
