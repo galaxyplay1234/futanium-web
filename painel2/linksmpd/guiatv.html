@@ -42,12 +42,19 @@
     cursor: pointer; display: none; align-items: center; justify-content: center;
   }
   .card {
+    position: relative;
     display: flex; align-items: center; gap: 14px;
     background: #ffffff;
     border: 1px solid #dde5ef; border-radius: 16px;
     padding: 14px 16px; margin-bottom: 10px;
     box-shadow: 0 4px 14px rgba(23,35,58,.06);
   }
+  .estrela {
+    position: absolute; top: 8px; right: 10px;
+    border: 0; background: transparent; cursor: pointer;
+    font-size: 20px; line-height: 1; color: #c3cedd; padding: 2px;
+  }
+  .estrela.ativa { color: #f59e0b; }
   .hora { text-align: center; min-width: 62px; }
   .hora .br { font-size: 20px; font-weight: 800; color: #17233a; line-height: 1.1; }
   .hora .pt { font-size: 11px; color: #7a8aa0; margin-top: 2px; }
@@ -92,6 +99,7 @@
   <div class="abas">
     <button id="aba-hoje" class="ativo">Hoje</button>
     <button id="aba-amanha">Amanhã</button>
+    <button id="aba-favoritos">⭐ Favoritos</button>
   </div>
 
   <div class="busca">
@@ -116,6 +124,13 @@ const TZ_PT = "Europe/Lisbon";
 let abaAtual = "hoje";
 let jogos = [];
 let termoBusca = "";
+let favoritos = new Set(JSON.parse(localStorage.getItem("guia-tv-favoritos") || "[]"));
+function chaveJogo(j) { return chaveDiaBR(j.data) + "|" + normalizarNome(j.jogo); }
+function alternarFavorito(chave) {
+  if (favoritos.has(chave)) favoritos.delete(chave); else favoritos.add(chave);
+  localStorage.setItem("guia-tv-favoritos", JSON.stringify([...favoritos]));
+  renderizar();
+}
 
 /* Converte "2026-12-16T20:45:00" na hora do fuso dado para Date real */
 function horaLocalParaDate(iso, tz) {
@@ -196,7 +211,7 @@ const LOGOS = {
   "Canal GOL BR": "https://unavatar.io/youtube/canalgolbrasil",
   "FPF TV": "https://unavatar.io/youtube/TVFPFPE",
   "Link Alviverde": "https://unavatar.io/youtube/LINKALVIVERDE",
-  "Canal Zico": "https://unavatar.io/youtube/CanalZico",
+  "Canal Zico": "https://unavatar.io/youtube/CanalZico10",
   "ge TV": "https://unavatar.io/youtube/getv",
   "SportyNet": "https://unavatar.io/youtube/SportyNetBrasil",
   "Record News": W("Record News logo 2023.svg"),
@@ -237,7 +252,9 @@ function renderizar() {
   const diaAlvo = abaAtual === "hoje" ? hojeBR : amanhaBR;
 
   const doDia = jogos
-    .filter(j => chaveDiaBR(j.data) === diaAlvo)
+    .filter(j => abaAtual === "favoritos"
+      ? favoritos.has(chaveJogo(j))
+      : chaveDiaBR(j.data) === diaAlvo)
     .filter(j => !termoBusca || normalizarNome(
       j.jogo + " " + (j.comp || "") + " " + j.canais.map(c => c.nome).join(" ")
     ).includes(termoBusca))
@@ -246,7 +263,9 @@ function renderizar() {
   if (!doDia.length) {
     lista.innerHTML = '<div class="vazio">' + (termoBusca
       ? "Nenhum jogo encontrado nessa pesquisa."
-      : "Nenhum jogo " + (abaAtual === "hoje" ? "hoje" : "amanhã") + " por enquanto.") + "</div>";
+      : abaAtual === "favoritos"
+        ? "Nenhum favorito ainda. Toca na estrelinha de um jogo pra guardar aqui."
+        : "Nenhum jogo " + (abaAtual === "hoje" ? "hoje" : "amanhã") + " por enquanto.") + "</div>";
     return;
   }
 
@@ -257,8 +276,10 @@ function renderizar() {
     ).join("");
     const horaPT = j.pais !== "BR"
       ? `<div class="pt">${fmtHora(j.data, TZ_PT)} 🇵🇹</div>` : "";
+    const fav = favoritos.has(chaveJogo(j));
     return `
       <div class="card">
+        <button class="estrela${fav ? " ativa" : ""}" onclick="alternarFavorito('${chaveJogo(j)}')" aria-label="Favoritar">${fav ? "★" : "☆"}</button>
         <div class="hora">
           <div class="br">${fmtHora(j.data, TZ_BR)}</div>
           ${horaPT}
@@ -337,12 +358,21 @@ document.getElementById("aba-hoje").onclick = () => {
   abaAtual = "hoje";
   document.getElementById("aba-hoje").className = "ativo";
   document.getElementById("aba-amanha").className = "";
+  document.getElementById("aba-favoritos").className = "";
   renderizar();
 };
 document.getElementById("aba-amanha").onclick = () => {
   abaAtual = "amanha";
   document.getElementById("aba-amanha").className = "ativo";
   document.getElementById("aba-hoje").className = "";
+  document.getElementById("aba-favoritos").className = "";
+  renderizar();
+};
+document.getElementById("aba-favoritos").onclick = () => {
+  abaAtual = "favoritos";
+  document.getElementById("aba-favoritos").className = "ativo";
+  document.getElementById("aba-hoje").className = "";
+  document.getElementById("aba-amanha").className = "";
   renderizar();
 };
 
