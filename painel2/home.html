@@ -252,18 +252,87 @@ class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
     <div id="tab-addgame" class="tab-content hidden">
       <h2 id="form-title" class="text-lg sm:text-xl font-semibold mb-4">Adicionar Jogo</h2>
       <form id="game-form" class="flex flex-col gap-2 mb-4">
-        <select id="game-champ" 
-                class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
-          <option value="">Selecione o Campeonato</option>
-        </select>
-        <select id="game-home-team" 
-                class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
-          <option value="">Selecione o Time da Casa</option>
-        </select>
-        <select id="game-away-team" 
-                class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
-          <option value="">Selecione o Time Visitante</option>
-        </select>
+        <div class="flex items-center gap-2">
+          <div class="flex-1 min-w-0">
+            <select id="game-champ"
+                    class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option value="">Selecione o Campeonato</option>
+            </select>
+          </div>
+          <button type="button" onclick="editSelectedChamp()"
+            class="w-[30px] h-[30px] min-w-[30px] flex-shrink-0 flex items-center justify-center bg-blue-500 text-white rounded-lg hover:bg-blue-600">
+            <i class="fa-solid fa-pen-to-square text-sm"></i>
+          </button>
+          <button type="button" onclick="openInlineChampAdd()"
+            class="w-[30px] h-[30px] min-w-[30px] flex-shrink-0 flex items-center justify-center bg-green-600 text-white rounded-lg hover:bg-green-700">
+            <i class="fa-solid fa-plus text-sm"></i>
+          </button>
+        </div>
+        <div id="inline-champ-editor" class="hidden bg-white border rounded-lg p-4 shadow">
+          <h3 class="font-semibold text-lg mb-3">Adicionar novo campeonato</h3>
+          <textarea id="inline-champ-name" rows="1" placeholder="Nome do campeonato"
+            class="w-full p-2 border rounded resize-none overflow-hidden mb-2"></textarea>
+          <textarea id="inline-champ-logo" rows="1" placeholder="URL da logo"
+            class="w-full p-2 border rounded resize-none overflow-hidden mb-3"></textarea>
+          <div class="flex gap-2">
+            <button type="button" onclick="saveInlineChamp()" class="bg-green-600 text-white px-4 py-2 rounded w-full">Adicionar</button>
+            <button type="button" onclick="cancelInlineChamp()" class="bg-gray-500 text-white px-4 py-2 rounded w-full">Cancelar</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex-1 min-w-0">
+            <select id="game-home-team"
+                    class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option value="">Selecione o Time da Casa</option>
+            </select>
+          </div>
+          <button type="button" onclick="editSelectedTeam('game-home-team')"
+            class="w-[30px] h-[30px] min-w-[30px] flex-shrink-0 flex items-center justify-center bg-blue-500 text-white rounded-lg hover:bg-blue-600">
+            <i class="fa-solid fa-pen-to-square text-sm"></i>
+          </button>
+          <button type="button" onclick="openInlineTeamAdd('game-home-team')"
+            class="w-[30px] h-[30px] min-w-[30px] flex-shrink-0 flex items-center justify-center bg-green-600 text-white rounded-lg hover:bg-green-700">
+            <i class="fa-solid fa-plus text-sm"></i>
+          </button>
+        </div>
+        <div id="inline-home-team-editor" class="hidden bg-white border rounded-lg p-4 shadow">
+          <h3 class="font-semibold text-lg mb-3">Adicionar novo time</h3>
+          <textarea id="inline-home-team-name" rows="1" placeholder="Nome do time"
+            class="w-full p-2 border rounded resize-none overflow-hidden mb-2"></textarea>
+          <textarea id="inline-home-team-logo" rows="1" placeholder="URL do escudo"
+            class="w-full p-2 border rounded resize-none overflow-hidden mb-3"></textarea>
+          <div class="flex gap-2">
+            <button type="button" onclick="saveInlineTeam('game-home-team')" class="bg-green-600 text-white px-4 py-2 rounded w-full">Adicionar</button>
+            <button type="button" onclick="cancelInlineTeam('game-home-team')" class="bg-gray-500 text-white px-4 py-2 rounded w-full">Cancelar</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex-1 min-w-0">
+            <select id="game-away-team"
+                    class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option value="">Selecione o Time Visitante</option>
+            </select>
+          </div>
+          <button type="button" onclick="editSelectedTeam('game-away-team')"
+            class="w-[30px] h-[30px] min-w-[30px] flex-shrink-0 flex items-center justify-center bg-blue-500 text-white rounded-lg hover:bg-blue-600">
+            <i class="fa-solid fa-pen-to-square text-sm"></i>
+          </button>
+          <button type="button" onclick="openInlineTeamAdd('game-away-team')"
+            class="w-[30px] h-[30px] min-w-[30px] flex-shrink-0 flex items-center justify-center bg-green-600 text-white rounded-lg hover:bg-green-700">
+            <i class="fa-solid fa-plus text-sm"></i>
+          </button>
+        </div>
+        <div id="inline-away-team-editor" class="hidden bg-white border rounded-lg p-4 shadow">
+          <h3 class="font-semibold text-lg mb-3">Adicionar novo time</h3>
+          <textarea id="inline-away-team-name" rows="1" placeholder="Nome do time"
+            class="w-full p-2 border rounded resize-none overflow-hidden mb-2"></textarea>
+          <textarea id="inline-away-team-logo" rows="1" placeholder="URL do escudo"
+            class="w-full p-2 border rounded resize-none overflow-hidden mb-3"></textarea>
+          <div class="flex gap-2">
+            <button type="button" onclick="saveInlineTeam('game-away-team')" class="bg-green-600 text-white px-4 py-2 rounded w-full">Adicionar</button>
+            <button type="button" onclick="cancelInlineTeam('game-away-team')" class="bg-gray-500 text-white px-4 py-2 rounded w-full">Cancelar</button>
+          </div>
+        </div>
         <input id="game-time" type="text" placeholder="Hora do Jogo (ex: 19:00)" 
                class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
 
@@ -3943,6 +4012,126 @@ document.querySelector(
     .getElementById(
       "inline-button-capture"
     ).value = "false";
+};
+
+
+// ===== Adicionar/editar campeonato e time direto no campo =====
+let currentInlineChampId = null;
+const currentInlineTeamIds = {};
+
+function abrirEditorInline(prefix, titulo, botao, name, logo) {
+  const editor = document.getElementById(prefix + "-editor");
+  editor.querySelector("h3").innerText = titulo;
+  editor.querySelector("button").innerText = botao;
+  const nameEl = document.getElementById(prefix + "-name");
+  const logoEl = document.getElementById(prefix + "-logo");
+  nameEl.value = name || "";
+  logoEl.value = logo || "";
+  autoResizeTextarea(nameEl);
+  autoResizeTextarea(logoEl);
+  editor.classList.remove("hidden");
+  editor.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+window.openInlineChampAdd = function() {
+  currentInlineChampId = null;
+  abrirEditorInline("inline-champ", "Adicionar novo campeonato", "Adicionar", "", "");
+};
+
+window.editSelectedChamp = function() {
+  const selected = document.getElementById("game-champ").value;
+  if (!selected) { alert("Selecione um campeonato"); return; }
+  const champ = champsMemory.find(c => c.name === selected);
+  if (!champ) { alert("Campeonato não encontrado"); return; }
+  currentInlineChampId = champ.id;
+  abrirEditorInline("inline-champ", "Editar Campeonato", "Atualizar", champ.name, champ.logo);
+};
+
+window.saveInlineChamp = async function() {
+  const name = document.getElementById("inline-champ-name").value.trim();
+  const logo = document.getElementById("inline-champ-logo").value.trim();
+  if (!name || !logo) { alert("Preencha o nome e a logo do campeonato."); return; }
+  try {
+    if (currentInlineChampId) {
+      await apiRequest(`/api/championships/${currentInlineChampId}`, {
+        method: "PUT", body: JSON.stringify({ name, logo })
+      });
+      const index = champsMemory.findIndex(c => c.id === currentInlineChampId);
+      if (index !== -1) { champsMemory[index].name = name; champsMemory[index].logo = logo; }
+    } else {
+      const result = await apiRequest("/api/championships", {
+        method: "POST", body: JSON.stringify({ name, logo })
+      });
+      champsMemory.push({ id: result.id, name, logo });
+    }
+    await loadChamps();
+    $("#game-champ").val(name).trigger("change");
+    cancelInlineChamp();
+  } catch (error) {
+    console.error("Erro ao salvar campeonato:", error);
+    alert("Erro ao salvar campeonato: " + error.message);
+  }
+};
+
+window.cancelInlineChamp = function() {
+  currentInlineChampId = null;
+  document.getElementById("inline-champ-editor").classList.add("hidden");
+  document.getElementById("inline-champ-name").value = "";
+  document.getElementById("inline-champ-logo").value = "";
+};
+
+function prefixoTime(selectId) {
+  return selectId === "game-home-team" ? "inline-home-team" : "inline-away-team";
+}
+
+window.openInlineTeamAdd = function(selectId) {
+  currentInlineTeamIds[selectId] = null;
+  abrirEditorInline(prefixoTime(selectId), "Adicionar novo time", "Adicionar", "", "");
+};
+
+window.editSelectedTeam = function(selectId) {
+  const selected = document.getElementById(selectId).value;
+  if (!selected) { alert("Selecione um time"); return; }
+  const team = teamsMemory.find(t => t.name === selected);
+  if (!team) { alert("Time não encontrado"); return; }
+  currentInlineTeamIds[selectId] = team.id;
+  abrirEditorInline(prefixoTime(selectId), "Editar Time", "Atualizar", team.name, team.logo);
+};
+
+window.saveInlineTeam = async function(selectId) {
+  const prefix = prefixoTime(selectId);
+  const name = document.getElementById(prefix + "-name").value.trim();
+  const logo = document.getElementById(prefix + "-logo").value.trim();
+  if (!name || !logo) { alert("Preencha o nome e o escudo do time."); return; }
+  try {
+    const editId = currentInlineTeamIds[selectId];
+    if (editId) {
+      await apiRequest(`/api/teams/${editId}`, {
+        method: "PUT", body: JSON.stringify({ name, logo })
+      });
+      const index = teamsMemory.findIndex(t => t.id === editId);
+      if (index !== -1) { teamsMemory[index].name = name; teamsMemory[index].logo = logo; }
+    } else {
+      const result = await apiRequest("/api/teams", {
+        method: "POST", body: JSON.stringify({ name, logo })
+      });
+      teamsMemory.push({ id: result.id, name, logo });
+    }
+    await loadTeams();
+    $("#" + selectId).val(name).trigger("change");
+    cancelInlineTeam(selectId);
+  } catch (error) {
+    console.error("Erro ao salvar time:", error);
+    alert("Erro ao salvar time: " + error.message);
+  }
+};
+
+window.cancelInlineTeam = function(selectId) {
+  const prefix = prefixoTime(selectId);
+  currentInlineTeamIds[selectId] = null;
+  document.getElementById(prefix + "-editor").classList.add("hidden");
+  document.getElementById(prefix + "-name").value = "";
+  document.getElementById(prefix + "-logo").value = "";
 };
 
 // Ativa busca nos selects
