@@ -269,7 +269,10 @@ class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
           </button>
         </div>
         <div id="inline-champ-editor" class="hidden bg-white border rounded-lg p-4 shadow">
-          <h3 class="font-semibold text-lg mb-3">Adicionar novo campeonato</h3>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-lg">Adicionar novo campeonato</h3>
+            <button type="button" onclick="colarLinkInline('inline-champ')" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">Colar</button>
+          </div>
           <textarea id="inline-champ-name" rows="1" placeholder="Nome do campeonato"
             class="w-full p-2 border rounded resize-none overflow-hidden mb-2"></textarea>
           <textarea id="inline-champ-logo" rows="1" placeholder="URL da logo"
@@ -296,7 +299,10 @@ class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
           </button>
         </div>
         <div id="inline-home-team-editor" class="hidden bg-white border rounded-lg p-4 shadow">
-          <h3 class="font-semibold text-lg mb-3">Adicionar novo time</h3>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-lg">Adicionar novo time</h3>
+            <button type="button" onclick="colarLinkInline('inline-home-team')" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">Colar</button>
+          </div>
           <textarea id="inline-home-team-name" rows="1" placeholder="Nome do time"
             class="w-full p-2 border rounded resize-none overflow-hidden mb-2"></textarea>
           <textarea id="inline-home-team-logo" rows="1" placeholder="URL do escudo"
@@ -323,7 +329,10 @@ class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
           </button>
         </div>
         <div id="inline-away-team-editor" class="hidden bg-white border rounded-lg p-4 shadow">
-          <h3 class="font-semibold text-lg mb-3">Adicionar novo time</h3>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-lg">Adicionar novo time</h3>
+            <button type="button" onclick="colarLinkInline('inline-away-team')" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">Colar</button>
+          </div>
           <textarea id="inline-away-team-name" rows="1" placeholder="Nome do time"
             class="w-full p-2 border rounded resize-none overflow-hidden mb-2"></textarea>
           <textarea id="inline-away-team-logo" rows="1" placeholder="URL do escudo"
@@ -4022,16 +4031,38 @@ const currentInlineTeamIds = {};
 function abrirEditorInline(prefix, titulo, botao, name, logo) {
   const editor = document.getElementById(prefix + "-editor");
   editor.querySelector("h3").innerText = titulo;
-  editor.querySelector("button").innerText = botao;
+  editor.querySelector("button[onclick^='saveInline']").innerText = botao;
   const nameEl = document.getElementById(prefix + "-name");
   const logoEl = document.getElementById(prefix + "-logo");
   nameEl.value = name || "";
   logoEl.value = logo || "";
+  editor.classList.remove("hidden");
   autoResizeTextarea(nameEl);
   autoResizeTextarea(logoEl);
-  editor.classList.remove("hidden");
+  setTimeout(() => {
+    autoResizeTextarea(nameEl);
+    autoResizeTextarea(logoEl);
+  }, 50);
   editor.scrollIntoView({ behavior: "smooth", block: "center" });
 }
+
+window.colarLinkInline = async function(prefix) {
+  const campo = document.getElementById(prefix + "-logo");
+  if (!campo) { alert("Campo de logo não encontrado."); return; }
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      throw new Error("Clipboard não disponível");
+    }
+    const texto = await navigator.clipboard.readText();
+    if (!texto) { alert("Não existe texto copiado."); return; }
+    campo.value = texto.trim();
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
+    campo.dispatchEvent(new Event("change", { bubbles: true }));
+    campo.focus();
+  } catch (erro) {
+    alert("O navegador bloqueou o acesso à área de transferência. Verifique se a página está aberta em HTTPS e permita o acesso.");
+  }
+};
 
 window.openInlineChampAdd = function() {
   currentInlineChampId = null;
@@ -4930,6 +4961,12 @@ setupAutoResize("team-name");
 setupAutoResize("team-logo");
 setupAutoResize("inline-button-name");
 setupAutoResize("inline-button-link");
+setupAutoResize("inline-champ-name");
+setupAutoResize("inline-champ-logo");
+setupAutoResize("inline-home-team-name");
+setupAutoResize("inline-home-team-logo");
+setupAutoResize("inline-away-team-name");
+setupAutoResize("inline-away-team-logo");
 
 window.moveChannel = function(position, direction){
 
