@@ -140,10 +140,16 @@ let termoBusca = "";
 let compSelecionada = "";
 let favoritos = new Set(JSON.parse(localStorage.getItem("guia-tv-favoritos") || "[]"));
 function chaveJogo(j) { return chaveDiaBR(j.data) + "|" + normalizarNome(j.jogo); }
-function alternarFavorito(chave) {
+function alternarFavorito(chave, botao) {
   if (favoritos.has(chave)) favoritos.delete(chave); else favoritos.add(chave);
   localStorage.setItem("guia-tv-favoritos", JSON.stringify([...favoritos]));
-  renderizar();
+  // Só troca a estrelinha, sem redesenhar a lista toda
+  // (redesenhar fazia os logos dos canais piscarem).
+  // Na aba Favoritos, desfavoritar precisa tirar o card da tela.
+  if (abaAtual === "favoritos" || !botao) { renderizar(); return; }
+  const fav = favoritos.has(chave);
+  botao.textContent = fav ? "★" : "☆";
+  botao.classList.toggle("ativa", fav);
 }
 
 /* Converte "2026-12-16T20:45:00" na hora do fuso dado para Date real */
@@ -238,6 +244,7 @@ const LOGOS = {
   "Canal GOAT": "https://unavatar.io/youtube/canalgoatbr",
   "GOAT": "https://unavatar.io/youtube/canalgoatbr",
   "SportyNet": "https://unavatar.io/youtube/SportyNetBrasil",
+  "YouTube Indian Super League": "https://unavatar.io/youtube/IndianSuperLeague",
   "Xsports": "https://unavatar.io/youtube/xsports.brasil",
   "X Sports": "https://unavatar.io/youtube/xsports.brasil",
 };
@@ -248,7 +255,7 @@ function logoCanal(c) {
      Ex.: "YouTube canalgoatbr", "YouTube canalgolbrasil",
      "YouTube LINKALVIVERDE", "YouTube cazetv" */
   const yt = nome.match(/youtube\s+@?([\w.-]+)/i);
-  if (yt) {
+  if (yt && !LOGOS[nome]) {
     return `<img class="redondo" src="https://unavatar.io/youtube/${yt[1]}"
       alt="" loading="lazy" onerror="this.outerHTML='${bandeira}'">`;
   }
@@ -306,7 +313,7 @@ function renderizar() {
     const fav = favoritos.has(chaveJogo(j));
     return `
       <div class="card">
-        <button class="estrela${fav ? " ativa" : ""}" onclick="alternarFavorito('${chaveJogo(j)}')" aria-label="Favoritar">${fav ? "★" : "☆"}</button>
+        <button class="estrela${fav ? " ativa" : ""}" onclick="alternarFavorito('${chaveJogo(j)}', this)" aria-label="Favoritar">${fav ? "★" : "☆"}</button>
         <div class="hora">
           <div class="br">${fmtHora(j.data, TZ_BR)}</div>
           ${horaPT}
