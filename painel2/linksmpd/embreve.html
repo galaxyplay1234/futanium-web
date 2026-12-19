@@ -119,10 +119,12 @@ body {
 @media (orientation: landscape) and (max-height: 500px) {
   body {
     padding: 10px;
+    height: 100dvh;
+    min-height: 100dvh;
   }
 
   .container {
-    max-width: 720px;
+    max-width: 900px;
   }
 
   .card {
@@ -130,6 +132,7 @@ body {
     grid-template-columns: 1fr 1fr;
     column-gap: 15px;
     align-items: center;
+    height: calc(100dvh - 20px);
     max-height: calc(100dvh - 20px);
   }
 
