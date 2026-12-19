@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -126,21 +125,6 @@ body {
     font-size: 17px;
   }
 }
-
-/* ======================================
-   PLAYER DENTRO DA PAGINA EMBREVE
-====================================== */
-
-#canalFrame {
-  display: none;
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: #000;
-  z-index: 9999;
-}
 </style>
 </head>
 
@@ -180,13 +164,6 @@ body {
 
 </div>
 
-<!-- CANAL ABRE DENTRO DA PAGINA -->
-<iframe
-  id="canalFrame"
-  allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-  allowfullscreen
-></iframe>
-
 <script>
 // ======================================
 // CONFIGURAÇÕES
@@ -212,7 +189,6 @@ const imagemEl = document.getElementById("imagem");
 const nomeEl = document.getElementById("nome");
 const descricaoEl = document.getElementById("descricao");
 const erroEl = document.getElementById("erro");
-const canalFrame = document.getElementById("canalFrame");
 
 // ======================================
 // PEGAR ID DA URL
@@ -300,7 +276,7 @@ function atualizarTela(evento) {
 }
 
 // ======================================
-// ABRIR CANAL DENTRO DO EMBREVE
+// ABRIR CANAL NA MESMA PÁGINA
 // ======================================
 
 function redirecionarParaCanal(evento) {
@@ -328,14 +304,8 @@ function redirecionarParaCanal(evento) {
 
   setTimeout(() => {
 
-    // Esconde a tela EM BREVE
-    document.querySelector(".container").style.display = "none";
-
-    // Exibe o iframe ocupando toda a tela
-    canalFrame.style.display = "block";
-
-    // Carrega o canal dentro da própria página
-    canalFrame.src = url.toString();
+    // Carrega o canal na mesma página, sem nova guia
+    window.location.href = url.toString();
 
   }, 1200);
 
@@ -417,7 +387,7 @@ async function consultarEventos() {
 
     atualizarTela(evento);
 
-    // Se o evento começou, abre o canal no iframe.
+    // Se o evento começou, abre o canal na mesma página.
     if (estaAoVivo(evento)) {
       redirecionarParaCanal(evento);
     }
