@@ -715,7 +715,9 @@ function renderizarEmBreve() {
 
     const info = document.createElement("div");
     info.className = "info";
-    info.textContent = evento.status || "EM BREVE";
+    info.textContent =
+  (evento.displayText ? evento.displayText + " • " : "") +
+  (evento.status || "EM BREVE");
 
     texto.append(nome, info);
     topo.append(imagem, texto);
