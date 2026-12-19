@@ -116,6 +116,40 @@ body {
   }
 }
 
+@media (orientation: landscape) and (max-height: 500px) {
+  body {
+    padding: 10px;
+  }
+
+  .container {
+    max-width: 720px;
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 15px;
+    align-items: center;
+    max-height: calc(100dvh - 20px);
+  }
+
+  .imagem {
+    grid-row: span 3;
+    height: 100%;
+    max-height: calc(100dvh - 50px);
+  }
+
+  .nome {
+    margin-top: 0;
+    font-size: 17px;
+  }
+
+  .status {
+    margin-top: 12px;
+    padding: 10px;
+  }
+}
+
 @media (max-width: 400px) {
   .imagem {
     height: 190px;
