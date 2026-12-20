@@ -607,12 +607,28 @@ TV
   <div class="flex items-center justify-between mb-3">
   <h3 class="font-semibold text-lg">Editar Botão</h3>
 
-  <button
-    type="button"
-    onclick="colarLinkBotao()"
-    class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">
-    Colar
-  </button>
+  <div class="flex gap-2">
+    <button
+      type="button"
+      onclick="colarLinkBotao()"
+      class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">
+      Colar
+    </button>
+
+    <button
+      type="button"
+      onclick="cancelInlineButtonEdit()"
+      class="bg-gray-500 hover:bg-gray-600 text-white px-3 py-1 rounded text-sm">
+      Cancelar
+    </button>
+
+    <button
+      type="button"
+      onclick="saveInlineButtonEdit()"
+      class="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-sm">
+      Salvar
+    </button>
+  </div>
 </div>
 
   <textarea
@@ -635,24 +651,6 @@ TV
     <option value="true">Sim</option>
 
   </select>
-
-  <div class="flex gap-2">
-
-    <button
-      type="button"
-      onclick="saveInlineButtonEdit()"
-      class="bg-green-600 text-white px-4 py-2 rounded w-full">
-      Atualizar
-    </button>
-
-    <button
-      type="button"
-      onclick="cancelInlineButtonEdit()"
-      class="bg-gray-500 text-white px-4 py-2 rounded w-full">
-      Cancelar
-    </button>
-
-  </div>
 
 </div>
 
@@ -3872,7 +3870,7 @@ document.querySelector(
 
 document.querySelector(
   "#inline-button-editor button[onclick='saveInlineButtonEdit()']"
-).innerText = "Atualizar";
+).innerText = "Salvar";
 
   const nameEl = document.getElementById("inline-button-name");
 const linkEl = document.getElementById("inline-button-link");
@@ -4052,7 +4050,7 @@ document.querySelector(
 
 document.querySelector(
   "#inline-button-editor button[onclick='saveInlineButtonEdit()']"
-).innerText = "Atualizar";
+).innerText = "Salvar";
 
   document
     .getElementById(
