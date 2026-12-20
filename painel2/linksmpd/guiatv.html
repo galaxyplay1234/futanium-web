@@ -347,7 +347,9 @@ function mesmoTime(a, b) {
   ));
 }
 function mesmoJogo(a, b) {
-  if (Math.abs(a.data - b.data) > 5 * 60 * 1000) return false;
+  // 40 min: a hora de Portugal pode ser o começo da transmissão,
+  // até meia hora antes do apito que o Brasil mostra.
+  if (Math.abs(a.data - b.data) > 40 * 60 * 1000) return false;
   const [a1, a2] = a.jogo.split(/\s+x\s+/i);
   const [b1, b2] = b.jogo.split(/\s+x\s+/i);
   if (!a2 || !b2) return normalizarNome(a.jogo) === normalizarNome(b.jogo);
