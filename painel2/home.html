@@ -1884,9 +1884,14 @@ channelSelectionOrder = [...currentValues];
       usage.forEach(u => {
         const usageLabel = document.createElement("span");
         usageLabel.className =
-          "inline-block mt-0.5 mr-1 px-1.5 py-px rounded-full " +
-          "border text-[10px] leading-tight " + cores[u.status];
-        usageLabel.textContent = `${u.texto} • ${u.status}`;
+          "block mt-0.5 text-[10px] text-gray-400 leading-tight";
+        usageLabel.textContent = u.texto + " ";
+        const statusLabel = document.createElement("span");
+        statusLabel.className =
+          "inline-block px-1.5 py-px rounded-full border " +
+          "text-[10px] leading-tight " + cores[u.status];
+        statusLabel.textContent = u.status;
+        usageLabel.appendChild(statusLabel);
         usageBox.appendChild(usageLabel);
       });
       nameBox.appendChild(usageBox);
