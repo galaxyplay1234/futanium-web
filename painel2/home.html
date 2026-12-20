@@ -1822,11 +1822,30 @@ channelSelectionOrder = [...currentValues];
         g.away?.toLowerCase() === "aviso") return;
     const hora = String(g.time || "")
       .replace(":", "h").replace(/h00$/, "h");
+
+    // Status do jogo: ao vivo, encerrado ou em breve
+    const [ano, mes, dia] = String(g.date || "").split("-").map(Number);
+    const [hh, mm] = String(g.time || "").replace("h", ":")
+      .split(":").map(v => parseInt(v) || 0);
+    const inicioJogo = new Date(ano, mes - 1, dia, hh, mm, 0);
+    const agoraSP = new Date(
+      new Date().toLocaleString("en-US", {
+        timeZone: "America/Sao_Paulo"
+      })
+    );
+    const minutos = (agoraSP - inicioJogo) / 60000;
+    const duracao =
+      String(g.champ || "").toLowerCase().includes("nba") ? 160 : 130;
+    const status =
+      minutos < 0 ? "em breve" :
+      minutos < duracao ? "ao vivo" : "encerrado";
+
     (g.channels || []).forEach(c => {
       if (!c.url) return;
-      (usageByLink[c.url] ||= []).push(
-        `${hora} - ${g.home} x ${g.away}`
-      );
+      (usageByLink[c.url] ||= []).push({
+        texto: `${hora} - ${g.home} x ${g.away}`,
+        status
+      });
     });
   });
 
@@ -1855,11 +1874,22 @@ channelSelectionOrder = [...currentValues];
 
     const usage = usageByLink[button.link];
     if (usage && usage.length) {
-      const usageLabel = document.createElement("span");
-      usageLabel.className =
-        "block text-[10px] text-gray-400 leading-tight";
-      usageLabel.textContent = usage.join("  •  ");
-      nameBox.appendChild(usageLabel);
+      const usageBox = document.createElement("span");
+      usageBox.className = "block leading-tight";
+      const cores = {
+        "ao vivo": "border-red-300 bg-red-50 text-red-600",
+        "encerrado": "border-gray-300 bg-gray-100 text-gray-500",
+        "em breve": "border-blue-300 bg-blue-50 text-blue-600"
+      };
+      usage.forEach(u => {
+        const usageLabel = document.createElement("span");
+        usageLabel.className =
+          "inline-block mt-0.5 mr-1 px-1.5 py-px rounded-full " +
+          "border text-[10px] leading-tight " + cores[u.status];
+        usageLabel.textContent = `${u.texto} • ${u.status}`;
+        usageBox.appendChild(usageLabel);
+      });
+      nameBox.appendChild(usageBox);
     }
 
     const channelLabel = document.createElement("span");
