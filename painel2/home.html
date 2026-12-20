@@ -1810,6 +1810,26 @@ channelSelectionOrder = [...currentValues];
   searchInput.value = "";
   clearSearch.classList.add("hidden");
 
+  // Onde cada botão já está usado nos jogos da data do formulário
+  // (só para mostrar a descriçãozinha embaixo do nome)
+  const pickerDate =
+    document.getElementById("game-date")?.value || getTodaySP();
+  const usageByLink = {};
+  (gamesMemory || []).forEach(g => {
+    if (g.date !== pickerDate) return;
+    if (currentEditId && g.id === currentEditId) return;
+    if (g.home?.toLowerCase() === "aviso" &&
+        g.away?.toLowerCase() === "aviso") return;
+    const hora = String(g.time || "")
+      .replace(":", "h").replace(/h00$/, "h");
+    (g.channels || []).forEach(c => {
+      if (!c.url) return;
+      (usageByLink[c.url] ||= []).push(
+        `${hora} - ${g.home} x ${g.away}`
+      );
+    });
+  });
+
   // Cria cada canal
   function createChannelRow(button) {
 
@@ -1826,8 +1846,21 @@ channelSelectionOrder = [...currentValues];
     checkbox.checked = currentValues.includes(button.link);
 
     const name = document.createElement("span");
-    name.className = "text-sm font-medium flex-1";
+    name.className = "text-sm font-medium block";
     name.textContent = button.name;
+
+    const nameBox = document.createElement("span");
+    nameBox.className = "flex-1 min-w-0";
+    nameBox.appendChild(name);
+
+    const usage = usageByLink[button.link];
+    if (usage && usage.length) {
+      const usageLabel = document.createElement("span");
+      usageLabel.className =
+        "block text-[10px] text-gray-400 leading-tight";
+      usageLabel.textContent = usage.join("  •  ");
+      nameBox.appendChild(usageLabel);
+    }
 
     const channelLabel = document.createElement("span");
 
@@ -1839,7 +1872,7 @@ channelLabel.textContent = "";
 channelLabel.dataset.channelLabel = "true";
 
 row.appendChild(checkbox);
-row.appendChild(name);
+row.appendChild(nameBox);
 row.appendChild(channelLabel);
 
     
