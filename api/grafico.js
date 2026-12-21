@@ -71,7 +71,7 @@ async function carregar(){
   const casaId = g.homeCompetitor.id;
   const pontos = new Array(101).fill(0);
   const gols = [];
-  for(const e of (g.events||[])){
+  for(const e of (Array.isArray(g.events)?g.events:[])){
     const minuto = Math.min(100, Math.max(1,
       (e.gameTime||0) + (e.addedTime||0)));
     const peso = PESO[e.eventType && e.eventType.id] ?? 8;
@@ -86,7 +86,9 @@ async function carregar(){
     }
   }
   // chutes do chartEvents, se vierem com minuto
-  for(const c of (g.chartEvents||[])){
+  const chutes = Array.isArray(g.chartEvents) ? g.chartEvents
+    : Object.values(g.chartEvents||{}).flat();
+  for(const c of chutes){
     const minuto = Math.min(100, Math.max(1,
       c.gameTime || c.time || c.minute || 0));
     if(!minuto) continue;
