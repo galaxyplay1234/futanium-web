@@ -3308,40 +3308,81 @@ function desenharGrafico(pontos, gols) {
   </svg>`;
 }
 
-function mostrarGrafico(caixa, widgetUrl) {
+function golsDoJogo(detalhe) {
+  const jogo = detalhe.game || {};
+  const nomes = {};
+  for (const membro of jogo.members || []) {
+    nomes[membro.id] = membro.shortName || membro.name;
+  }
+  const casa = [], fora = [];
+  for (const evento of jogo.events || []) {
+    if (evento.eventType?.id !== 1) continue;
+    const minuto = evento.addedTime
+      ? `${evento.gameTime}+${evento.addedTime}'`
+      : (evento.gameTimeDisplay || `${evento.gameTime}'`);
+    const sufixo = evento.eventType.subTypeId === 3 ? " (P)"
+      : evento.eventType.subTypeId === 2 ? " (GC)" : "";
+    const texto = `⚽ ${nomes[evento.playerId] || ""} ${minuto}${sufixo}`;
+    if (evento.competitorId === jogo.homeCompetitor?.id) casa.push(texto);
+    else fora.push(texto);
+  }
+  return { casa, fora };
+}
+
+function mostrarGrafico(caixa, dados) {
   // Já mostrando esse mesmo gráfico: não recria o iframe,
-  // senão ele recarrega e pisca à toa.
+  // senão ele recarrega e pisca à toa. Só os gols atualizam.
   if (caixa.dataset.graficoPronto === "1" &&
-      caixa.dataset.graficoUrl === widgetUrl) return;
-  caixa.dataset.graficoUrl = widgetUrl;
+      caixa.dataset.graficoUrl === dados.url) {
+    const golsEl = caixa.querySelector("[data-gols]");
+    if (golsEl) golsEl.innerHTML = htmlGols(dados.gols);
+    return;
+  }
+  caixa.dataset.graficoUrl = dados.url;
   caixa.innerHTML =
-    `<iframe src="${widgetUrl}" scrolling="no"
+    `<iframe src="${dados.url}" scrolling="no"
        style="width:100%;height:84px;border:0;overflow:hidden"
-       loading="lazy"></iframe>`;
+       loading="lazy"></iframe>
+     <div data-gols>${htmlGols(dados.gols)}</div>`;
   caixa.dataset.graficoPronto = "1";
 }
+
+function htmlGols(gols) {
+  if (!gols || (!gols.casa.length && !gols.fora.length)) return "";
+  const coluna = (lista, alinhamento) =>
+    `<div style="flex:1;text-align:${alinhamento}">` +
+    lista.map(g => `<div>${g}</div>`).join("") + "</div>";
+  return `<div style="display:flex;gap:12px;font-size:11px;
+      color:#6b7280;line-height:1.5;padding:0 4px 2px">
+    ${coluna(gols.casa, "left")}${coluna(gols.fora, "right")}
+  </div>`;
+}
+
+let golsUltimaBusca = 0;
 
 async function atualizarGraficos() {
   const caixas = document.querySelectorAll("[data-grafico-jogo]");
   if (!caixas.length) return;
-  // A lista é redesenhada a cada 30s: quem já tem gráfico volta do
-  // cache na hora, sem buscar de novo nem piscar esperando a API.
-  const pendentes = [];
+  // Quem já tem gráfico volta do cache na hora, sem piscar.
+  // A busca se repete a cada 60s pra atualizar quem fez os gols.
+  let temPendente = false;
   for (const caixa of caixas) {
-    const url = graficosCache[caixa.dataset.graficoJogo];
-    if (url) mostrarGrafico(caixa, url);
-    else pendentes.push(caixa);
+    const dados = graficosCache[caixa.dataset.graficoJogo];
+    if (dados) mostrarGrafico(caixa, dados);
+    else temPendente = true;
   }
-  if (!pendentes.length) return;
-  if (Date.now() - graficosUltimaBusca < 25000) return;
-  graficosUltimaBusca = Date.now();
+  const agora = Date.now();
+  if (!temPendente && agora - golsUltimaBusca < 60000) return;
+  if (agora - graficosUltimaBusca < 25000) return;
+  graficosUltimaBusca = agora;
+  golsUltimaBusca = agora;
   try {
     // Fonte: 365Scores (API aberta). O gráfico de momentum vem de um
     // widget do SportRadar ligado ao jogo; aqui ele entra embutido.
     // Busca pela data de cada jogo do painel, não só por hoje, pra
     // jogo encerrado de ontem também ganhar gráfico.
     const porData = {};
-    for (const caixa of pendentes) {
+    for (const caixa of caixas) {
       const g = gamesMemory.find(
         j => String(j.id) === caixa.dataset.graficoJogo);
       if (!g?.date) continue;
@@ -3366,8 +3407,12 @@ async function atualizarGraficos() {
         const widget = (detalhe.game?.widgets || [])
           .find(w => w.widgetType === "Momentum");
         if (!widget?.widgetUrl) continue;
-        graficosCache[caixa.dataset.graficoJogo] = widget.widgetUrl;
-        mostrarGrafico(caixa, widget.widgetUrl);
+        const entrada = {
+          url: widget.widgetUrl,
+          gols: golsDoJogo(detalhe),
+        };
+        graficosCache[caixa.dataset.graficoJogo] = entrada;
+        mostrarGrafico(caixa, entrada);
       }
     }
   } catch (e) {
