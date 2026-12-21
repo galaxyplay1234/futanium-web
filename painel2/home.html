@@ -3335,7 +3335,8 @@ function mostrarGrafico(caixa, dados) {
   if (caixa.dataset.graficoPronto === "1" &&
       caixa.dataset.graficoUrl === dados.url) {
     const golsEl = caixa.querySelector("[data-gols]");
-    if (golsEl) golsEl.innerHTML = htmlGols(dados.gols);
+    if (golsEl) golsEl.innerHTML =
+      htmlGols(dados.gols) + htmlStats(dados.stats);
     return;
   }
   caixa.dataset.graficoUrl = dados.url;
@@ -3343,7 +3344,7 @@ function mostrarGrafico(caixa, dados) {
     `<iframe src="${dados.url}" scrolling="no"
        style="width:100%;height:84px;border:0;overflow:hidden"
        loading="lazy"></iframe>
-     <div data-gols>${htmlGols(dados.gols)}</div>`;
+     <div data-gols>${htmlGols(dados.gols)}${htmlStats(dados.stats)}</div>`;
   caixa.dataset.graficoPronto = "1";
 }
 
@@ -3356,6 +3357,31 @@ function htmlGols(gols) {
       color:#6b7280;line-height:1.5;padding:0 4px 2px">
     ${coluna(gols.casa, "left")}${coluna(gols.fora, "right")}
   </div>`;
+}
+
+function htmlStats(stats) {
+  if (!stats) return "";
+  return `<div style="text-align:center;font-size:11px;color:#6b7280;
+      padding:2px 4px 4px">
+    🚩 ${stats.escanteios[0]} - ${stats.escanteios[1]} escanteios
+    &nbsp;·&nbsp; 🟨 ${stats.amarelos[0]} - ${stats.amarelos[1]}
+    &nbsp;·&nbsp; 🟥 ${stats.vermelhos[0]} - ${stats.vermelhos[1]}
+  </div>`;
+}
+
+function statsDoJogo(estatisticas, jogo) {
+  const valor = (id, competitorId) => {
+    const item = (estatisticas.statistics || []).find(
+      e => e.id === id && e.competitorId === competitorId);
+    return item ? item.value : "0";
+  };
+  const casa = jogo.homeCompetitor?.id;
+  const fora = jogo.awayCompetitor?.id;
+  return {
+    escanteios: [valor(8, casa), valor(8, fora)],
+    amarelos: [valor(1, casa), valor(1, fora)],
+    vermelhos: [valor(2, casa), valor(2, fora)],
+  };
 }
 
 let golsUltimaBusca = 0;
@@ -3404,12 +3430,17 @@ async function atualizarGraficos() {
           "https://webws.365scores.com/web/game/?appTypeId=5&langId=29" +
           `&timezoneName=America/Sao_Paulo&gameId=${jogo.id}`);
         const detalhe = await respJogo.json();
+        const respStats = await fetch(
+          "https://webws.365scores.com/web/game/stats/?appTypeId=5&langId=29" +
+          `&timezoneName=America/Sao_Paulo&games=${jogo.id}`);
+        const estatisticas = await respStats.json();
         const widget = (detalhe.game?.widgets || [])
           .find(w => w.widgetType === "Momentum");
         if (!widget?.widgetUrl) continue;
         const entrada = {
           url: widget.widgetUrl,
           gols: golsDoJogo(detalhe),
+          stats: statsDoJogo(estatisticas, detalhe.game || jogo),
         };
         graficosCache[caixa.dataset.graficoJogo] = entrada;
         mostrarGrafico(caixa, entrada);
