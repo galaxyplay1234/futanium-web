@@ -1,86 +1,151 @@
-// Termômetro da partida — vai na pasta api/ do projeto da Vercel
-// (futaniumwebapp), do lado do games.js que já existe lá.
-// O Sofascore barra o IP da Cloudflare e o navegador do painel,
-// mas aceita pedido daqui com o Referer dele mesmo.
-// Uso: /api/grafico?home=Chelsea&away=Aston+Villa&data=2026-12-21
-
-import fetch from "node-fetch";
-
-const HEADERS = {
-  "User-Agent":
-    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15",
-  "Accept": "application/json",
-  "Referer": "https://www.sofascore.com/",
-  "Origin": "https://www.sofascore.com",
-};
-
-function chave(nome) {
-  return String(nome || "")
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase().replace(/[^a-z0-9 ]/g, " ")
-    .split(" ")
-    .filter(p => p && !/^(fc|sc|ec|ac|cd|ud|rc|cf|sl|as|fk|sk|de|do|da|al|club|bilbao)$/.test(p))
-    .join(" ");
-}
-
-function mesmoTime(a, b) {
-  const ca = chave(a), cb = chave(b);
-  if (!ca || !cb) return false;
-  if (ca === cb) return true;
-  const pa = ca.split(" "), pb = cb.split(" ");
-  return pa.every(p => pb.includes(p)) || pb.every(p => pa.includes(p));
-}
+// Teste: gráfico de barrinhas desenhado por nós, no estilo antigo
+// do Sofascore, calculado dos eventos do 365Scores.
+// Publicar por cima do api/grafico.js e abrir:
+// /api/grafico?home=Famalicao&away=Porto&data=21/12/2026
 
 export default async function handler(req, res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "public, max-age=60");
-  try {
-    const home = req.query.home || "";
-    const away = req.query.away || "";
-    const data = req.query.data || "";
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  const home = req.query.home || "Famalicao";
+  const away = req.query.away || "Porto";
+  const data = req.query.data || "21/12/2026";
+  res.status(200).send(`<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gráfico de pressão — teste</title>
+<style>
+  body{font-family:-apple-system,system-ui,sans-serif;margin:16px;color:#111}
+  h1{font-size:17px;margin:0 0 4px}
+  #info{color:#666;font-size:13px;margin-bottom:12px}
+  #grafico{width:100%;height:auto;display:block}
+</style></head><body>
+<h1 id="titulo">Carregando…</h1>
+<div id="info"></div>
+<svg id="grafico" viewBox="0 0 720 220"></svg>
+<script>
+const HOME = ${JSON.stringify(home)};
+const AWAY = ${JSON.stringify(away)};
+const DATA = ${JSON.stringify(data)};
+const BASE = "https://webws.365scores.com/web";
+const PARAMS = "appTypeId=5&langId=29&timezoneName=America/Sao_Paulo";
 
-    // Ao vivo primeiro; se não achar, os jogos do dia (encerrado
-    // também ganha gráfico).
-    let eventos = [];
-    const resp = await fetch(
-      "https://www.sofascore.com/api/v1/sport/football/events/live",
-      { headers: HEADERS });
-    if (!resp.ok) throw new Error("Sofascore live: " + resp.status);
-    eventos = (await resp.json()).events || [];
+function chave(nome){
+  return String(nome||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")
+    .toLowerCase().replace(/[^a-z0-9 ]/g," ").split(" ")
+    .filter(p=>p && !/^(fc|sc|ec|ac|cd|ud|rc|cf|sl|as|fk|sk|de|do|da|al|club|bilbao)$/.test(p))
+    .join(" ");
+}
+function mesmo(a,b){
+  const ca=chave(a), cb=chave(b);
+  if(!ca||!cb) return false;
+  if(ca===cb) return true;
+  const pa=ca.split(" "), pb=cb.split(" ");
+  return pa.every(p=>pb.includes(p)) || pb.every(p=>pa.includes(p));
+}
 
-    let evento = eventos.find(e =>
-      mesmoTime(e.homeTeam?.name, home) &&
-      mesmoTime(e.awayTeam?.name, away));
+async function carregar(){
+  const resp = await fetch(BASE+"/games/?"+PARAMS+
+    "&startDate="+DATA+"&endDate="+DATA);
+  const dados = await resp.json();
+  const nomes = c => [c&&c.name, c&&c.shortName, c&&c.longName];
+  const jogo = (dados.games||[]).find(j =>
+    nomes(j.homeCompetitor).some(n=>mesmo(n,HOME)) &&
+    nomes(j.awayCompetitor).some(n=>mesmo(n,AWAY)));
+  if(!jogo){ document.getElementById("titulo").textContent =
+    "Jogo não achado: "+HOME+" x "+AWAY; return; }
 
-    if (!evento && /^\d{4}-\d{2}-\d{2}$/.test(data)) {
-      const respDia = await fetch(
-        "https://www.sofascore.com/api/v1/sport/football/" +
-        `scheduled-events/${data}`,
-        { headers: HEADERS });
-      if (respDia.ok) {
-        eventos = (await respDia.json()).events || [];
-        evento = eventos.find(e =>
-          mesmoTime(e.homeTeam?.name, home) &&
-          mesmoTime(e.awayTeam?.name, away));
-      }
+  const respJogo = await fetch(BASE+"/game/?"+PARAMS+"&gameId="+jogo.id);
+  const detalhe = await respJogo.json();
+  const g = detalhe.game || jogo;
+  document.getElementById("titulo").textContent =
+    g.homeCompetitor.name+" "+(g.homeCompetitor.score??"-")+
+    " x "+(g.awayCompetitor.score??"-")+" "+g.awayCompetitor.name;
+  document.getElementById("info").textContent =
+    "Barrinhas calculadas dos eventos (chutes, escanteios, gols) — teste";
+
+  // Peso por tipo de evento do 365Scores. Gol pesa mais, chute e
+  // escanteio pesam médio, o resto pouco. Tipos desconhecidos
+  // entram com peso pequeno pra não sumir pressão.
+  const PESO = {1:100, 2:10, 3:10, 4:25, 5:15, 6:20, 7:20, 8:30,
+                9:15, 10:15, 11:25, 12:25, 13:20, 14:20};
+  const casaId = g.homeCompetitor.id;
+  const pontos = new Array(101).fill(0);
+  const gols = [];
+  for(const e of (g.events||[])){
+    const minuto = Math.min(100, Math.max(1,
+      (e.gameTime||0) + (e.addedTime||0)));
+    const peso = PESO[e.eventType && e.eventType.id] ?? 8;
+    const sinal = e.competitorId === casaId ? 1 : -1;
+    // espalha o peso numa janela de 5 minutos, pra barrinha
+    // não ficar um pico isolado
+    for(let m=Math.max(1,minuto-2); m<=Math.min(100,minuto+2); m++){
+      pontos[m] += sinal * peso * (1 - Math.abs(m-minuto)/3);
     }
-    if (!evento) return res.json({ success: false, erro: "jogo nao achado" });
-
-    const [grafico, incidentes] = await Promise.all([
-      fetch(`https://www.sofascore.com/api/v1/event/${evento.id}/graph`,
-        { headers: HEADERS }).then(r => r.json()).catch(() => null),
-      fetch(`https://www.sofascore.com/api/v1/event/${evento.id}/incidents`,
-        { headers: HEADERS }).then(r => r.json()).catch(() => null),
-    ]);
-
-    return res.json({
-      success: true,
-      pontos: grafico?.graphPoints || [],
-      gols: (incidentes?.incidents || [])
-        .filter(i => i.incidentType === "goal")
-        .map(i => ({ time: i.time, isHome: i.isHome })),
-    });
-  } catch (e) {
-    return res.json({ success: false, erro: String(e.message || e) });
+    if(e.eventType && e.eventType.id === 1){
+      gols.push({minuto, casa: sinal > 0});
+    }
   }
+  // chutes do chartEvents, se vierem com minuto
+  for(const c of (g.chartEvents||[])){
+    const minuto = Math.min(100, Math.max(1,
+      c.gameTime || c.time || c.minute || 0));
+    if(!minuto) continue;
+    const sinal = c.competitorId === casaId ? 1 : -1;
+    const peso = 20 + 80 * (c.xg || c.xG || 0);
+    for(let m=Math.max(1,minuto-2); m<=Math.min(100,minuto+2); m++){
+      pontos[m] += sinal * peso * (1 - Math.abs(m-minuto)/3);
+    }
+  }
+
+  desenhar(pontos, gols, g.gameTime || 90);
+}
+
+function desenhar(pontos, gols, minutoAtual){
+  const svg = document.getElementById("grafico");
+  const L=720, A=220, meio=A/2, margem=24;
+  const larguraUtil = L - margem*2;
+  const maximo = Math.max(40, ...pontos.map(p=>Math.abs(p)));
+  let html = "";
+  // fundo dos dois tempos
+  html += '<rect x="'+margem+'" y="10" width="'+(larguraUtil/2)+
+    '" height="'+(A-40)+'" fill="#f4f6f8"/>';
+  html += '<rect x="'+(margem+larguraUtil/2)+'" y="10" width="'+
+    (larguraUtil/2)+'" height="'+(A-40)+'" fill="#eef1f4"/>';
+  // linha do meio
+  html += '<line x1="'+margem+'" y1="'+meio+'" x2="'+(L-margem)+
+    '" y2="'+meio+'" stroke="#bbb" stroke-width="1"/>';
+  const xDe = m => margem + (m/100)*larguraUtil;
+  const larguraBarra = Math.max(2, larguraUtil/100 - 1.5);
+  for(let m=1;m<=100;m++){
+    const v = pontos[m];
+    if(!v) continue;
+    const altura = Math.max(2, Math.abs(v)/maximo*(meio-24));
+    const x = xDe(m) - larguraBarra/2;
+    const y = v > 0 ? meio-altura : meio;
+    const cor = v > 0 ? "#37474f" : "#b0bec5";
+    const opacidade = m > minutoAtual+2 ? 0.25 : 1;
+    html += '<rect x="'+x+'" y="'+y+'" width="'+larguraBarra+
+      '" height="'+altura+'" fill="'+cor+'" opacity="'+opacidade+'"/>';
+  }
+  for(const gol of gols){
+    const x = xDe(gol.minuto);
+    const y = gol.casa ? meio-52 : meio+52;
+    html += '<text x="'+x+'" y="'+y+'" font-size="15" '+
+      'text-anchor="middle">⚽</text>';
+  }
+  // pontinho vermelho no minuto atual
+  html += '<circle cx="'+xDe(Math.min(100,minutoAtual))+'" cy="'+meio+
+    '" r="4" fill="#e53935"/>';
+  for(const m of [15,30,45,60,75,90]){
+    html += '<text x="'+xDe(m)+'" y="'+(A-8)+'" font-size="12" '+
+      'fill="#888" text-anchor="middle">'+m+"'</text>";
+  }
+  svg.innerHTML = html;
+}
+
+carregar().catch(e=>{
+  document.getElementById("titulo").textContent = "Erro: "+e.message;
+});
+setInterval(carregar, 60000);
+</script></body></html>`);
 }
