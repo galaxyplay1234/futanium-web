@@ -543,6 +543,7 @@ TV
 </button>
 </div>
 
+
 <!-- Seletor múltiplo de canais -->
 <div id="channel-picker"
      onclick="if(event.target === this) closeChannelPicker()"
@@ -654,6 +655,8 @@ TV
 
 </div>
 
+<button type="submit" class="bg-green-600 text-white px-4 py-2 rounded mt-3">Salvar Jogo</button>
+
 <hr class="my-4">
 
 <label class="block text-sm font-semibold mb-2">
@@ -665,7 +668,6 @@ TV
   <!-- lista dinâmica -->
 </div>
 
-        <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded">Salvar Jogo</button>
       </form>
     </div>
 
@@ -2266,6 +2268,9 @@ updateTvSelectionOrder();
     $('#game-channel3').val(null).trigger('change');
     $('#game-channel4').val(null).trigger('change');
   }
+
+  // Toda aba abre no topo, mesmo vindo do fim de uma lista
+  requestAnimationFrame(() => window.scrollTo(0, 0));
 };
 
 // ===== Helpers para selects =====
