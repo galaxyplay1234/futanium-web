@@ -3257,7 +3257,7 @@ function chaveSofa(nome) {
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^a-z0-9 ]/g, " ")
     .split(" ")
-    .filter(p => p && !/^(fc|sc|ec|ac|cd|ud|rc|cf|sl|as|fk|sk|de|do|da|al)$/.test(p))
+    .filter(p => p && !/^(fc|sc|ec|ac|cd|ud|rc|cf|sl|as|fk|sk|de|do|da|al|club|bilbao)$/.test(p))
     .join(" ");
 }
 
@@ -3363,6 +3363,9 @@ function htmlStats(stats) {
   if (!stats) return "";
   return `<div style="text-align:center;font-size:11px;color:#6b7280;
       padding:2px 4px 4px">
+    Posse ${stats.posse[0]} - ${stats.posse[1]}
+    &nbsp;·&nbsp; Chutes ${stats.chutes[0]} - ${stats.chutes[1]}
+    (${stats.noGol[0]} - ${stats.noGol[1]} no gol)<br>
     🚩 ${stats.escanteios[0]} - ${stats.escanteios[1]} escanteios
     &nbsp;·&nbsp; 🟨 ${stats.amarelos[0]} - ${stats.amarelos[1]}
     &nbsp;·&nbsp; 🟥 ${stats.vermelhos[0]} - ${stats.vermelhos[1]}
@@ -3378,6 +3381,9 @@ function statsDoJogo(estatisticas, jogo) {
   const casa = jogo.homeCompetitor?.id;
   const fora = jogo.awayCompetitor?.id;
   return {
+    posse: [valor(10, casa), valor(10, fora)],
+    chutes: [valor(3, casa), valor(3, fora)],
+    noGol: [valor(4, casa), valor(4, fora)],
     escanteios: [valor(8, casa), valor(8, fora)],
     amarelos: [valor(1, casa), valor(1, fora)],
     vermelhos: [valor(2, casa), valor(2, fora)],
@@ -3422,9 +3428,10 @@ async function atualizarGraficos() {
         `&timezoneName=America/Sao_Paulo&startDate=${dataBR}&endDate=${dataBR}`);
       const dados = await resp.json();
       for (const [caixa, g] of itens) {
+        const nomes = (c) => [c?.name, c?.shortName, c?.longName];
         const jogo = (dados.games || []).find(j =>
-          mesmoTimeSofa(j.homeCompetitor?.name, g.home) &&
-          mesmoTimeSofa(j.awayCompetitor?.name, g.away));
+          nomes(j.homeCompetitor).some(n => mesmoTimeSofa(n, g.home)) &&
+          nomes(j.awayCompetitor).some(n => mesmoTimeSofa(n, g.away)));
         if (!jogo) continue;
         const respJogo = await fetch(
           "https://webws.365scores.com/web/game/?appTypeId=5&langId=29" +
