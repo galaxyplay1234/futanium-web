@@ -3243,6 +3243,13 @@ async function atualizarPlacares() {
     const minutoEl = document.querySelector(
       `[data-minuto-jogo="${el.dataset.placarCasa}"]`);
     if (minutoEl) minutoEl.textContent = textoMinuto(placar.minute);
+    if (placar.minute === "encerrado") {
+      const statusEl = document.querySelector(
+        `[data-status-jogo="${el.dataset.placarCasa}"]`);
+      if (statusEl && statusEl.textContent.trim() !== "Fim") {
+        statusEl.innerHTML = `<span class="text-gray-500">Fim</span>`;
+      }
+    }
   });
 }
 
@@ -3409,8 +3416,7 @@ async function atualizarGraficos() {
   graficosUltimaBusca = agora;
   golsUltimaBusca = agora;
   try {
-    // Fonte: 365Scores (API aberta). O gráfico de momentum vem de um
-    // widget do SportRadar ligado ao jogo; aqui ele entra embutido.
+    // Fonte: 365Scores (API aberta), buscado direto pelo painel.
     // Busca pela data de cada jogo do painel, não só por hoje, pra
     // jogo encerrado de ontem também ganhar gráfico.
     const porData = {};
@@ -3809,7 +3815,9 @@ updateToggleAllHiddenChannels();
 
       const placar = placarDoJogo(g);
       const hora = (g.time || "").replace("h", ":");
-      const statusTexto = gameStatus === 0
+      const statusTexto = placar?.minute === "encerrado"
+        ? `<span class="text-gray-500">Fim</span>`
+        : gameStatus === 0
         ? `<span class="flex items-center gap-1 text-red-600">
              <span class="relative flex h-2 w-2">
                <span class="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping"></span>
@@ -3854,7 +3862,7 @@ updateToggleAllHiddenChannels();
     </div>
 
     <div class="relative flex flex-col items-center min-w-[64px]">
-      <div class="absolute -top-4 text-xs leading-tight whitespace-nowrap">${statusTexto}</div>
+      <div data-status-jogo="${g.id}" class="absolute -top-4 text-xs leading-tight whitespace-nowrap">${statusTexto}</div>
       ${centro}
     </div>
 
