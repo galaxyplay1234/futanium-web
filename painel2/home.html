@@ -3251,6 +3251,30 @@ async function atualizarPlacares() {
 const sofaIds = {};
 let graficosUltimaBusca = 0;
 const graficosCache = {};
+const graficosElementos = {};
+let sirCarregando = null;
+
+function carregarSIR() {
+  if (window.SIR && window.SIR.q === undefined) return Promise.resolve();
+  if (sirCarregando) return sirCarregando;
+  sirCarregando = new Promise((resolve) => {
+    (function(a,b,c,d,e,f,g,h,i){
+      a[e]||(i=a[e]=function(){(a[e].q=a[e].q||[]).push(arguments)},
+      i.l=1*new Date,i.o=f,g=b.createElement(c),
+      h=b.getElementsByTagName(c)[0],g.async=1,g.src=d,
+      g.setAttribute("n",e),h.parentNode.insertBefore(g,h));
+    })(window,document,"script",
+      "https://widgets.sir.sportradar.com/f0c087409e8b510632407044a316885a/widgetloader",
+      "SIR",{theme:false,language:"es"});
+    const espera = setInterval(() => {
+      if (window.SIR && window.SIR.q === undefined) {
+        clearInterval(espera); resolve();
+      }
+    }, 200);
+    setTimeout(() => { clearInterval(espera); resolve(); }, 8000);
+  });
+  return sirCarregando;
+}
 
 function chaveSofa(nome) {
   return String(nome || "")
@@ -3309,10 +3333,32 @@ function desenharGrafico(pontos, gols) {
 }
 
 function mostrarGrafico(caixa, widgetUrl) {
-  caixa.innerHTML =
-    `<iframe src="${widgetUrl}" scrolling="no"
-       style="width:100%;height:84px;border:0;overflow:hidden"
-       loading="lazy"></iframe>`;
+  const id = caixa.dataset.graficoJogo;
+  // Reaproveita o mesmo elemento no redesenho da lista (a cada 10s):
+  // mover o nó pronto não recarrega o gráfico, então não pisca.
+  let elemento = graficosElementos[id];
+  if (!elemento) {
+    const matchId = Number(
+      new URL(widgetUrl).searchParams.get("partnerId"));
+    if (!matchId) return;
+    elemento = document.createElement("div");
+    elemento.className = "sr-widget";
+    elemento.style.minHeight = "84px";
+    graficosElementos[id] = elemento;
+    caixa.appendChild(elemento);
+    // chartStyle "bars": barrinhas pra cima/baixo, modelo antigo
+    // do Sofascore, em vez da linha que o 365Scores usa.
+    carregarSIR().then(() => {
+      window.SIR("addWidget", elemento, "match.momentum", {
+        disableWidgetHeader: true,
+        disableEventTooltip: false,
+        chartStyle: "bars",
+        matchId,
+      });
+    });
+  } else if (elemento.parentNode !== caixa) {
+    caixa.appendChild(elemento);
+  }
   caixa.dataset.graficoPronto = "1";
 }
 
