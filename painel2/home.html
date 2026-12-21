@@ -3309,6 +3309,11 @@ function desenharGrafico(pontos, gols) {
 }
 
 function mostrarGrafico(caixa, widgetUrl) {
+  // Já mostrando esse mesmo gráfico: não recria o iframe,
+  // senão ele recarrega e pisca à toa.
+  if (caixa.dataset.graficoPronto === "1" &&
+      caixa.dataset.graficoUrl === widgetUrl) return;
+  caixa.dataset.graficoUrl = widgetUrl;
   caixa.innerHTML =
     `<iframe src="${widgetUrl}" scrolling="no"
        style="width:100%;height:84px;border:0;overflow:hidden"
@@ -3373,19 +3378,42 @@ async function atualizarGraficos() {
 let ultimaAssinaturaLista = "";
 
 function renderGames() {
+  const nowSP = new Date(
+    new Date().toLocaleString("en-US", {
+      timeZone: "America/Sao_Paulo"
+    })
+  );
   // A sincronização roda a cada 10s, mas a lista só é redesenhada
   // quando algo muda (jogo, placar, minuto, aba). Sem redesenho à
   // toa, o gráfico embutido não recarrega nem pisca.
+  // Placar e minuto NÃO entram na assinatura: eles já são
+  // atualizados no lugar por atualizarPlacares(), sem redesenhar
+  // os cards. O relógio também não entra; o que importa é o
+  // status de cada jogo (em breve/ao vivo/encerrado), que só
+  // muda quando o jogo começa ou termina. Assim a lista só
+  // redesenha quando algo de verdade muda, e o gráfico não pisca.
+  // Só os campos que aparecem no card entram na assinatura.
+  // A sincronização de 10s traz campos voláteis (contadores,
+  // ordem) que mudavam a assinatura e redesenhavam à toa,
+  // fazendo o gráfico piscar leve a cada sincronização e ao
+  // desbloquear a tela.
   const assinatura = JSON.stringify([
     selectedGamesDate,
-    new Date().toLocaleTimeString("pt-BR",
-      { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }),
-    gamesMemory,
-    placaresMemory,
+    gamesMemory.map(g => [
+      g.id, g.champ, g.home, g.away, g.time, g.date,
+      g.hideGame, g.hideChannels,
+      (g.channels || []).map(c => [c.name, c.url, c.tv]),
+      getGameStatus(g),
+    ]),
+    Object.entries(window.teamsCache || {})
+      .map(([nome, t]) => [nome, typeof t === "string" ? t : (t?.logo || "")]),
+    Object.entries(window.champsCache || {})
+      .map(([nome, c]) => [nome, typeof c === "string" ? c : (c?.logo || "")]),
   ]);
   if (assinatura === ultimaAssinaturaLista) {
-    // Sem redesenhar a lista, mas o gráfico ainda pode estar
-    // pendente de busca: tenta de novo sem mexer nos cards.
+    // Sem redesenhar a lista: placar/minuto atualizam no lugar
+    // e o gráfico pendente segue tentando entrar.
+    atualizarPlacares();
     atualizarGraficos();
     return;
   }
@@ -3477,12 +3505,6 @@ function renderGames() {
   // =====================================================
   // ORDENAÇÃO AUTOMÁTICA DOS JOGOS NO PAINEL
   // =====================================================
-
-  const nowSP = new Date(
-    new Date().toLocaleString("en-US", {
-      timeZone: "America/Sao_Paulo"
-    })
-  );
 
   function getGameStatus(game) {
 
