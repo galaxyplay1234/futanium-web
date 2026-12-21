@@ -252,51 +252,115 @@ class="bg-white rounded shadow p-3 mb-4 text-center text-sm">
     <div id="tab-addgame" class="tab-content hidden">
       <h2 id="form-title" class="text-lg sm:text-xl font-semibold mb-4">Adicionar Jogo</h2>
       <form id="game-form" class="flex flex-col gap-2 mb-4">
-        <select id="game-champ" 
-                class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
-          <option value="">Selecione o Campeonato</option>
-        </select>
-        <select id="game-home-team" 
-                class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
-          <option value="">Selecione o Time da Casa</option>
-        </select>
-        <select id="game-away-team" 
-                class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
-          <option value="">Selecione o Time Visitante</option>
-        </select>
-        <input id="game-time" type="text" placeholder="Hora do Jogo (ex: 19:00)" 
-               class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
+        <div class="flex items-center gap-2">
+          <div class="flex-1 min-w-0">
+            <select id="game-champ"
+                    class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option value="">Selecione o Campeonato</option>
+            </select>
+          </div>
+          <button type="button" onclick="editSelectedChamp()"
+            class="w-[30px] h-[30px] min-w-[30px] flex-shrink-0 flex items-center justify-center bg-blue-500 text-white rounded-lg hover:bg-blue-600">
+            <i class="fa-solid fa-pen-to-square text-sm"></i>
+          </button>
+          <button type="button" onclick="openInlineChampAdd()"
+            class="w-[30px] h-[30px] min-w-[30px] flex-shrink-0 flex items-center justify-center bg-green-600 text-white rounded-lg hover:bg-green-700">
+            <i class="fa-solid fa-plus text-sm"></i>
+          </button>
+        </div>
+        <div id="inline-champ-editor" class="hidden bg-white border rounded-lg p-4 shadow">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-lg">Adicionar novo campeonato</h3>
+            <button type="button" onclick="colarLinkInline('inline-champ')" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">Colar</button>
+          </div>
+          <textarea id="inline-champ-name" rows="1" placeholder="Nome do campeonato"
+            class="w-full p-2 border rounded resize-none overflow-hidden mb-2"></textarea>
+          <textarea id="inline-champ-logo" rows="1" placeholder="URL da logo"
+            class="w-full p-2 border rounded resize-none overflow-hidden mb-3"></textarea>
+          <div class="flex gap-2">
+            <button type="button" onclick="saveInlineChamp()" class="bg-green-600 text-white px-4 py-2 rounded w-full">Adicionar</button>
+            <button type="button" onclick="cancelInlineChamp()" class="bg-gray-500 text-white px-4 py-2 rounded w-full">Cancelar</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex-1 min-w-0">
+            <select id="game-home-team"
+                    class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option value="">Selecione o Time da Casa</option>
+            </select>
+          </div>
+          <button type="button" onclick="editSelectedTeam('game-home-team')"
+            class="w-[30px] h-[30px] min-w-[30px] flex-shrink-0 flex items-center justify-center bg-blue-500 text-white rounded-lg hover:bg-blue-600">
+            <i class="fa-solid fa-pen-to-square text-sm"></i>
+          </button>
+          <button type="button" onclick="openInlineTeamAdd('game-home-team')"
+            class="w-[30px] h-[30px] min-w-[30px] flex-shrink-0 flex items-center justify-center bg-green-600 text-white rounded-lg hover:bg-green-700">
+            <i class="fa-solid fa-plus text-sm"></i>
+          </button>
+        </div>
+        <div id="inline-home-team-editor" class="hidden bg-white border rounded-lg p-4 shadow">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-lg">Adicionar novo time</h3>
+            <button type="button" onclick="colarLinkInline('inline-home-team')" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">Colar</button>
+          </div>
+          <textarea id="inline-home-team-name" rows="1" placeholder="Nome do time"
+            class="w-full p-2 border rounded resize-none overflow-hidden mb-2"></textarea>
+          <textarea id="inline-home-team-logo" rows="1" placeholder="URL do escudo"
+            class="w-full p-2 border rounded resize-none overflow-hidden mb-3"></textarea>
+          <div class="flex gap-2">
+            <button type="button" onclick="saveInlineTeam('game-home-team')" class="bg-green-600 text-white px-4 py-2 rounded w-full">Adicionar</button>
+            <button type="button" onclick="cancelInlineTeam('game-home-team')" class="bg-gray-500 text-white px-4 py-2 rounded w-full">Cancelar</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex-1 min-w-0">
+            <select id="game-away-team"
+                    class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option value="">Selecione o Time Visitante</option>
+            </select>
+          </div>
+          <button type="button" onclick="editSelectedTeam('game-away-team')"
+            class="w-[30px] h-[30px] min-w-[30px] flex-shrink-0 flex items-center justify-center bg-blue-500 text-white rounded-lg hover:bg-blue-600">
+            <i class="fa-solid fa-pen-to-square text-sm"></i>
+          </button>
+          <button type="button" onclick="openInlineTeamAdd('game-away-team')"
+            class="w-[30px] h-[30px] min-w-[30px] flex-shrink-0 flex items-center justify-center bg-green-600 text-white rounded-lg hover:bg-green-700">
+            <i class="fa-solid fa-plus text-sm"></i>
+          </button>
+        </div>
+        <div id="inline-away-team-editor" class="hidden bg-white border rounded-lg p-4 shadow">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-lg">Adicionar novo time</h3>
+            <button type="button" onclick="colarLinkInline('inline-away-team')" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">Colar</button>
+          </div>
+          <textarea id="inline-away-team-name" rows="1" placeholder="Nome do time"
+            class="w-full p-2 border rounded resize-none overflow-hidden mb-2"></textarea>
+          <textarea id="inline-away-team-logo" rows="1" placeholder="URL do escudo"
+            class="w-full p-2 border rounded resize-none overflow-hidden mb-3"></textarea>
+          <div class="flex gap-2">
+            <button type="button" onclick="saveInlineTeam('game-away-team')" class="bg-green-600 text-white px-4 py-2 rounded w-full">Adicionar</button>
+            <button type="button" onclick="cancelInlineTeam('game-away-team')" class="bg-gray-500 text-white px-4 py-2 rounded w-full">Cancelar</button>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <input id="game-time" type="text" placeholder="Hora do Jogo (ex: 19:00)"
+                 class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400 w-1/2 min-w-0">
+          <input
+            id="game-date"
+            type="date"
+            class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400 w-1/2 min-w-0">
+        </div>
 
-        <input 
-  id="game-date" 
-  type="date"
-  class="p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
-
-  <div class="bg-white border rounded p-2 mb-3">
-  <label class="flex items-center gap-2 cursor-pointer">
-    <input
-      type="checkbox"
-      id="game-hide-game"
-      class="w-4 h-4">
-
-    <span class="text-sm font-semibold">
-      Ocultar jogo
-    </span>
-  </label>
-</div>
-
-  <div class="bg-white border rounded p-2 mb-3">
-  <label class="flex items-center gap-2 cursor-pointer">
-    <input
-      type="checkbox"
-      id="game-hide-channels"
-      class="w-4 h-4">
-
-    <span class="text-sm font-semibold">
-      Ocultar canais
-    </span>
-  </label>
-</div>
+        <div class="flex items-center justify-between px-1 py-1">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="game-hide-game" class="w-4 h-4">
+            <span class="text-sm font-semibold">Ocultar jogo</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="game-hide-channels" class="w-4 h-4">
+            <span class="text-sm font-semibold">Ocultar canais</span>
+          </label>
+        </div>
 
         <!-- Campos fixos para Canais -->
         <div class="flex items-center justify-between mt-2">
@@ -543,12 +607,28 @@ TV
   <div class="flex items-center justify-between mb-3">
   <h3 class="font-semibold text-lg">Editar Botão</h3>
 
-  <button
-    type="button"
-    onclick="colarLinkBotao()"
-    class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">
-    Colar
-  </button>
+  <div class="flex gap-2">
+    <button
+      type="button"
+      onclick="colarLinkBotao()"
+      class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">
+      Colar
+    </button>
+
+    <button
+      type="button"
+      onclick="cancelInlineButtonEdit()"
+      class="bg-gray-500 hover:bg-gray-600 text-white px-3 py-1 rounded text-sm">
+      Cancelar
+    </button>
+
+    <button
+      type="button"
+      onclick="saveInlineButtonEdit()"
+      class="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-sm">
+      Atualizar
+    </button>
+  </div>
 </div>
 
   <textarea
@@ -571,24 +651,6 @@ TV
     <option value="true">Sim</option>
 
   </select>
-
-  <div class="flex gap-2">
-
-    <button
-      type="button"
-      onclick="saveInlineButtonEdit()"
-      class="bg-green-600 text-white px-4 py-2 rounded w-full">
-      Atualizar
-    </button>
-
-    <button
-      type="button"
-      onclick="cancelInlineButtonEdit()"
-      class="bg-gray-500 text-white px-4 py-2 rounded w-full">
-      Cancelar
-    </button>
-
-  </div>
 
 </div>
 
@@ -1746,6 +1808,45 @@ channelSelectionOrder = [...currentValues];
   searchInput.value = "";
   clearSearch.classList.add("hidden");
 
+  // Onde cada botão já está usado nos jogos da data do formulário
+  // (só para mostrar a descriçãozinha embaixo do nome)
+  const pickerDate =
+    document.getElementById("game-date")?.value || getTodaySP();
+  const usageByLink = {};
+  (gamesMemory || []).forEach(g => {
+    if (g.date !== pickerDate) return;
+    if (currentEditId && g.id === currentEditId) return;
+    if (g.home?.toLowerCase() === "aviso" &&
+        g.away?.toLowerCase() === "aviso") return;
+    const hora = String(g.time || "")
+      .replace(":", "h").replace(/h00$/, "h");
+
+    // Status do jogo: ao vivo, encerrado ou em breve
+    const [ano, mes, dia] = String(g.date || "").split("-").map(Number);
+    const [hh, mm] = String(g.time || "").replace("h", ":")
+      .split(":").map(v => parseInt(v) || 0);
+    const inicioJogo = new Date(ano, mes - 1, dia, hh, mm, 0);
+    const agoraSP = new Date(
+      new Date().toLocaleString("en-US", {
+        timeZone: "America/Sao_Paulo"
+      })
+    );
+    const minutos = (agoraSP - inicioJogo) / 60000;
+    const duracao =
+      String(g.champ || "").toLowerCase().includes("nba") ? 160 : 130;
+    const status =
+      minutos < 0 ? "em breve" :
+      minutos < duracao ? "ao vivo" : "encerrado";
+
+    (g.channels || []).forEach(c => {
+      if (!c.url) return;
+      (usageByLink[c.url] ||= []).push({
+        texto: `${hora} - ${g.home} x ${g.away}`,
+        status
+      });
+    });
+  });
+
   // Cria cada canal
   function createChannelRow(button) {
 
@@ -1762,8 +1863,37 @@ channelSelectionOrder = [...currentValues];
     checkbox.checked = currentValues.includes(button.link);
 
     const name = document.createElement("span");
-    name.className = "text-sm font-medium flex-1";
+    name.className = "text-sm font-medium block";
     name.textContent = button.name;
+
+    const nameBox = document.createElement("span");
+    nameBox.className = "flex-1 min-w-0";
+    nameBox.appendChild(name);
+
+    const usage = usageByLink[button.link];
+    if (usage && usage.length) {
+      const usageBox = document.createElement("span");
+      usageBox.className = "block leading-tight";
+      const cores = {
+        "ao vivo": "border-red-300 bg-red-50 text-red-600",
+        "encerrado": "border-gray-300 bg-gray-100 text-gray-500",
+        "em breve": "border-blue-300 bg-blue-50 text-blue-600"
+      };
+      usage.forEach(u => {
+        const usageLabel = document.createElement("span");
+        usageLabel.className =
+          "block mt-0.5 text-[10px] text-gray-400 leading-tight";
+        usageLabel.textContent = u.texto + " ";
+        const statusLabel = document.createElement("span");
+        statusLabel.className =
+          "inline-block px-1.5 py-px rounded-full border " +
+          "text-[10px] leading-tight " + cores[u.status];
+        statusLabel.textContent = u.status;
+        usageLabel.appendChild(statusLabel);
+        usageBox.appendChild(usageLabel);
+      });
+      nameBox.appendChild(usageBox);
+    }
 
     const channelLabel = document.createElement("span");
 
@@ -1775,7 +1905,7 @@ channelLabel.textContent = "";
 channelLabel.dataset.channelLabel = "true";
 
 row.appendChild(checkbox);
-row.appendChild(name);
+row.appendChild(nameBox);
 row.appendChild(channelLabel);
 
     
@@ -3281,18 +3411,23 @@ updateToggleAllHiddenChannels();
       // Indicador acima do horário
     const statusLabel = gameStatus === 0
       ? `
-        <span class="relative flex h-3 w-3 items-center justify-center">
-          <span class="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping"></span>
-          <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-600"></span>
+        <span class="flex items-center gap-1.5">
+          <span class="relative flex h-3 w-3 items-center justify-center">
+            <span class="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping"></span>
+            <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-600"></span>
+          </span>
+          <span class="inline-block px-1 py-px rounded border border-red-300 bg-red-50 text-red-600 text-[9px] leading-tight">ao vivo</span>
         </span>
       `
       : gameStatus === 2
         ? `
-          <span class="text-[10px] font-bold text-gray-400 leading-none">
-            encerrado
-          </span>
+          <span class="inline-block px-1 py-px rounded border border-gray-300 bg-gray-100 text-gray-500 text-[9px] leading-tight">encerrado</span>
         `
-        : "";
+        : gameStatus === 1
+          ? `
+            <span class="inline-block px-1 py-px rounded border border-blue-300 bg-blue-50 text-blue-600 text-[9px] leading-tight">em breve</span>
+          `
+          : "";
 
     const canaisLabel = (g.channels && g.channels.length)
       ? `<div class="text-[12px] font-medium text-gray-400 mt-[-2px] leading-tight">
@@ -3943,6 +4078,148 @@ document.querySelector(
     .getElementById(
       "inline-button-capture"
     ).value = "false";
+};
+
+
+// ===== Adicionar/editar campeonato e time direto no campo =====
+let currentInlineChampId = null;
+const currentInlineTeamIds = {};
+
+function abrirEditorInline(prefix, titulo, botao, name, logo) {
+  const editor = document.getElementById(prefix + "-editor");
+  editor.querySelector("h3").innerText = titulo;
+  editor.querySelector("button[onclick^='saveInline']").innerText = botao;
+  const nameEl = document.getElementById(prefix + "-name");
+  const logoEl = document.getElementById(prefix + "-logo");
+  nameEl.value = name || "";
+  logoEl.value = logo || "";
+  editor.classList.remove("hidden");
+  autoResizeTextarea(nameEl);
+  autoResizeTextarea(logoEl);
+  setTimeout(() => {
+    autoResizeTextarea(nameEl);
+    autoResizeTextarea(logoEl);
+  }, 50);
+  editor.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+window.colarLinkInline = async function(prefix) {
+  const campo = document.getElementById(prefix + "-logo");
+  if (!campo) { alert("Campo de logo não encontrado."); return; }
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      throw new Error("Clipboard não disponível");
+    }
+    const texto = await navigator.clipboard.readText();
+    if (!texto) { alert("Não existe texto copiado."); return; }
+    campo.value = texto.trim();
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
+    campo.dispatchEvent(new Event("change", { bubbles: true }));
+    campo.focus();
+  } catch (erro) {
+    alert("O navegador bloqueou o acesso à área de transferência. Verifique se a página está aberta em HTTPS e permita o acesso.");
+  }
+};
+
+window.openInlineChampAdd = function() {
+  currentInlineChampId = null;
+  abrirEditorInline("inline-champ", "Adicionar novo campeonato", "Adicionar", "", "");
+};
+
+window.editSelectedChamp = function() {
+  const selected = document.getElementById("game-champ").value;
+  if (!selected) { alert("Selecione um campeonato"); return; }
+  const champ = champsMemory.find(c => c.name === selected);
+  if (!champ) { alert("Campeonato não encontrado"); return; }
+  currentInlineChampId = champ.id;
+  abrirEditorInline("inline-champ", "Editar Campeonato", "Atualizar", champ.name, champ.logo);
+};
+
+window.saveInlineChamp = async function() {
+  const name = document.getElementById("inline-champ-name").value.trim();
+  const logo = document.getElementById("inline-champ-logo").value.trim();
+  if (!name || !logo) { alert("Preencha o nome e a logo do campeonato."); return; }
+  try {
+    if (currentInlineChampId) {
+      await apiRequest(`/api/championships/${currentInlineChampId}`, {
+        method: "PUT", body: JSON.stringify({ name, logo })
+      });
+      const index = champsMemory.findIndex(c => c.id === currentInlineChampId);
+      if (index !== -1) { champsMemory[index].name = name; champsMemory[index].logo = logo; }
+    } else {
+      const result = await apiRequest("/api/championships", {
+        method: "POST", body: JSON.stringify({ name, logo })
+      });
+      champsMemory.push({ id: result.id, name, logo });
+    }
+    await loadChamps();
+    $("#game-champ").val(name).trigger("change");
+    cancelInlineChamp();
+  } catch (error) {
+    console.error("Erro ao salvar campeonato:", error);
+    alert("Erro ao salvar campeonato: " + error.message);
+  }
+};
+
+window.cancelInlineChamp = function() {
+  currentInlineChampId = null;
+  document.getElementById("inline-champ-editor").classList.add("hidden");
+  document.getElementById("inline-champ-name").value = "";
+  document.getElementById("inline-champ-logo").value = "";
+};
+
+function prefixoTime(selectId) {
+  return selectId === "game-home-team" ? "inline-home-team" : "inline-away-team";
+}
+
+window.openInlineTeamAdd = function(selectId) {
+  currentInlineTeamIds[selectId] = null;
+  abrirEditorInline(prefixoTime(selectId), "Adicionar novo time", "Adicionar", "", "");
+};
+
+window.editSelectedTeam = function(selectId) {
+  const selected = document.getElementById(selectId).value;
+  if (!selected) { alert("Selecione um time"); return; }
+  const team = teamsMemory.find(t => t.name === selected);
+  if (!team) { alert("Time não encontrado"); return; }
+  currentInlineTeamIds[selectId] = team.id;
+  abrirEditorInline(prefixoTime(selectId), "Editar Time", "Atualizar", team.name, team.logo);
+};
+
+window.saveInlineTeam = async function(selectId) {
+  const prefix = prefixoTime(selectId);
+  const name = document.getElementById(prefix + "-name").value.trim();
+  const logo = document.getElementById(prefix + "-logo").value.trim();
+  if (!name || !logo) { alert("Preencha o nome e o escudo do time."); return; }
+  try {
+    const editId = currentInlineTeamIds[selectId];
+    if (editId) {
+      await apiRequest(`/api/teams/${editId}`, {
+        method: "PUT", body: JSON.stringify({ name, logo })
+      });
+      const index = teamsMemory.findIndex(t => t.id === editId);
+      if (index !== -1) { teamsMemory[index].name = name; teamsMemory[index].logo = logo; }
+    } else {
+      const result = await apiRequest("/api/teams", {
+        method: "POST", body: JSON.stringify({ name, logo })
+      });
+      teamsMemory.push({ id: result.id, name, logo });
+    }
+    await loadTeams();
+    $("#" + selectId).val(name).trigger("change");
+    cancelInlineTeam(selectId);
+  } catch (error) {
+    console.error("Erro ao salvar time:", error);
+    alert("Erro ao salvar time: " + error.message);
+  }
+};
+
+window.cancelInlineTeam = function(selectId) {
+  const prefix = prefixoTime(selectId);
+  currentInlineTeamIds[selectId] = null;
+  document.getElementById(prefix + "-editor").classList.add("hidden");
+  document.getElementById(prefix + "-name").value = "";
+  document.getElementById(prefix + "-logo").value = "";
 };
 
 // Ativa busca nos selects
@@ -4741,6 +5018,12 @@ setupAutoResize("team-name");
 setupAutoResize("team-logo");
 setupAutoResize("inline-button-name");
 setupAutoResize("inline-button-link");
+setupAutoResize("inline-champ-name");
+setupAutoResize("inline-champ-logo");
+setupAutoResize("inline-home-team-name");
+setupAutoResize("inline-home-team-logo");
+setupAutoResize("inline-away-team-name");
+setupAutoResize("inline-away-team-logo");
 
 window.moveChannel = function(position, direction){
 
