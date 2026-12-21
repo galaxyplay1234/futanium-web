@@ -3246,6 +3246,110 @@ async function atualizarPlacares() {
   });
 }
 
+
+// ===== Termômetro da partida (modelo antigo do Sofascore) =====
+const sofaIds = {};
+let graficosUltimaBusca = 0;
+
+function chaveSofa(nome) {
+  return String(nome || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9 ]/g, " ")
+    .split(" ")
+    .filter(p => p && !/^(fc|sc|ec|ac|cd|ud|rc|cf|sl|as|fk|sk|de|do|da|al)$/.test(p))
+    .join(" ");
+}
+
+function mesmoTimeSofa(a, b) {
+  const ca = chaveSofa(a), cb = chaveSofa(b);
+  if (!ca || !cb) return false;
+  if (ca === cb) return true;
+  const pa = ca.split(" "), pb = cb.split(" ");
+  return pa.every(p => pb.includes(p)) || pb.every(p => pa.includes(p));
+}
+
+function desenharGrafico(pontos, gols) {
+  const largura = 360, altura = 92, meio = 44;
+  const x = (minuto) => minuto <= 45
+    ? 4 + (minuto / 45) * 172
+    : 184 + ((minuto - 45) / 45) * 172;
+  let barras = "";
+  for (const ponto of pontos) {
+    const valor = Math.max(-100, Math.min(100, ponto.value));
+    const h = Math.max(2, Math.abs(valor) * 0.36);
+    const y = valor >= 0 ? meio - h : meio;
+    barras += `<rect x="${(x(ponto.minute) - 1.3).toFixed(1)}" y="${y.toFixed(1)}"
+      width="2.6" height="${h.toFixed(1)}" rx="1.3"
+      fill="${valor >= 0 ? "#111827" : "#9ca3af"}"/>`;
+  }
+  let marcadores = "";
+  for (const gol of gols) {
+    const gx = x(Math.min(gol.time, 90));
+    const gy = gol.isHome ? 10 : altura - 12;
+    marcadores += `<line x1="${gx}" y1="${gol.isHome ? 16 : meio + 4}"
+        x2="${gx}" y2="${gol.isHome ? meio - 4 : altura - 20}"
+        stroke="#9ca3af" stroke-width="1"/>
+      <circle cx="${gx}" cy="${gy}" r="7" fill="white" stroke="#d1d5db"/>
+      <text x="${gx}" y="${gy + 3}" text-anchor="middle" font-size="8">⚽</text>`;
+  }
+  const ultimo = pontos.length ? pontos[pontos.length - 1].minute : 0;
+  return `<svg viewBox="0 0 ${largura} ${altura + 14}" class="w-full">
+    <rect x="0" y="0" width="178" height="${altura}" rx="4" fill="#f3f4f6"/>
+    <rect x="182" y="0" width="178" height="${altura}" rx="4" fill="#f3f4f6"/>
+    ${ultimo < 90 ? `<rect x="${x(ultimo)}" y="0" width="${360 - x(ultimo)}"
+      height="${altura}" fill="white" opacity="0.55"/>` : ""}
+    ${barras}${marcadores}
+    <circle cx="${x(Math.min(ultimo, 90))}" cy="${meio}" r="4"
+      fill="white" stroke="#f43f5e" stroke-width="2.5"/>
+    ${[15, 30, 45, 60, 75, 90].map(m =>
+      `<text x="${x(m)}" y="${altura + 12}" text-anchor="middle"
+        font-size="9" fill="#9ca3af">${m}'</text>`).join("")}
+  </svg>`;
+}
+
+async function atualizarGraficos() {
+  const caixas = document.querySelectorAll("[data-grafico-jogo]");
+  if (!caixas.length) return;
+  if (Date.now() - graficosUltimaBusca < 25000) return;
+  graficosUltimaBusca = Date.now();
+  try {
+    // Acha o jogo no Sofascore (direto do navegador, sem passar pelo Worker)
+    const faltando = [...caixas].some(
+      caixa => !sofaIds[caixa.dataset.graficoJogo]);
+    if (faltando) {
+      const resp = await fetch(
+        "https://www.sofascore.com/api/v1/sport/football/events/live");
+      const dados = await resp.json();
+      for (const caixa of caixas) {
+        const g = gamesMemory.find(
+          j => String(j.id) === caixa.dataset.graficoJogo);
+        if (!g || sofaIds[g.id]) continue;
+        const evento = (dados.events || []).find(e =>
+          e.tournament?.hasPerformanceGraphFeature &&
+          mesmoTimeSofa(e.homeTeam?.name, g.home) &&
+          mesmoTimeSofa(e.awayTeam?.name, g.away));
+        if (evento) sofaIds[g.id] = evento.id;
+      }
+    }
+    for (const caixa of caixas) {
+      const sofaId = sofaIds[caixa.dataset.graficoJogo];
+      if (!sofaId) continue;
+      const [grafico, incidentes] = await Promise.all([
+        fetch(`https://www.sofascore.com/api/v1/event/${sofaId}/graph`)
+          .then(r => r.json()).catch(() => null),
+        fetch(`https://www.sofascore.com/api/v1/event/${sofaId}/incidents`)
+          .then(r => r.json()).catch(() => null),
+      ]);
+      if (!grafico?.graphPoints?.length) continue;
+      const gols = (incidentes?.incidents || [])
+        .filter(i => i.incidentType === "goal");
+      caixa.innerHTML = desenharGrafico(grafico.graphPoints, gols);
+    }
+  } catch (e) {
+    // sem gráfico, o card fica como está
+  }
+}
+
 function renderGames() {
 
   const today = getTodaySP();
@@ -3438,6 +3542,7 @@ return timeA - timeB;
   ul.innerHTML = "";
 
   atualizarPlacares();
+  atualizarGraficos();
 
   // Quantidade de jogos da data selecionada
 document.getElementById("games-total").textContent =
@@ -3615,6 +3720,8 @@ updateToggleAllHiddenChannels();
       <span class="text-[13px] leading-tight break-words">${g.away}</span>
     </div>
   </div>
+
+  ${gameStatus !== 1 ? `<div data-grafico-jogo="${g.id}" class="px-4 pb-1"></div>` : ""}
 
   <!-- Canais à esquerda, ocultar à direita -->
   <div class="grid grid-cols-2 gap-2 pl-4 pr-2 pb-3 pt-1">
