@@ -2268,6 +2268,9 @@ updateTvSelectionOrder();
     $('#game-channel3').val(null).trigger('change');
     $('#game-channel4').val(null).trigger('change');
   }
+
+  // Toda aba abre no topo, mesmo vindo do fim de uma lista
+  requestAnimationFrame(() => window.scrollTo(0, 0));
 };
 
 // ===== Helpers para selects =====
