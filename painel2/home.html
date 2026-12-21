@@ -3250,6 +3250,7 @@ async function atualizarPlacares() {
 // ===== Termômetro da partida (modelo antigo do Sofascore) =====
 const sofaIds = {};
 let graficosUltimaBusca = 0;
+const graficosCache = {};
 
 function chaveSofa(nome) {
   return String(nome || "")
@@ -3307,43 +3308,62 @@ function desenharGrafico(pontos, gols) {
   </svg>`;
 }
 
+function mostrarGrafico(caixa, widgetUrl) {
+  caixa.innerHTML =
+    `<iframe src="${widgetUrl}" scrolling="no"
+       style="width:100%;height:118px;border:0;overflow:hidden"
+       loading="lazy"></iframe>`;
+  caixa.dataset.graficoPronto = "1";
+}
+
 async function atualizarGraficos() {
   const caixas = document.querySelectorAll("[data-grafico-jogo]");
   if (!caixas.length) return;
+  // A lista é redesenhada a cada 30s: quem já tem gráfico volta do
+  // cache na hora, sem buscar de novo nem piscar esperando a API.
+  const pendentes = [];
+  for (const caixa of caixas) {
+    const url = graficosCache[caixa.dataset.graficoJogo];
+    if (url) mostrarGrafico(caixa, url);
+    else pendentes.push(caixa);
+  }
+  if (!pendentes.length) return;
   if (Date.now() - graficosUltimaBusca < 25000) return;
   graficosUltimaBusca = Date.now();
   try {
-    // Acha o jogo no Sofascore (direto do navegador, sem passar pelo Worker)
-    const faltando = [...caixas].some(
-      caixa => !sofaIds[caixa.dataset.graficoJogo]);
-    if (faltando) {
-      const resp = await fetch(
-        "https://www.sofascore.com/api/v1/sport/football/events/live");
-      const dados = await resp.json();
-      for (const caixa of caixas) {
-        const g = gamesMemory.find(
-          j => String(j.id) === caixa.dataset.graficoJogo);
-        if (!g || sofaIds[g.id]) continue;
-        const evento = (dados.events || []).find(e =>
-          e.tournament?.hasPerformanceGraphFeature &&
-          mesmoTimeSofa(e.homeTeam?.name, g.home) &&
-          mesmoTimeSofa(e.awayTeam?.name, g.away));
-        if (evento) sofaIds[g.id] = evento.id;
-      }
+    // Fonte: 365Scores (API aberta). O gráfico de momentum vem de um
+    // widget do SportRadar ligado ao jogo; aqui ele entra embutido.
+    // Busca pela data de cada jogo do painel, não só por hoje, pra
+    // jogo encerrado de ontem também ganhar gráfico.
+    const porData = {};
+    for (const caixa of pendentes) {
+      const g = gamesMemory.find(
+        j => String(j.id) === caixa.dataset.graficoJogo);
+      if (!g?.date) continue;
+      (porData[g.date] = porData[g.date] || []).push([caixa, g]);
     }
-    for (const caixa of caixas) {
-      const sofaId = sofaIds[caixa.dataset.graficoJogo];
-      if (!sofaId) continue;
-      const [grafico, incidentes] = await Promise.all([
-        fetch(`https://www.sofascore.com/api/v1/event/${sofaId}/graph`)
-          .then(r => r.json()).catch(() => null),
-        fetch(`https://www.sofascore.com/api/v1/event/${sofaId}/incidents`)
-          .then(r => r.json()).catch(() => null),
-      ]);
-      if (!grafico?.graphPoints?.length) continue;
-      const gols = (incidentes?.incidents || [])
-        .filter(i => i.incidentType === "goal");
-      caixa.innerHTML = desenharGrafico(grafico.graphPoints, gols);
+    for (const [data, itens] of Object.entries(porData)) {
+      const [ano, mes, dia] = data.split("-");
+      const dataBR = `${dia}/${mes}/${ano}`;
+      const resp = await fetch(
+        "https://webws.365scores.com/web/games/?appTypeId=5&langId=29" +
+        `&timezoneName=America/Sao_Paulo&startDate=${dataBR}&endDate=${dataBR}`);
+      const dados = await resp.json();
+      for (const [caixa, g] of itens) {
+        const jogo = (dados.games || []).find(j =>
+          mesmoTimeSofa(j.homeCompetitor?.name, g.home) &&
+          mesmoTimeSofa(j.awayCompetitor?.name, g.away));
+        if (!jogo) continue;
+        const respJogo = await fetch(
+          "https://webws.365scores.com/web/game/?appTypeId=5&langId=29" +
+          `&timezoneName=America/Sao_Paulo&gameId=${jogo.id}`);
+        const detalhe = await respJogo.json();
+        const widget = (detalhe.game?.widgets || [])
+          .find(w => w.widgetType === "Momentum");
+        if (!widget?.widgetUrl) continue;
+        graficosCache[caixa.dataset.graficoJogo] = widget.widgetUrl;
+        mostrarGrafico(caixa, widget.widgetUrl);
+      }
     }
   } catch (e) {
     // sem gráfico, o card fica como está
@@ -3542,7 +3562,6 @@ return timeA - timeB;
   ul.innerHTML = "";
 
   atualizarPlacares();
-  atualizarGraficos();
 
   // Quantidade de jogos da data selecionada
 document.getElementById("games-total").textContent =
@@ -3736,6 +3755,10 @@ updateToggleAllHiddenChannels();
 
     ul.appendChild(li);
   });
+
+  // Só depois dos cards na tela: antes disso as caixinhas do gráfico
+  // ainda não existem e a busca não achava nada.
+  atualizarGraficos();
 }
 
   
