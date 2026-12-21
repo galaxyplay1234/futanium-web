@@ -3383,8 +3383,10 @@ function renderGames() {
     gamesMemory,
     placaresMemory,
   ]);
-  if (assinatura === ultimaAssinaturaLista &&
-      document.querySelector("[data-grafico-jogo] iframe")) {
+  if (assinatura === ultimaAssinaturaLista) {
+    // Sem redesenhar a lista, mas o gráfico ainda pode estar
+    // pendente de busca: tenta de novo sem mexer nos cards.
+    atualizarGraficos();
     return;
   }
   ultimaAssinaturaLista = assinatura;
