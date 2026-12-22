@@ -3394,7 +3394,7 @@ function mostrarGrafico(caixa, dados) {
          ${dados.url ? `<iframe data-grafico-365="1" src="${dados.url}" scrolling="no"
            style="width:100%;height:84px;border:0;overflow:hidden"
            loading="lazy"></iframe>` : ""}
-         <div data-grafico-scorebat="1" style="${dados.url ? "position:absolute;left:0;right:0;top:0;visibility:hidden;" : ""}width:100%;height:125px;overflow:hidden;margin-bottom:8px">
+         <div data-grafico-scorebat="1" style="${dados.url ? "position:absolute;left:0;right:0;top:0;visibility:hidden;" : ""}width:100%;height:137px;overflow:hidden;margin-bottom:8px">
            <iframe class="_scorebatEmbeddedPlayer_" data-scorebat-auto="1"
              allow="autoplay; fullscreen"
              src="https://www.scorebat.com/embed/matchstats/${dados.scorebatId}/?pref=%7B%22statsview%22%3A%22momentum%22%2C%22nomaxwidth%22%3Atrue%2C%22nopadding%22%3Atrue%2C%22language%22%3A%22pt-br%22%7D"
@@ -3432,7 +3432,7 @@ function ajustarScoreBat(caixa) {
     // 760 é a altura inicial do iframe, antes do script deles
     // medir a página: ignorar, senão o recorte pula pra cima.
     if (altura > 100 && altura < 2000 && altura !== 760) {
-      const margem = "-" + (altura - 200) + "px";
+      const margem = "-" + (altura - 212) + "px";
       if (iframe.style.marginTop !== margem)
         iframe.style.marginTop = margem;
       const caixaSB = iframe.closest("[data-grafico-scorebat]");
