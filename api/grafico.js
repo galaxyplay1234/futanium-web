@@ -71,6 +71,7 @@ async function carregar(){
   const casaId = g.homeCompetitor.id;
   const pontos = new Array(101).fill(0);
   const gols = [];
+  const marcadores = [];
   for(const e of (Array.isArray(g.events)?g.events:[])){
     const minuto = Math.min(100, Math.max(1,
       (e.gameTime||0) + (e.addedTime||0)));
@@ -84,25 +85,43 @@ async function carregar(){
     if(e.eventType && e.eventType.id === 1){
       gols.push({minuto, casa: sinal > 0});
     }
+    const nomeEvento = String(
+      (e.eventType && (e.eventType.name || e.eventType.shortName)) ||
+      e.name || "").toLowerCase();
+    const tipoId = e.eventType && e.eventType.id;
+    if(/corner|escanteio|esquina|córner/.test(nomeEvento)){
+      marcadores.push({minuto, casa: sinal > 0, icone: "🚩"});
+    } else if(/yellow|amarilla|amarelo/.test(nomeEvento) || tipoId === 2){
+      marcadores.push({minuto, casa: sinal > 0, icone: "🟨"});
+    } else if(/red card|tarjeta roja|vermelho/.test(nomeEvento) || tipoId === 3){
+      marcadores.push({minuto, casa: sinal > 0, icone: "🟥"});
+    }
   }
-  // chutes do chartEvents, se vierem com minuto
+  // chutes do chartEvents: vêm em chartEvents.events, com o
+  // minuto em texto ("5'", "45 + 2'") e o lado em competitorNum
+  // (1 = casa, 2 = visitante)
   const chutes = Array.isArray(g.chartEvents) ? g.chartEvents
-    : Object.values(g.chartEvents||{}).flat();
+    : (g.chartEvents && Array.isArray(g.chartEvents.events)
+      ? g.chartEvents.events : []);
   for(const c of chutes){
-    const minuto = Math.min(100, Math.max(1,
-      c.gameTime || c.time || c.minute || 0));
-    if(!minuto) continue;
-    const sinal = c.competitorId === casaId ? 1 : -1;
-    const peso = 20 + 80 * (c.xg || c.xG || 0);
+    const bruto = c.gameTime ?? c.minute ?? c.time ?? 0;
+    const minutoBruto = typeof bruto === "number" ? bruto
+      : String(bruto).split("+")
+          .reduce((soma, parte) => soma + (parseInt(parte, 10) || 0), 0);
+    const minuto = Math.min(100, Math.max(1, minutoBruto));
+    if(!minutoBruto) continue;
+    const sinal = (c.competitorNum === 1 || c.competitorId === casaId)
+      ? 1 : -1;
+    const peso = 20 + 80 * (parseFloat(c.xg ?? c.xG) || 0);
     for(let m=Math.max(1,minuto-2); m<=Math.min(100,minuto+2); m++){
       pontos[m] += sinal * peso * (1 - Math.abs(m-minuto)/3);
     }
   }
 
-  desenhar(pontos, gols, g.gameTime || 90);
+  desenhar(pontos, gols, marcadores, g.gameTime || 90);
 }
 
-function desenhar(pontos, gols, minutoAtual){
+function desenhar(pontos, gols, marcadores, minutoAtual){
   const svg = document.getElementById("grafico");
   const L=720, A=220, meio=A/2, margem=24;
   const larguraUtil = L - margem*2;
@@ -134,6 +153,12 @@ function desenhar(pontos, gols, minutoAtual){
     const y = gol.casa ? meio-52 : meio+52;
     html += '<text x="'+x+'" y="'+y+'" font-size="15" '+
       'text-anchor="middle">⚽</text>';
+  }
+  for(const marcador of marcadores){
+    const x = xDe(marcador.minuto);
+    const y = marcador.casa ? meio-74 : meio+82;
+    html += '<text x="'+x+'" y="'+y+'" font-size="12" '+
+      'text-anchor="middle">'+marcador.icone+'</text>';
   }
   // pontinho vermelho no minuto atual
   html += '<circle cx="'+xDe(Math.min(100,minutoAtual))+'" cy="'+meio+
