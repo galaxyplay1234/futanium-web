@@ -250,7 +250,7 @@ function desenhar(pontos, gols, marcadores, minutoAtual, casa, fora){
   if(casa) html += '<image href="'+escudo(casa)+'" x="'+(margem+4)+
     '" y="18" width="26" height="26"/>';
   if(fora) html += '<image href="'+escudo(fora)+'" x="'+(margem+4)+
-    '" y="170" width="26" height="26"/>';
+    '" y="164" width="26" height="26"/>';
   const larguraBarra = Math.max(2, larguraUtil/100 - 1.5);
   const suave = pontos.map((p,m) =>
     ((pontos[m-1]||p) + p*2 + (pontos[m+1]||p)) / 4);
