@@ -224,10 +224,11 @@ async function carregar(){
     }
   }catch(e){ /* sem estatísticas, segue só com eventos */ }
 
-  desenhar(pontos, gols, marcadores, g.gameTime || 90);
+  desenhar(pontos, gols, marcadores, g.gameTime || 90,
+    g.homeCompetitor, g.awayCompetitor);
 }
 
-function desenhar(pontos, gols, marcadores, minutoAtual){
+function desenhar(pontos, gols, marcadores, minutoAtual, casa, fora){
   const svg = document.getElementById("grafico");
   const L=720, A=220, meio=104, margem=24;
   const larguraUtil = L - margem*2;
@@ -242,6 +243,14 @@ function desenhar(pontos, gols, marcadores, minutoAtual){
   html += '<line x1="'+margem+'" y1="'+meio+'" x2="'+(L-margem)+
     '" y2="'+meio+'" stroke="#bbb" stroke-width="1"/>';
   const xDe = m => margem + (m/100)*larguraUtil;
+  const escudo = t => "https://imagecache.365scores.com/image/upload/"+
+    "f_png,w_64,h_64,c_limit,q_auto:eco,dpr_2,"+
+    "d_Competitors:default1.png/v"+(t.imageVersion||1)+
+    "/Competitors/"+t.id;
+  if(casa) html += '<image href="'+escudo(casa)+'" x="'+(margem+4)+
+    '" y="18" width="26" height="26"/>';
+  if(fora) html += '<image href="'+escudo(fora)+'" x="'+(margem+4)+
+    '" y="150" width="26" height="26"/>';
   const larguraBarra = Math.max(2, larguraUtil/100 - 1.5);
   const suave = pontos.map((p,m) =>
     ((pontos[m-1]||p) + p*2 + (pontos[m+1]||p)) / 4);
@@ -275,12 +284,7 @@ function desenhar(pontos, gols, marcadores, minutoAtual){
     vistos[chaveGrupo] = ordem + 1;
     const x = xDe(marcador.minuto) +
       (ordem - (totais[chaveGrupo]-1)/2) * 15;
-    // 10px além da ponta da barrinha daquele minuto.
-    const alturaBarra = Math.max(2,
-      ((marcador.casa ? 1 : -1) * (suave[marcador.minuto] || 0) > 0 ? Math.abs(suave[marcador.minuto])/maximo*82 : 0));
-    const y = marcador.casa
-      ? Math.max(26, meio - alturaBarra - 10)
-      : Math.min(192, meio + alturaBarra + 22);
+    const y = marcador.casa ? 30 : 190;
     html += '<text x="'+x+'" y="'+y+'" font-size="12" '+
       'text-anchor="middle">'+marcador.icone+'</text>';
   }
