@@ -138,6 +138,8 @@ async function carregar(){
       chutesCasa: valor(3, casaId), chutesFora: valor(3, g.awayCompetitor.id),
       noGolCasa: valor(4, casaId), noGolFora: valor(4, g.awayCompetitor.id),
       ataquesCasa: valor(11, casaId), ataquesFora: valor(11, g.awayCompetitor.id),
+      golsCasa: g.homeCompetitor.score || 0,
+      golsFora: g.awayCompetitor.score || 0,
     };
     const chaveStorage = "grafico-marcadores-"+jogo.id;
     const guardado = JSON.parse(
@@ -153,7 +155,7 @@ async function carregar(){
         // espalhando, a mesma posse somava 5x e empurrava tudo
         // pra um lado só. Ataques/chutes/escanteios entram pela
         // variação desde a amostra anterior.
-        let valorBarra = (amostra.posseCasa - amostra.posseFora) * 0.8;
+        let valorBarra = (amostra.posseCasa - amostra.posseFora) * 0.25;
         if(anterior){
           const delta = campo =>
             (typeof amostra[campo] === "number" &&
@@ -161,7 +163,7 @@ async function carregar(){
               ? amostra[campo] - anterior[campo] : 0;
           const minutos = Math.max(1, minuto - anterior.minuto);
           valorBarra += (
-            (delta("ataquesCasa") - delta("ataquesFora")) * 10 +
+            (delta("ataquesCasa") - delta("ataquesFora")) * 18 +
             (delta("chutesCasa") - delta("chutesFora")) * 25 +
             (delta("noGolCasa") - delta("noGolFora")) * 35 +
             (delta("escCasa") - delta("escFora")) * 20) / minutos;
@@ -170,7 +172,7 @@ async function carregar(){
         // não ficar falha no meio das barrinhas.
         if(anterior && minuto > anterior.minuto + 1){
           const valorAnterior =
-            (anterior.posseCasa - anterior.posseFora) * 0.8;
+            (anterior.posseCasa - anterior.posseFora) * 0.25;
           for(let m=anterior.minuto+1; m<minuto; m++){
             const fracao = (m - anterior.minuto) /
               (minuto - anterior.minuto);
@@ -201,6 +203,13 @@ async function carregar(){
           guardado.marcadores.push({minuto: minutoAgora, casa, icone});
         }
       }
+      for(const [campo, casa] of [["golsCasa",true],["golsFora",false]]){
+        const antes = guardado.contagem[campo] || 0;
+        for(let i=antes; i<atual[campo]; i++){
+          guardado.marcadores.push(
+            {minuto: minutoAgora, casa, icone: "⚽"});
+        }
+      }
       guardado.contagem = atual;
       localStorage.setItem(chaveStorage, JSON.stringify(guardado));
       marcadores.push(...guardado.marcadores);
@@ -216,6 +225,10 @@ async function carregar(){
           iniciais.push({minuto: minutoAgora, casa, icone});
         }
       }
+      for(let i=0;i<atual.golsCasa;i++)
+        iniciais.push({minuto: minutoAgora, casa:true, icone:"⚽"});
+      for(let i=0;i<atual.golsFora;i++)
+        iniciais.push({minuto: minutoAgora, casa:false, icone:"⚽"});
       const amostras = [{minuto: minutoAgora, ...atual}];
       aplicarAmostras(amostras);
       localStorage.setItem(chaveStorage, JSON.stringify(
@@ -232,7 +245,7 @@ function desenhar(pontos, gols, marcadores, minutoAtual, casa, fora){
   const svg = document.getElementById("grafico");
   const L=720, A=220, meio=104, margem=24;
   const larguraUtil = L - margem*2;
-  const maximo = Math.max(25, ...pontos.map(p=>Math.abs(p)));
+  const maximo = 60;
   let html = "";
   // fundo dos dois tempos, centrado na linha do meio (14 a 194)
   html += '<rect x="'+margem+'" y="14" width="'+(larguraUtil/2)+
