@@ -165,6 +165,18 @@ async function carregar(){
             (delta("noGolCasa") - delta("noGolFora")) * 45 +
             (delta("escCasa") - delta("escFora")) * 30;
         }
+        // Preenche os minutos sem amostra (página fechada) pra
+        // não ficar falha no meio das barrinhas.
+        if(anterior && minuto > anterior.minuto + 1){
+          const valorAnterior =
+            (anterior.posseCasa - anterior.posseFora) * 1.5;
+          for(let m=anterior.minuto+1; m<minuto; m++){
+            const fracao = (m - anterior.minuto) /
+              (minuto - anterior.minuto);
+            pontos[m] += valorAnterior +
+              (valorBarra - valorAnterior) * fracao;
+          }
+        }
         pontos[minuto] += valorBarra;
         anterior = amostra;
       }
@@ -260,12 +272,20 @@ function desenhar(pontos, gols, marcadores, minutoAtual){
     vistos[chaveGrupo] = ordem + 1;
     const x = xDe(marcador.minuto) +
       (ordem - (totais[chaveGrupo]-1)/2) * 15;
-    const y = marcador.casa ? meio-7 : meio+19;
+    // 10px além da ponta da barrinha daquele minuto.
+    const alturaBarra = Math.max(2,
+      Math.abs(pontos[marcador.minuto] || 0)/maximo*82);
+    const y = marcador.casa
+      ? Math.max(26, meio - alturaBarra - 10)
+      : Math.min(192, meio + alturaBarra + 22);
     html += '<text x="'+x+'" y="'+y+'" font-size="12" '+
       'text-anchor="middle">'+marcador.icone+'</text>';
   }
   // pontinho vermelho no minuto atual
-  html += '<circle cx="'+xDe(Math.min(100,minutoAtual))+'" cy="'+meio+
+  html += '<style>@keyframes piscar{0%,100%{opacity:1}'+
+    '50%{opacity:.15}}.piscando{animation:piscar 1s infinite}</style>';
+  html += '<circle class="piscando" cx="'+
+    xDe(Math.min(100,minutoAtual))+'" cy="'+meio+
     '" r="4" fill="#e53935" stroke="#fff" stroke-width="1.5"/>';
   for(const m of [15,30,45,60,75,90]){
     html += '<text x="'+xDe(m)+'" y="'+(A-8)+'" font-size="12" '+
