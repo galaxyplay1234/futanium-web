@@ -296,8 +296,9 @@ function desenhar(pontos, gols, marcadores, minutoAtual, casa, fora){
     xDe(Math.min(100,minutoAtual))+'" cy="'+meio+
     '" r="4" fill="#e53935" stroke="#fff" stroke-width="1.5"/>';
   for(const m of [0,15,30,45,60,75,90]){
+    const ancora = m===0 ? "start" : (m===90 ? "end" : "middle");
     html += '<text x="'+xDe(m)+'" y="'+(A-8)+'" font-size="12" '+
-      'fill="#888" text-anchor="middle">'+m+"'</text>";
+      'fill="#888" text-anchor="'+ancora+'">'+m+"'</text>";
   }
   svg.innerHTML = html;
 }
