@@ -118,6 +118,59 @@ async function carregar(){
     }
   }
 
+  // Escanteios/cartões nem sempre vêm como evento com minuto.
+  // Amostra as estatísticas a cada minuto e marca a bandeirinha
+  // quando a contagem sobe (guardado no navegador).
+  try{
+    const respStats = await fetch(BASE+"/game/stats/?"+PARAMS+
+      "&games="+jogo.id);
+    const estatisticas = await respStats.json();
+    const valor = (id, competitorId) => {
+      const item = (estatisticas.statistics||[]).find(
+        e => e.id === id && e.competitorId === competitorId);
+      return parseInt(item && item.value, 10) || 0;
+    };
+    const atual = {
+      escCasa: valor(8, casaId), escFora: valor(8, g.awayCompetitor.id),
+      amaCasa: valor(1, casaId), amaFora: valor(1, g.awayCompetitor.id),
+      verCasa: valor(2, casaId), verFora: valor(2, g.awayCompetitor.id),
+    };
+    const chaveStorage = "grafico-marcadores-"+jogo.id;
+    const guardado = JSON.parse(
+      localStorage.getItem(chaveStorage) || "null");
+    const minutoAgora = Math.min(100, Math.max(1, g.gameTime || 1));
+    if(guardado){
+      const novos = [
+        ["escCasa", true, "🚩"], ["escFora", false, "🚩"],
+        ["amaCasa", true, "🟨"], ["amaFora", false, "🟨"],
+        ["verCasa", true, "🟥"], ["verFora", false, "🟥"],
+      ];
+      for(const [campo, casa, icone] of novos){
+        for(let i=guardado.contagem[campo]; i<atual[campo]; i++){
+          guardado.marcadores.push({minuto: minutoAgora, casa, icone});
+        }
+      }
+      guardado.contagem = atual;
+      localStorage.setItem(chaveStorage, JSON.stringify(guardado));
+      marcadores.push(...guardado.marcadores);
+    } else {
+      const iniciais = [];
+      const campos = [
+        ["escCasa", true, "🚩"], ["escFora", false, "🚩"],
+        ["amaCasa", true, "🟨"], ["amaFora", false, "🟨"],
+        ["verCasa", true, "🟥"], ["verFora", false, "🟥"],
+      ];
+      for(const [campo, casa, icone] of campos){
+        for(let i=0; i<atual[campo]; i++){
+          iniciais.push({minuto: minutoAgora, casa, icone});
+        }
+      }
+      localStorage.setItem(chaveStorage, JSON.stringify(
+        {contagem: atual, marcadores: iniciais}));
+      marcadores.push(...iniciais);
+    }
+  }catch(e){ /* sem estatísticas, segue só com eventos */ }
+
   desenhar(pontos, gols, marcadores, g.gameTime || 90);
 }
 
