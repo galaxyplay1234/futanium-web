@@ -137,6 +137,7 @@ async function carregar(){
       posseCasa: valor(10, casaId), posseFora: valor(10, g.awayCompetitor.id),
       chutesCasa: valor(3, casaId), chutesFora: valor(3, g.awayCompetitor.id),
       noGolCasa: valor(4, casaId), noGolFora: valor(4, g.awayCompetitor.id),
+      ataquesCasa: valor(11, casaId), ataquesFora: valor(11, g.awayCompetitor.id),
     };
     const chaveStorage = "grafico-marcadores-"+jogo.id;
     const guardado = JSON.parse(
@@ -148,19 +149,23 @@ async function carregar(){
       let anterior = null;
       for(const amostra of amostras){
         const minuto = amostra.minuto;
-        let valorBarra = (amostra.posseCasa - amostra.posseFora) * 2;
+        // Posse entra uma vez por minuto, sem espalhar pra janela:
+        // espalhando, a mesma posse somava 5x e empurrava tudo
+        // pra um lado só. Ataques/chutes/escanteios entram pela
+        // variação desde a amostra anterior.
+        let valorBarra = (amostra.posseCasa - amostra.posseFora) * 1.5;
         if(anterior){
+          const delta = campo =>
+            (typeof amostra[campo] === "number" &&
+             typeof anterior[campo] === "number")
+              ? amostra[campo] - anterior[campo] : 0;
           valorBarra +=
-            ((amostra.chutesCasa - anterior.chutesCasa) -
-             (amostra.chutesFora - anterior.chutesFora)) * 35 +
-            ((amostra.noGolCasa - anterior.noGolCasa) -
-             (amostra.noGolFora - anterior.noGolFora)) * 45 +
-            ((amostra.escCasa - anterior.escCasa) -
-             (amostra.escFora - anterior.escFora)) * 30;
+            (delta("ataquesCasa") - delta("ataquesFora")) * 22 +
+            (delta("chutesCasa") - delta("chutesFora")) * 35 +
+            (delta("noGolCasa") - delta("noGolFora")) * 45 +
+            (delta("escCasa") - delta("escFora")) * 30;
         }
-        for(let m=Math.max(1,minuto-2); m<=Math.min(100,minuto+2); m++){
-          pontos[m] += valorBarra * (1 - Math.abs(m-minuto)/3);
-        }
+        pontos[minuto] += valorBarra;
         anterior = amostra;
       }
     };
@@ -211,15 +216,15 @@ async function carregar(){
 
 function desenhar(pontos, gols, marcadores, minutoAtual){
   const svg = document.getElementById("grafico");
-  const L=720, A=220, meio=A/2, margem=24;
+  const L=720, A=220, meio=104, margem=24;
   const larguraUtil = L - margem*2;
   const maximo = Math.max(25, ...pontos.map(p=>Math.abs(p)));
   let html = "";
-  // fundo dos dois tempos
-  html += '<rect x="'+margem+'" y="10" width="'+(larguraUtil/2)+
-    '" height="'+(A-40)+'" fill="#f4f6f8"/>';
-  html += '<rect x="'+(margem+larguraUtil/2)+'" y="10" width="'+
-    (larguraUtil/2)+'" height="'+(A-40)+'" fill="#eef1f4"/>';
+  // fundo dos dois tempos, centrado na linha do meio (14 a 194)
+  html += '<rect x="'+margem+'" y="14" width="'+(larguraUtil/2)+
+    '" height="180" fill="#f4f6f8"/>';
+  html += '<rect x="'+(margem+larguraUtil/2)+'" y="14" width="'+
+    (larguraUtil/2)+'" height="180" fill="#eef1f4"/>';
   // linha do meio
   html += '<line x1="'+margem+'" y1="'+meio+'" x2="'+(L-margem)+
     '" y2="'+meio+'" stroke="#bbb" stroke-width="1"/>';
@@ -227,30 +232,41 @@ function desenhar(pontos, gols, marcadores, minutoAtual){
   const larguraBarra = Math.max(2, larguraUtil/100 - 1.5);
   for(let m=1;m<=100;m++){
     const v = pontos[m];
-    if(!v) continue;
-    const altura = Math.max(2, Math.abs(v)/maximo*(meio-24));
+    if(!v || m > minutoAtual) continue;
+    const altura = Math.max(2, Math.abs(v)/maximo*82);
     const x = xDe(m) - larguraBarra/2;
     const y = v > 0 ? meio-altura : meio;
     const cor = v > 0 ? "#37474f" : "#b0bec5";
-    const opacidade = m > minutoAtual+2 ? 0.25 : 1;
     html += '<rect x="'+x+'" y="'+y+'" width="'+larguraBarra+
-      '" height="'+altura+'" fill="'+cor+'" opacity="'+opacidade+'"/>';
+      '" height="'+altura+'" fill="'+cor+'"/>';
   }
   for(const gol of gols){
     const x = xDe(gol.minuto);
-    const y = gol.casa ? meio-30 : meio+40;
+    const y = gol.casa ? meio-22 : meio+34;
     html += '<text x="'+x+'" y="'+y+'" font-size="15" '+
       'text-anchor="middle">⚽</text>';
   }
+  // Marcadores do mesmo minuto e lado formam um grupo centrado
+  // no minuto, espaçado, sem colar nem deslocar pra direita.
+  const totais = {};
   for(const marcador of marcadores){
-    const x = xDe(marcador.minuto);
-    const y = marcador.casa ? meio-12 : meio+24;
+    const chaveGrupo = marcador.minuto+"-"+marcador.casa;
+    totais[chaveGrupo] = (totais[chaveGrupo] || 0) + 1;
+  }
+  const vistos = {};
+  for(const marcador of marcadores){
+    const chaveGrupo = marcador.minuto+"-"+marcador.casa;
+    const ordem = vistos[chaveGrupo] || 0;
+    vistos[chaveGrupo] = ordem + 1;
+    const x = xDe(marcador.minuto) +
+      (ordem - (totais[chaveGrupo]-1)/2) * 15;
+    const y = marcador.casa ? meio-7 : meio+19;
     html += '<text x="'+x+'" y="'+y+'" font-size="12" '+
       'text-anchor="middle">'+marcador.icone+'</text>';
   }
   // pontinho vermelho no minuto atual
   html += '<circle cx="'+xDe(Math.min(100,minutoAtual))+'" cy="'+meio+
-    '" r="4" fill="#e53935"/>';
+    '" r="4" fill="#e53935" stroke="#fff" stroke-width="1.5"/>';
   for(const m of [15,30,45,60,75,90]){
     html += '<text x="'+xDe(m)+'" y="'+(A-8)+'" font-size="12" '+
       'fill="#888" text-anchor="middle">'+m+"'</text>";
