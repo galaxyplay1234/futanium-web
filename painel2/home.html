@@ -3278,13 +3278,24 @@ function mesmoTimeSofa(a, b) {
   const ca = chaveSofa(a), cb = chaveSofa(b);
   if (!ca || !cb) return false;
   if (ca === cb) return true;
-  const pa = ca.split(" "), pb = cb.split(" ");
+  const pa = ca.split(" ").filter(p => !/^\d+$/.test(p)),
+    pb = cb.split(" ").filter(p => !/^\d+$/.test(p));
   // palavra parecida casa: "erzincanspor" x "erzincan refahiyespor"
   const parecida = (p, q) => p === q ||
     (Math.min(p.length, q.length) >= 5 &&
      (p.startsWith(q) || q.startsWith(p)));
-  return pa.every(p => pb.some(q => parecida(p, q))) ||
-    pb.every(q => pa.some(p => parecida(p, q)));
+  if (pa.every(p => pb.some(q => parecida(p, q))) ||
+      pb.every(q => pa.some(p => parecida(p, q)))) return true;
+  // Palavra comprida começando igual casa mesmo com o resto
+  // diferente: "24 erzincanspor" x "erzincan refahiyespor".
+  // A menor precisa ter 7+ letras e a maior pelo menos 2 a
+  // mais (tipo o "spor" colado), pra não casar time errado
+  // tipo Manchester United x Manchester City ou Persijap x
+  // Persija. E o adversário também precisa casar.
+  return pa.some(p => pb.some(q =>
+    Math.min(p.length, q.length) >= 7 &&
+    Math.abs(p.length - q.length) >= 2 &&
+    (p.startsWith(q) || q.startsWith(p))));
 }
 
 function desenharGrafico(pontos, gols) {
@@ -3348,6 +3359,10 @@ function golsDoJogo(detalhe) {
 }
 
 function mostrarGrafico(caixa, dados) {
+  const jogoPainel = gamesMemory.find(
+    j => String(j.id) === caixa.dataset.graficoJogo);
+  if (jogoPainel && placarDoJogo(jogoPainel)?.minute === "encerrado")
+    dados = { ...dados, encerrado: true };
   // Já mostrando esse mesmo gráfico: não recria o iframe,
   // senão ele recarrega e pisca à toa. Só os gols atualizam.
   if (caixa.dataset.graficoPronto === "1" &&
