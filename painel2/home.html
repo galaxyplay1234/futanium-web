@@ -3345,15 +3345,14 @@ function mostrarGrafico(caixa, dados) {
       caixa.dataset.graficoUrl === (dados.scorebatId || dados.url)) {
     const golsEl = caixa.querySelector("[data-gols]");
     if (golsEl) golsEl.innerHTML =
-      htmlGols(dados.gols) +
-        (dados.scorebatId ? "" : htmlStats(dados.stats));
+      htmlGols(dados.gols) + htmlStats(dados.stats);
     return;
   }
   caixa.dataset.graficoUrl = dados.scorebatId || dados.url;
   caixa.innerHTML =
     (dados.scorebatId
-      ? `<div style="width:100%;height:300px;overflow:hidden">
-           <iframe src="https://www.scorebat.com/embed/matchstats/${dados.scorebatId}/?pref=%7B%22statsview%22%3A%22summary%22%2C%22nomaxwidth%22%3Atrue%2C%22nopadding%22%3Atrue%2C%22language%22%3A%22pt-br%22%7D"
+      ? `<div style="width:100%;height:112px;overflow:hidden">
+           <iframe src="https://www.scorebat.com/embed/matchstats/${dados.scorebatId}/?pref=%7B%22statsview%22%3A%22momentum%22%2C%22nomaxwidth%22%3Atrue%2C%22nopadding%22%3Atrue%2C%22language%22%3A%22pt-br%22%7D"
              scrolling="no" loading="lazy"
              style="width:100%;height:1000px;border:0;display:block;pointer-events:none;margin-top:-178px"></iframe>
          </div>`
@@ -3362,8 +3361,7 @@ function mostrarGrafico(caixa, dados) {
            style="width:100%;height:84px;border:0;overflow:hidden"
            loading="lazy"></iframe>`
       : "") +
-    `<div data-gols>${htmlGols(dados.gols)}` +
-    `${dados.scorebatId ? "" : htmlStats(dados.stats)}</div>`;
+    `<div data-gols>${htmlGols(dados.gols)}${htmlStats(dados.stats)}</div>`;
   caixa.dataset.graficoPronto = "1";
 }
 
