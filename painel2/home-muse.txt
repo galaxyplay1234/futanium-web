@@ -3243,10 +3243,270 @@ async function atualizarPlacares() {
     const minutoEl = document.querySelector(
       `[data-minuto-jogo="${el.dataset.placarCasa}"]`);
     if (minutoEl) minutoEl.textContent = textoMinuto(placar.minute);
+    if (placar.minute === "encerrado") {
+      const statusEl = document.querySelector(
+        `[data-status-jogo="${el.dataset.placarCasa}"]`);
+      if (statusEl && statusEl.textContent.trim() !== "Fim") {
+        statusEl.innerHTML = `<span class="text-gray-500">Fim</span>`;
+      }
+    }
   });
 }
 
+
+// ===== Termômetro da partida (modelo antigo do Sofascore) =====
+const sofaIds = {};
+let graficosUltimaBusca = 0;
+const graficosCache = {};
+
+function chaveSofa(nome) {
+  return String(nome || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9 ]/g, " ")
+    .split(" ")
+    .filter(p => p && !/^(fc|sc|ec|ac|cd|ud|rc|cf|sl|as|fk|sk|de|do|da|al|club|bilbao)$/.test(p))
+    .join(" ");
+}
+
+function mesmoTimeSofa(a, b) {
+  const ca = chaveSofa(a), cb = chaveSofa(b);
+  if (!ca || !cb) return false;
+  if (ca === cb) return true;
+  const pa = ca.split(" "), pb = cb.split(" ");
+  return pa.every(p => pb.includes(p)) || pb.every(p => pa.includes(p));
+}
+
+function desenharGrafico(pontos, gols) {
+  const largura = 360, altura = 92, meio = 44;
+  const x = (minuto) => minuto <= 45
+    ? 4 + (minuto / 45) * 172
+    : 184 + ((minuto - 45) / 45) * 172;
+  let barras = "";
+  for (const ponto of pontos) {
+    const valor = Math.max(-100, Math.min(100, ponto.value));
+    const h = Math.max(2, Math.abs(valor) * 0.36);
+    const y = valor >= 0 ? meio - h : meio;
+    barras += `<rect x="${(x(ponto.minute) - 1.3).toFixed(1)}" y="${y.toFixed(1)}"
+      width="2.6" height="${h.toFixed(1)}" rx="1.3"
+      fill="${valor >= 0 ? "#111827" : "#9ca3af"}"/>`;
+  }
+  let marcadores = "";
+  for (const gol of gols) {
+    const gx = x(Math.min(gol.time, 90));
+    const gy = gol.isHome ? 10 : altura - 12;
+    marcadores += `<line x1="${gx}" y1="${gol.isHome ? 16 : meio + 4}"
+        x2="${gx}" y2="${gol.isHome ? meio - 4 : altura - 20}"
+        stroke="#9ca3af" stroke-width="1"/>
+      <circle cx="${gx}" cy="${gy}" r="7" fill="white" stroke="#d1d5db"/>
+      <text x="${gx}" y="${gy + 3}" text-anchor="middle" font-size="8">⚽</text>`;
+  }
+  const ultimo = pontos.length ? pontos[pontos.length - 1].minute : 0;
+  return `<svg viewBox="0 0 ${largura} ${altura + 14}" class="w-full">
+    <rect x="0" y="0" width="178" height="${altura}" rx="4" fill="#f3f4f6"/>
+    <rect x="182" y="0" width="178" height="${altura}" rx="4" fill="#f3f4f6"/>
+    ${ultimo < 90 ? `<rect x="${x(ultimo)}" y="0" width="${360 - x(ultimo)}"
+      height="${altura}" fill="white" opacity="0.55"/>` : ""}
+    ${barras}${marcadores}
+    <circle cx="${x(Math.min(ultimo, 90))}" cy="${meio}" r="4"
+      fill="white" stroke="#f43f5e" stroke-width="2.5"/>
+    ${[15, 30, 45, 60, 75, 90].map(m =>
+      `<text x="${x(m)}" y="${altura + 12}" text-anchor="middle"
+        font-size="9" fill="#9ca3af">${m}'</text>`).join("")}
+  </svg>`;
+}
+
+function golsDoJogo(detalhe) {
+  const jogo = detalhe.game || {};
+  const nomes = {};
+  for (const membro of jogo.members || []) {
+    nomes[membro.id] = membro.shortName || membro.name;
+  }
+  const casa = [], fora = [];
+  for (const evento of jogo.events || []) {
+    if (evento.eventType?.id !== 1) continue;
+    const minuto = evento.addedTime
+      ? `${evento.gameTime}+${evento.addedTime}'`
+      : (evento.gameTimeDisplay || `${evento.gameTime}'`);
+    const sufixo = evento.eventType.subTypeId === 3 ? " (P)"
+      : evento.eventType.subTypeId === 2 ? " (GC)" : "";
+    const texto = `⚽ ${nomes[evento.playerId] || ""} ${minuto}${sufixo}`;
+    if (evento.competitorId === jogo.homeCompetitor?.id) casa.push(texto);
+    else fora.push(texto);
+  }
+  return { casa, fora };
+}
+
+function mostrarGrafico(caixa, dados) {
+  // Já mostrando esse mesmo gráfico: não recria o iframe,
+  // senão ele recarrega e pisca à toa. Só os gols atualizam.
+  if (caixa.dataset.graficoPronto === "1" &&
+      caixa.dataset.graficoUrl === dados.url) {
+    const golsEl = caixa.querySelector("[data-gols]");
+    if (golsEl) golsEl.innerHTML =
+      htmlGols(dados.gols) + htmlStats(dados.stats);
+    return;
+  }
+  caixa.dataset.graficoUrl = dados.url;
+  caixa.innerHTML =
+    `<iframe src="${dados.url}" scrolling="no"
+       style="width:100%;height:84px;border:0;overflow:hidden"
+       loading="lazy"></iframe>
+     <div data-gols>${htmlGols(dados.gols)}${htmlStats(dados.stats)}</div>`;
+  caixa.dataset.graficoPronto = "1";
+}
+
+function htmlGols(gols) {
+  if (!gols || (!gols.casa.length && !gols.fora.length)) return "";
+  const coluna = (lista, alinhamento) =>
+    `<div style="flex:1;text-align:${alinhamento}">` +
+    lista.map(g => `<div>${g}</div>`).join("") + "</div>";
+  return `<div style="display:flex;gap:12px;font-size:11px;
+      color:#6b7280;line-height:1.5;padding:0 4px 2px">
+    ${coluna(gols.casa, "left")}${coluna(gols.fora, "right")}
+  </div>`;
+}
+
+function htmlStats(stats) {
+  if (!stats) return "";
+  return `<div style="text-align:center;font-size:11px;color:#6b7280;
+      padding:2px 4px 4px">
+    Posse ${stats.posse[0]} - ${stats.posse[1]}
+    &nbsp;·&nbsp; Chutes ${stats.chutes[0]} - ${stats.chutes[1]}
+    (${stats.noGol[0]} - ${stats.noGol[1]} no gol)<br>
+    🚩 ${stats.escanteios[0]} - ${stats.escanteios[1]} escanteios
+    &nbsp;·&nbsp; 🟨 ${stats.amarelos[0]} - ${stats.amarelos[1]}
+    &nbsp;·&nbsp; 🟥 ${stats.vermelhos[0]} - ${stats.vermelhos[1]}
+  </div>`;
+}
+
+function statsDoJogo(estatisticas, jogo) {
+  const valor = (id, competitorId) => {
+    const item = (estatisticas.statistics || []).find(
+      e => e.id === id && e.competitorId === competitorId);
+    return item ? item.value : "0";
+  };
+  const casa = jogo.homeCompetitor?.id;
+  const fora = jogo.awayCompetitor?.id;
+  return {
+    posse: [valor(10, casa), valor(10, fora)],
+    chutes: [valor(3, casa), valor(3, fora)],
+    noGol: [valor(4, casa), valor(4, fora)],
+    escanteios: [valor(8, casa), valor(8, fora)],
+    amarelos: [valor(1, casa), valor(1, fora)],
+    vermelhos: [valor(2, casa), valor(2, fora)],
+  };
+}
+
+let golsUltimaBusca = 0;
+
+async function atualizarGraficos() {
+  const caixas = document.querySelectorAll("[data-grafico-jogo]");
+  if (!caixas.length) return;
+  // Quem já tem gráfico volta do cache na hora, sem piscar.
+  // A busca se repete a cada 60s pra atualizar quem fez os gols.
+  let temPendente = false;
+  for (const caixa of caixas) {
+    const dados = graficosCache[caixa.dataset.graficoJogo];
+    if (dados) mostrarGrafico(caixa, dados);
+    else temPendente = true;
+  }
+  const agora = Date.now();
+  if (!temPendente && agora - golsUltimaBusca < 60000) return;
+  if (agora - graficosUltimaBusca < 25000) return;
+  graficosUltimaBusca = agora;
+  golsUltimaBusca = agora;
+  try {
+    // Fonte: 365Scores (API aberta), buscado direto pelo painel.
+    // Busca pela data de cada jogo do painel, não só por hoje, pra
+    // jogo encerrado de ontem também ganhar gráfico.
+    const porData = {};
+    for (const caixa of caixas) {
+      const g = gamesMemory.find(
+        j => String(j.id) === caixa.dataset.graficoJogo);
+      if (!g?.date) continue;
+      (porData[g.date] = porData[g.date] || []).push([caixa, g]);
+    }
+    for (const [data, itens] of Object.entries(porData)) {
+      const [ano, mes, dia] = data.split("-");
+      const dataBR = `${dia}/${mes}/${ano}`;
+      const resp = await fetch(
+        "https://webws.365scores.com/web/games/?appTypeId=5&langId=29" +
+        `&timezoneName=America/Sao_Paulo&startDate=${dataBR}&endDate=${dataBR}`);
+      const dados = await resp.json();
+      for (const [caixa, g] of itens) {
+        const nomes = (c) => [c?.name, c?.shortName, c?.longName];
+        const jogo = (dados.games || []).find(j =>
+          nomes(j.homeCompetitor).some(n => mesmoTimeSofa(n, g.home)) &&
+          nomes(j.awayCompetitor).some(n => mesmoTimeSofa(n, g.away)));
+        if (!jogo) continue;
+        const respJogo = await fetch(
+          "https://webws.365scores.com/web/game/?appTypeId=5&langId=29" +
+          `&timezoneName=America/Sao_Paulo&gameId=${jogo.id}`);
+        const detalhe = await respJogo.json();
+        const respStats = await fetch(
+          "https://webws.365scores.com/web/game/stats/?appTypeId=5&langId=29" +
+          `&timezoneName=America/Sao_Paulo&games=${jogo.id}`);
+        const estatisticas = await respStats.json();
+        const widget = (detalhe.game?.widgets || [])
+          .find(w => w.widgetType === "Momentum");
+        if (!widget?.widgetUrl) continue;
+        const entrada = {
+          url: widget.widgetUrl,
+          gols: golsDoJogo(detalhe),
+          stats: statsDoJogo(estatisticas, detalhe.game || jogo),
+        };
+        graficosCache[caixa.dataset.graficoJogo] = entrada;
+        mostrarGrafico(caixa, entrada);
+      }
+    }
+  } catch (e) {
+    // sem gráfico, o card fica como está
+  }
+}
+
+let ultimaAssinaturaLista = "";
+
 function renderGames() {
+  const nowSP = new Date(
+    new Date().toLocaleString("en-US", {
+      timeZone: "America/Sao_Paulo"
+    })
+  );
+  // A sincronização roda a cada 10s, mas a lista só é redesenhada
+  // quando algo muda (jogo, placar, minuto, aba). Sem redesenho à
+  // toa, o gráfico embutido não recarrega nem pisca.
+  // Placar e minuto NÃO entram na assinatura: eles já são
+  // atualizados no lugar por atualizarPlacares(), sem redesenhar
+  // os cards. O relógio também não entra; o que importa é o
+  // status de cada jogo (em breve/ao vivo/encerrado), que só
+  // muda quando o jogo começa ou termina. Assim a lista só
+  // redesenha quando algo de verdade muda, e o gráfico não pisca.
+  // Só os campos que aparecem no card entram na assinatura.
+  // A sincronização de 10s traz campos voláteis (contadores,
+  // ordem) que mudavam a assinatura e redesenhavam à toa,
+  // fazendo o gráfico piscar leve a cada sincronização e ao
+  // desbloquear a tela.
+  const assinatura = JSON.stringify([
+    selectedGamesDate,
+    gamesMemory.map(g => [
+      g.id, g.champ, g.home, g.away, g.time, g.date,
+      g.hideGame, g.hideChannels,
+      (g.channels || []).map(c => [c.name, c.url, c.tv]),
+      getGameStatus(g),
+    ]),
+    Object.entries(window.teamsCache || {})
+      .map(([nome, t]) => [nome, typeof t === "string" ? t : (t?.logo || "")]),
+    Object.entries(window.champsCache || {})
+      .map(([nome, c]) => [nome, typeof c === "string" ? c : (c?.logo || "")]),
+  ]);
+  if (assinatura === ultimaAssinaturaLista) {
+    // Sem redesenhar a lista: placar/minuto atualizam no lugar
+    // e o gráfico pendente segue tentando entrar.
+    atualizarPlacares();
+    atualizarGraficos();
+    return;
+  }
+  ultimaAssinaturaLista = assinatura;
 
   const today = getTodaySP();
 
@@ -3334,12 +3594,6 @@ function renderGames() {
   // =====================================================
   // ORDENAÇÃO AUTOMÁTICA DOS JOGOS NO PAINEL
   // =====================================================
-
-  const nowSP = new Date(
-    new Date().toLocaleString("en-US", {
-      timeZone: "America/Sao_Paulo"
-    })
-  );
 
   function getGameStatus(game) {
 
@@ -3561,7 +3815,9 @@ updateToggleAllHiddenChannels();
 
       const placar = placarDoJogo(g);
       const hora = (g.time || "").replace("h", ":");
-      const statusTexto = gameStatus === 0
+      const statusTexto = placar?.minute === "encerrado"
+        ? `<span class="text-gray-500">Fim</span>`
+        : gameStatus === 0
         ? `<span class="flex items-center gap-1 text-red-600">
              <span class="relative flex h-2 w-2">
                <span class="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping"></span>
@@ -3606,7 +3862,7 @@ updateToggleAllHiddenChannels();
     </div>
 
     <div class="relative flex flex-col items-center min-w-[64px]">
-      <div class="absolute -top-4 text-xs leading-tight whitespace-nowrap">${statusTexto}</div>
+      <div data-status-jogo="${g.id}" class="absolute -top-4 text-xs leading-tight whitespace-nowrap">${statusTexto}</div>
       ${centro}
     </div>
 
@@ -3615,6 +3871,8 @@ updateToggleAllHiddenChannels();
       <span class="text-[13px] leading-tight break-words">${g.away}</span>
     </div>
   </div>
+
+  ${gameStatus !== 1 ? `<div data-grafico-jogo="${g.id}" class="px-4 pb-1"></div>` : ""}
 
   <!-- Canais à esquerda, ocultar à direita -->
   <div class="grid grid-cols-2 gap-2 pl-4 pr-2 pb-3 pt-1">
@@ -3629,6 +3887,10 @@ updateToggleAllHiddenChannels();
 
     ul.appendChild(li);
   });
+
+  // Só depois dos cards na tela: antes disso as caixinhas do gráfico
+  // ainda não existem e a busca não achava nada.
+  atualizarGraficos();
 }
 
   
