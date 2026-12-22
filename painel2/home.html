@@ -3356,7 +3356,7 @@ function mostrarGrafico(caixa, dados) {
   caixa.dataset.graficoUrl = dados.scorebatId || dados.url;
   caixa.innerHTML =
     (dados.scorebatId
-      ? `<div style="width:100%;height:92px;overflow:hidden">
+      ? `<div style="width:100%;height:92px;overflow:hidden;margin-bottom:8px">
            <iframe src="https://www.scorebat.com/embed/matchstats/${dados.scorebatId}/?pref=%7B%22statsview%22%3A%22momentum%22%2C%22nomaxwidth%22%3Atrue%2C%22nopadding%22%3Atrue%2C%22language%22%3A%22pt-br%22%7D"
              scrolling="no" loading="lazy"
              style="width:100%;height:1000px;border:0;display:block;pointer-events:none;margin-top:-198px"></iframe>
