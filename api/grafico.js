@@ -149,50 +149,30 @@ async function carregar(){
     const minutoAgora = Math.min(100, Math.max(1, g.gameTime || 1));
     // Barrinhas da posse + variação de chutes/escanteios entre
     // amostras, pra jogo sem eventos na fonte também ter gráfico.
+    // Lógica tipo Flashscore/Sofascore: pressão do minuto pelos
+    // eventos daquele trecho (ataques, perigosos, chutes, no gol,
+    // escanteios), sem base acumulada e sem posse. O valor espalha
+    // numa janela de 5 minutos, caindo pros lados.
     const aplicarAmostras = (amostras) => {
       let anterior = null;
       for(const amostra of amostras){
         const minuto = amostra.minuto;
-        // Posse entra uma vez por minuto, sem espalhar pra janela:
-        // espalhando, a mesma posse somava 5x e empurrava tudo
-        // pra um lado só. Ataques/chutes/escanteios entram pela
-        // variação desde a amostra anterior.
-        // Base pelo acumulado: quem finaliza mais e chega mais
-        // fica do lado dele; variação do minuto dá o pico.
-        let valorBarra =
-          (amostra.chutesCasa - amostra.chutesFora) * 1.2 +
-          (amostra.noGolCasa - amostra.noGolFora) * 2 +
-          (amostra.escCasa - amostra.escFora) * 1 +
-          (amostra.ataquesCasa - amostra.ataquesFora) * 0.15;
         if(anterior){
           const delta = campo =>
             (typeof amostra[campo] === "number" &&
              typeof anterior[campo] === "number")
               ? Math.max(0, amostra[campo] - anterior[campo]) : 0;
           const minutos = Math.max(1, minuto - anterior.minuto);
-          valorBarra += (
-            (delta("ataquesCasa") - delta("ataquesFora")) * 4 +
-            (delta("perigososCasa") - delta("perigososFora")) * 14 +
-            (delta("chutesCasa") - delta("chutesFora")) * 22 +
-            (delta("noGolCasa") - delta("noGolFora")) * 30 +
-            (delta("escCasa") - delta("escFora")) * 16) / minutos;
-        }
-        // Preenche os minutos sem amostra (página fechada) pra
-        // não ficar falha no meio das barrinhas.
-        if(anterior && minuto > anterior.minuto + 1){
-          const valorAnterior =
-            (anterior.chutesCasa - anterior.chutesFora) * 1.2 +
-            (anterior.noGolCasa - anterior.noGolFora) * 2 +
-            (anterior.escCasa - anterior.escFora) * 1 +
-            (anterior.ataquesCasa - anterior.ataquesFora) * 0.15;
-          for(let m=anterior.minuto+1; m<minuto; m++){
-            const fracao = (m - anterior.minuto) /
-              (minuto - anterior.minuto);
-            pontos[m] += valorAnterior +
-              (valorBarra - valorAnterior) * fracao;
+          const valor = (
+            (delta("ataquesCasa") - delta("ataquesFora")) * 6 +
+            (delta("perigososCasa") - delta("perigososFora")) * 16 +
+            (delta("chutesCasa") - delta("chutesFora")) * 24 +
+            (delta("noGolCasa") - delta("noGolFora")) * 32 +
+            (delta("escCasa") - delta("escFora")) * 18) / minutos;
+          for(let m=Math.max(1,minuto-2); m<=Math.min(100,minuto+2); m++){
+            pontos[m] += valor * (1 - Math.abs(m-minuto)/3);
           }
         }
-        pontos[minuto] += Math.max(-60, Math.min(60, valorBarra));
         anterior = amostra;
       }
     };
@@ -267,7 +247,7 @@ function desenhar(pontos, gols, marcadores, minutoAtual, casa, fora){
   // linha do meio
   html += '<line x1="'+margem+'" y1="'+meio+'" x2="'+(L-margem)+
     '" y2="'+meio+'" stroke="#bbb" stroke-width="1"/>';
-  const xDe = m => margem + (Math.min(90,m)/90)*larguraUtil;
+  const xDe = m => margem + (Math.min(90,m)/90)*(larguraUtil-10) + (m>45?10:0);
   const escudo = t => "https://imagecache.365scores.com/image/upload/"+
     "f_png,w_64,h_64,c_limit,q_auto:eco,dpr_2,"+
     "d_Competitors:default1.png/v"+(t.imageVersion||1)+
