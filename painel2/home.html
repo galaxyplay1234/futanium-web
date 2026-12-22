@@ -3347,15 +3347,15 @@ function mostrarGrafico(caixa, dados) {
   // senão ele recarrega e pisca à toa. Só os gols atualizam.
   if (caixa.dataset.graficoPronto === "1" &&
       (dados.scorebatId || dados.url) &&
-      caixa.dataset.graficoUrl === (dados.scorebatId || dados.url)) {
+      caixa.dataset.graficoUrl === (dados.encerrado ? dados.url : (dados.scorebatId || dados.url))) {
     const golsEl = caixa.querySelector("[data-gols]");
     if (golsEl) golsEl.innerHTML =
       htmlGols(dados.gols) + htmlStats(dados.stats);
     return;
   }
-  caixa.dataset.graficoUrl = dados.scorebatId || dados.url;
+  caixa.dataset.graficoUrl = dados.encerrado ? dados.url : (dados.scorebatId || dados.url);
   caixa.innerHTML =
-    (dados.scorebatId
+    (!dados.encerrado && dados.scorebatId
       ? `<div style="width:100%;height:92px;overflow:hidden;margin-bottom:8px">
            <iframe src="https://www.scorebat.com/embed/matchstats/${dados.scorebatId}/?pref=%7B%22statsview%22%3A%22momentum%22%2C%22nomaxwidth%22%3Atrue%2C%22nopadding%22%3Atrue%2C%22language%22%3A%22pt-br%22%7D"
              scrolling="no" loading="lazy"
@@ -3484,6 +3484,7 @@ async function atualizarGraficos() {
           } catch (e) { /* fica o gráfico do 365 */ }
         }
         const entrada = {
+          encerrado: placarDoJogo(g)?.minute === "encerrado",
           scorebatId,
           url: widget?.widgetUrl ||
             graficosCache[caixa.dataset.graficoJogo]?.url || "",
