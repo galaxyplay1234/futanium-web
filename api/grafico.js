@@ -155,7 +155,7 @@ async function carregar(){
         // espalhando, a mesma posse somava 5x e empurrava tudo
         // pra um lado só. Ataques/chutes/escanteios entram pela
         // variação desde a amostra anterior.
-        let valorBarra = (amostra.posseCasa - amostra.posseFora) * 0.25;
+        let valorBarra = (amostra.posseCasa - amostra.posseFora) * 0.5;
         if(anterior){
           const delta = campo =>
             (typeof amostra[campo] === "number" &&
@@ -172,7 +172,7 @@ async function carregar(){
         // não ficar falha no meio das barrinhas.
         if(anterior && minuto > anterior.minuto + 1){
           const valorAnterior =
-            (anterior.posseCasa - anterior.posseFora) * 0.25;
+            (anterior.posseCasa - anterior.posseFora) * 0.5;
           for(let m=anterior.minuto+1; m<minuto; m++){
             const fracao = (m - anterior.minuto) /
               (minuto - anterior.minuto);
@@ -245,7 +245,7 @@ function desenhar(pontos, gols, marcadores, minutoAtual, casa, fora){
   const svg = document.getElementById("grafico");
   const L=720, A=220, meio=104, margem=24;
   const larguraUtil = L - margem*2;
-  const maximo = 60;
+  const maximo = 20;
   let html = "";
   // fundo dos dois tempos, centrado na linha do meio (14 a 194)
   html += '<rect x="'+margem+'" y="14" width="'+(larguraUtil/2)+
