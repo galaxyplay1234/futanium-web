@@ -10,8 +10,8 @@ export default async function handler(req, res) {
   const away = req.query.away || "Porto";
   const data = req.query.data || "21/12/2026";
   const scorebat = req.query.scorebat || "";
-  const corte = parseInt(req.query.corte, 10) || 430;
-  const altura = parseInt(req.query.altura, 10) || 180;
+  const corte = parseInt(req.query.corte, 10) || 1095;
+  const altura = parseInt(req.query.altura, 10) || 380;
   res.status(200).send(`<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,7 +23,7 @@ export default async function handler(req, res) {
   #grafico{width:100%;height:auto;display:block}
   #scorebat{display:none;width:100%;overflow:hidden;border-radius:12px;
     background:#fff;margin-bottom:16px}
-  #scorebat iframe{width:100%;height:1200px;border:0;display:block;pointer-events:none}
+  #scorebat iframe{width:100%;height:3000px;border:0;display:block;pointer-events:none}
 </style></head><body>
 <h1 id="titulo">Carregando…</h1>
 <div id="info"></div>
