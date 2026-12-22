@@ -153,23 +153,24 @@ async function carregar(){
         // espalhando, a mesma posse somava 5x e empurrava tudo
         // pra um lado só. Ataques/chutes/escanteios entram pela
         // variação desde a amostra anterior.
-        let valorBarra = (amostra.posseCasa - amostra.posseFora) * 1.5;
+        let valorBarra = (amostra.posseCasa - amostra.posseFora) * 0.8;
         if(anterior){
           const delta = campo =>
             (typeof amostra[campo] === "number" &&
              typeof anterior[campo] === "number")
               ? amostra[campo] - anterior[campo] : 0;
-          valorBarra +=
-            (delta("ataquesCasa") - delta("ataquesFora")) * 22 +
-            (delta("chutesCasa") - delta("chutesFora")) * 35 +
-            (delta("noGolCasa") - delta("noGolFora")) * 45 +
-            (delta("escCasa") - delta("escFora")) * 30;
+          const minutos = Math.max(1, minuto - anterior.minuto);
+          valorBarra += (
+            (delta("ataquesCasa") - delta("ataquesFora")) * 10 +
+            (delta("chutesCasa") - delta("chutesFora")) * 25 +
+            (delta("noGolCasa") - delta("noGolFora")) * 35 +
+            (delta("escCasa") - delta("escFora")) * 20) / minutos;
         }
         // Preenche os minutos sem amostra (página fechada) pra
         // não ficar falha no meio das barrinhas.
         if(anterior && minuto > anterior.minuto + 1){
           const valorAnterior =
-            (anterior.posseCasa - anterior.posseFora) * 1.5;
+            (anterior.posseCasa - anterior.posseFora) * 0.8;
           for(let m=anterior.minuto+1; m<minuto; m++){
             const fracao = (m - anterior.minuto) /
               (minuto - anterior.minuto);
@@ -177,7 +178,7 @@ async function carregar(){
               (valorBarra - valorAnterior) * fracao;
           }
         }
-        pontos[minuto] += valorBarra;
+        pontos[minuto] += Math.max(-60, Math.min(60, valorBarra));
         anterior = amostra;
       }
     };
@@ -242,8 +243,10 @@ function desenhar(pontos, gols, marcadores, minutoAtual){
     '" y2="'+meio+'" stroke="#bbb" stroke-width="1"/>';
   const xDe = m => margem + (m/100)*larguraUtil;
   const larguraBarra = Math.max(2, larguraUtil/100 - 1.5);
+  const suave = pontos.map((p,m) =>
+    ((pontos[m-1]||p) + p*2 + (pontos[m+1]||p)) / 4);
   for(let m=1;m<=100;m++){
-    const v = pontos[m];
+    const v = suave[m];
     if(!v || m > minutoAtual) continue;
     const altura = Math.max(2, Math.abs(v)/maximo*82);
     const x = xDe(m) - larguraBarra/2;
@@ -274,7 +277,7 @@ function desenhar(pontos, gols, marcadores, minutoAtual){
       (ordem - (totais[chaveGrupo]-1)/2) * 15;
     // 10px além da ponta da barrinha daquele minuto.
     const alturaBarra = Math.max(2,
-      Math.abs(pontos[marcador.minuto] || 0)/maximo*82);
+      ((marcador.casa ? 1 : -1) * (suave[marcador.minuto] || 0) > 0 ? Math.abs(suave[marcador.minuto])/maximo*82 : 0));
     const y = marcador.casa
       ? Math.max(26, meio - alturaBarra - 10)
       : Math.min(192, meio + alturaBarra + 22);
