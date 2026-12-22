@@ -284,7 +284,7 @@ function desenhar(pontos, gols, marcadores, minutoAtual, casa, fora){
     vistos[chaveGrupo] = ordem + 1;
     const x = xDe(marcador.minuto) +
       (ordem - (totais[chaveGrupo]-1)/2) * 15;
-    const y = marcador.casa ? 30 : 190;
+    const y = marcador.casa ? 30 : 178;
     html += '<text x="'+x+'" y="'+y+'" font-size="12" '+
       'text-anchor="middle">'+marcador.icone+'</text>';
   }
