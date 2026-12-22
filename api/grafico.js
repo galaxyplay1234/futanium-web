@@ -134,12 +134,45 @@ async function carregar(){
       escCasa: valor(8, casaId), escFora: valor(8, g.awayCompetitor.id),
       amaCasa: valor(1, casaId), amaFora: valor(1, g.awayCompetitor.id),
       verCasa: valor(2, casaId), verFora: valor(2, g.awayCompetitor.id),
+      posseCasa: valor(10, casaId), posseFora: valor(10, g.awayCompetitor.id),
+      chutesCasa: valor(3, casaId), chutesFora: valor(3, g.awayCompetitor.id),
+      noGolCasa: valor(4, casaId), noGolFora: valor(4, g.awayCompetitor.id),
     };
     const chaveStorage = "grafico-marcadores-"+jogo.id;
     const guardado = JSON.parse(
       localStorage.getItem(chaveStorage) || "null");
     const minutoAgora = Math.min(100, Math.max(1, g.gameTime || 1));
+    // Barrinhas da posse + variação de chutes/escanteios entre
+    // amostras, pra jogo sem eventos na fonte também ter gráfico.
+    const aplicarAmostras = (amostras) => {
+      let anterior = null;
+      for(const amostra of amostras){
+        const minuto = amostra.minuto;
+        let valorBarra = (amostra.posseCasa - amostra.posseFora) * 1.2;
+        if(anterior){
+          valorBarra +=
+            ((amostra.chutesCasa - anterior.chutesCasa) -
+             (amostra.chutesFora - anterior.chutesFora)) * 35 +
+            ((amostra.noGolCasa - anterior.noGolCasa) -
+             (amostra.noGolFora - anterior.noGolFora)) * 45 +
+            ((amostra.escCasa - anterior.escCasa) -
+             (amostra.escFora - anterior.escFora)) * 30;
+        }
+        for(let m=Math.max(1,minuto-2); m<=Math.min(100,minuto+2); m++){
+          pontos[m] += valorBarra * (1 - Math.abs(m-minuto)/3);
+        }
+        anterior = amostra;
+      }
+    };
     if(guardado){
+      guardado.amostras = guardado.amostras || [];
+      const ultima = guardado.amostras[guardado.amostras.length-1];
+      if(!ultima || ultima.minuto !== minutoAgora){
+        guardado.amostras.push({minuto: minutoAgora, ...atual});
+      } else {
+        Object.assign(ultima, atual);
+      }
+      aplicarAmostras(guardado.amostras);
       const novos = [
         ["escCasa", true, "🚩"], ["escFora", false, "🚩"],
         ["amaCasa", true, "🟨"], ["amaFora", false, "🟨"],
@@ -165,8 +198,10 @@ async function carregar(){
           iniciais.push({minuto: minutoAgora, casa, icone});
         }
       }
+      const amostras = [{minuto: minutoAgora, ...atual}];
+      aplicarAmostras(amostras);
       localStorage.setItem(chaveStorage, JSON.stringify(
-        {contagem: atual, marcadores: iniciais}));
+        {contagem: atual, marcadores: iniciais, amostras}));
       marcadores.push(...iniciais);
     }
   }catch(e){ /* sem estatísticas, segue só com eventos */ }
