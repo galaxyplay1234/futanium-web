@@ -157,12 +157,18 @@ async function carregar(){
         // espalhando, a mesma posse somava 5x e empurrava tudo
         // pra um lado só. Ataques/chutes/escanteios entram pela
         // variação desde a amostra anterior.
-        let valorBarra = 0;
+        // Base pelo acumulado: quem finaliza mais e chega mais
+        // fica do lado dele; variação do minuto dá o pico.
+        let valorBarra =
+          (amostra.chutesCasa - amostra.chutesFora) * 1.2 +
+          (amostra.noGolCasa - amostra.noGolFora) * 2 +
+          (amostra.escCasa - amostra.escFora) * 1 +
+          (amostra.ataquesCasa - amostra.ataquesFora) * 0.15;
         if(anterior){
           const delta = campo =>
             (typeof amostra[campo] === "number" &&
              typeof anterior[campo] === "number")
-              ? amostra[campo] - anterior[campo] : 0;
+              ? Math.max(0, amostra[campo] - anterior[campo]) : 0;
           const minutos = Math.max(1, minuto - anterior.minuto);
           valorBarra += (
             (delta("ataquesCasa") - delta("ataquesFora")) * 4 +
@@ -174,7 +180,11 @@ async function carregar(){
         // Preenche os minutos sem amostra (página fechada) pra
         // não ficar falha no meio das barrinhas.
         if(anterior && minuto > anterior.minuto + 1){
-          const valorAnterior = 0;
+          const valorAnterior =
+            (anterior.chutesCasa - anterior.chutesFora) * 1.2 +
+            (anterior.noGolCasa - anterior.noGolFora) * 2 +
+            (anterior.escCasa - anterior.escFora) * 1 +
+            (anterior.ataquesCasa - anterior.ataquesFora) * 0.15;
           for(let m=anterior.minuto+1; m<minuto; m++){
             const fracao = (m - anterior.minuto) /
               (minuto - anterior.minuto);
