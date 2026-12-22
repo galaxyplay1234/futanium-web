@@ -3380,7 +3380,7 @@ function mostrarGrafico(caixa, dados) {
            <iframe class="_scorebatEmbeddedPlayer_" data-scorebat-auto="1"
              src="https://www.scorebat.com/embed/matchstats/${dados.scorebatId}/?pref=%7B%22statsview%22%3A%22momentum%22%2C%22nomaxwidth%22%3Atrue%2C%22nopadding%22%3Atrue%2C%22language%22%3A%22pt-br%22%7D"
              scrolling="no" loading="lazy"
-             style="width:100%;height:1000px;border:0;display:block;pointer-events:none;margin-top:-205px"></iframe>
+             style="width:100%;height:760px;border:0;display:block;pointer-events:none;margin-top:-205px"></iframe>
          </div>`
       : dados.url
       ? `<iframe src="${dados.url}" scrolling="no"
@@ -3407,8 +3407,8 @@ function ajustarScoreBat(caixa) {
   }
   const aplicar = () => {
     const altura = parseFloat(iframe.style.height) || iframe.offsetHeight;
-    if (altura > 200 && altura < 900)
-      iframe.style.marginTop = "-" + (altura - 156) + "px";
+    if (altura > 200 && altura < 2000)
+      iframe.style.marginTop = "-" + (altura - 163) + "px";
   };
   new MutationObserver(aplicar).observe(iframe,
     { attributes: true, attributeFilter: ["style"] });
