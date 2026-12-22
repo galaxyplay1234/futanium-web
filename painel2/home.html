@@ -3279,7 +3279,12 @@ function mesmoTimeSofa(a, b) {
   if (!ca || !cb) return false;
   if (ca === cb) return true;
   const pa = ca.split(" "), pb = cb.split(" ");
-  return pa.every(p => pb.includes(p)) || pb.every(p => pa.includes(p));
+  // palavra parecida casa: "erzincanspor" x "erzincan refahiyespor"
+  const parecida = (p, q) => p === q ||
+    (Math.min(p.length, q.length) >= 5 &&
+     (p.startsWith(q) || q.startsWith(p)));
+  return pa.every(p => pb.some(q => parecida(p, q))) ||
+    pb.every(q => pa.some(p => parecida(p, q)));
 }
 
 function desenharGrafico(pontos, gols) {
