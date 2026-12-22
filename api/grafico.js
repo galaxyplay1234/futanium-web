@@ -10,8 +10,8 @@ export default async function handler(req, res) {
   const away = req.query.away || "Porto";
   const data = req.query.data || "21/12/2026";
   const scorebat = req.query.scorebat || "";
-  const corte = parseInt(req.query.corte, 10) || 1095;
-  const altura = parseInt(req.query.altura, 10) || 340;
+  const corte = parseInt(req.query.corte, 10) || 118;
+  const altura = parseInt(req.query.altura, 10) || 235;
   res.status(200).send(`<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,7 +23,7 @@ export default async function handler(req, res) {
   #grafico{width:100%;height:auto;display:block}
   #scorebat{display:none;width:100%;overflow:hidden;border-radius:12px;
     background:#fff;margin-bottom:16px}
-  #scorebat iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}
+  #scorebat iframe{width:100%;height:1000px;border:0;display:block;pointer-events:none}
 </style></head><body>
 <h1 id="titulo">Carregando…</h1>
 <div id="info"></div>
@@ -43,7 +43,7 @@ if(SCOREBAT){
   caixa.innerHTML = '<iframe title="ScoreBat momentum" ' +
     'src="https://www.scorebat.com/embed/matchstats/' + SCOREBAT +
     '/?pref=%7B%22statsview%22%3A%22momentum%22%2C%22nomaxwidth%22%3Atrue%2C%22nopadding%22%3Atrue%2C%22language%22%3A%22pt-br%22%7D" ' +
-    'scrolling="no" loading="lazy"></iframe>';
+    'scrolling="no" style="margin-top:-' + CORTE + 'px" loading="lazy"></iframe>';
 }
 const BASE = "https://webws.365scores.com/web";
 const PARAMS = "appTypeId=5&langId=29&timezoneName=America/Sao_Paulo";
