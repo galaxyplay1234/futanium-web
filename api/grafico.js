@@ -7,7 +7,7 @@
 // Token só na variável SCOREBAT_API_TOKEN da Vercel.
 const cacheBusca = new Map();
 function chaveBusca(nome){return String(nome||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").split(" ").filter(p=>p&&!/^(fc|sc|ec|ac|cd|ud|rc|cf|sl|as|fk|sk|de|do|da|al|club)$/.test(p)).join(" ");}
-function mesmoBusca(a,b){const ca=chaveBusca(a),cb=chaveBusca(b);if(!ca||!cb)return false;if(ca===cb)return true;const pa=ca.split(" "),pb=cb.split(" ");return pa.every(p=>pb.includes(p))||pb.every(p=>pa.includes(p));}
+function mesmoBusca(a,b){const ca=chaveBusca(a),cb=chaveBusca(b);if(!ca||!cb)return false;if(ca===cb)return true;const pa=ca.split(" ").filter(p=>!/^\d+$/.test(p)),pb=cb.split(" ").filter(p=>!/^\d+$/.test(p));const parecida=(p,q)=>p===q||(Math.min(p.length,q.length)>=5&&(p.startsWith(q)||q.startsWith(p)));return pa.every(p=>pb.some(q=>parecida(p,q)))||pb.every(q=>pa.some(p=>parecida(p,q)));}
 async function buscarScoreBat(req,res){
   res.setHeader("Content-Type","application/json; charset=utf-8");
   res.setHeader("Access-Control-Allow-Origin","*");
@@ -18,17 +18,25 @@ async function buscarScoreBat(req,res){
   if(guardado&&guardado.ate>Date.now()){res.setHeader("Cache-Control","public, s-maxage=3600, stale-while-revalidate=86400");return res.status(200).json(guardado.corpo);}
   const token=process.env.SCOREBAT_API_TOKEN;
   if(!token){res.setHeader("Cache-Control","no-store");return res.status(200).json({success:false,erro:"sem token na Vercel"});}
-  const url=new URL("https://www.scorebat.com/football-api/v1/widget/search/matches/");
-  url.searchParams.set("side1",home);url.searchParams.set("side2",away);
-  if(/^\d{4}-\d{2}-\d{2}$/.test(data))url.searchParams.set("date",data);
-  let resposta;
-  try{resposta=await fetch(url,{headers:{Authorization:"Bearer "+token}});}
-  catch(e){res.setHeader("Cache-Control","no-store");return res.status(200).json({success:false,erro:"ScoreBat não respondeu"});}
-  if(!resposta.ok){res.setHeader("Cache-Control","no-store");return res.status(200).json({success:false,erro:"ScoreBat respondeu "+resposta.status});}
-  const dados=await resposta.json().catch(()=>({}));
-  const resultados=dados?.response?.results||[];
-  const jogo=resultados.find(m=>mesmoBusca(m.home_team?.name,home)&&mesmoBusca(m.away_team?.name,away))
-    ||resultados.find(m=>mesmoBusca(m.home_team?.name,away)&&mesmoBusca(m.away_team?.name,home));
+  // Tenta o nome inteiro e, se não achar, só a primeira palavra
+  // de cada lado ("Erzincan Refahiyespor" -> "Erzincan").
+  const primeira=n=>n.split(" ")[0];
+  const tentativas=[[home,away],[home,primeira(away)],[primeira(home),away]];
+  let jogo=null;
+  for(const [lado1,lado2] of tentativas){
+    const url=new URL("https://www.scorebat.com/football-api/v1/widget/search/matches/");
+    url.searchParams.set("side1",lado1);url.searchParams.set("side2",lado2);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(data))url.searchParams.set("date",data);
+    let resposta;
+    try{resposta=await fetch(url,{headers:{Authorization:"Bearer "+token}});}
+    catch(e){res.setHeader("Cache-Control","no-store");return res.status(200).json({success:false,erro:"ScoreBat não respondeu"});}
+    if(!resposta.ok){res.setHeader("Cache-Control","no-store");return res.status(200).json({success:false,erro:"ScoreBat respondeu "+resposta.status});}
+    const dados=await resposta.json().catch(()=>({}));
+    const resultados=dados?.response?.results||[];
+    jogo=resultados.find(m=>mesmoBusca(m.home_team?.name,home)&&mesmoBusca(m.away_team?.name,away))
+      ||resultados.find(m=>mesmoBusca(m.home_team?.name,away)&&mesmoBusca(m.away_team?.name,home));
+    if(jogo)break;
+  }
   if(!jogo){const corpo={success:false,erro:"jogo não achado"};cacheBusca.set(chave,{ate:Date.now()+2*60*1000,corpo});res.setHeader("Cache-Control","public, s-maxage=120, stale-while-revalidate=120");return res.status(200).json(corpo);}
   const corpo={success:true,id:String(jogo.id),home:jogo.home_team?.name||home,away:jogo.away_team?.name||away,competicao:jogo.competition?.name||"",inicio:jogo.kickoff||""};
   cacheBusca.set(chave,{ate:Date.now()+24*60*60*1000,corpo});
