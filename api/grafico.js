@@ -138,6 +138,8 @@ async function carregar(){
       chutesCasa: valor(3, casaId), chutesFora: valor(3, g.awayCompetitor.id),
       noGolCasa: valor(4, casaId), noGolFora: valor(4, g.awayCompetitor.id),
       ataquesCasa: valor(11, casaId), ataquesFora: valor(11, g.awayCompetitor.id),
+      perigososCasa: valor(12, casaId),
+      perigososFora: valor(12, g.awayCompetitor.id),
       golsCasa: g.homeCompetitor.score || 0,
       golsFora: g.awayCompetitor.score || 0,
     };
@@ -155,7 +157,7 @@ async function carregar(){
         // espalhando, a mesma posse somava 5x e empurrava tudo
         // pra um lado só. Ataques/chutes/escanteios entram pela
         // variação desde a amostra anterior.
-        let valorBarra = (amostra.posseCasa - amostra.posseFora) * 0.5;
+        let valorBarra = 0;
         if(anterior){
           const delta = campo =>
             (typeof amostra[campo] === "number" &&
@@ -163,16 +165,16 @@ async function carregar(){
               ? amostra[campo] - anterior[campo] : 0;
           const minutos = Math.max(1, minuto - anterior.minuto);
           valorBarra += (
-            (delta("ataquesCasa") - delta("ataquesFora")) * 18 +
-            (delta("chutesCasa") - delta("chutesFora")) * 25 +
-            (delta("noGolCasa") - delta("noGolFora")) * 35 +
-            (delta("escCasa") - delta("escFora")) * 20) / minutos;
+            (delta("ataquesCasa") - delta("ataquesFora")) * 4 +
+            (delta("perigososCasa") - delta("perigososFora")) * 14 +
+            (delta("chutesCasa") - delta("chutesFora")) * 22 +
+            (delta("noGolCasa") - delta("noGolFora")) * 30 +
+            (delta("escCasa") - delta("escFora")) * 16) / minutos;
         }
         // Preenche os minutos sem amostra (página fechada) pra
         // não ficar falha no meio das barrinhas.
         if(anterior && minuto > anterior.minuto + 1){
-          const valorAnterior =
-            (anterior.posseCasa - anterior.posseFora) * 0.5;
+          const valorAnterior = 0;
           for(let m=anterior.minuto+1; m<minuto; m++){
             const fracao = (m - anterior.minuto) /
               (minuto - anterior.minuto);
