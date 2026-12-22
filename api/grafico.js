@@ -169,8 +169,16 @@ async function carregar(){
             (delta("chutesCasa") - delta("chutesFora")) * 24 +
             (delta("noGolCasa") - delta("noGolFora")) * 32 +
             (delta("escCasa") - delta("escFora")) * 18) / minutos;
-          for(let m=Math.max(1,minuto-2); m<=Math.min(100,minuto+2); m++){
-            pontos[m] += valor * (1 - Math.abs(m-minuto)/3);
+          // Espalha por todo o trecho sem amostra e numa janela
+          // larga, pra não ficar espaço vazio entre as barrinhas.
+          const inicio = Math.max(1, anterior.minuto - 3);
+          const fim = Math.min(100, minuto + 3);
+          for(let m=inicio; m<=fim; m++){
+            const dentro = m > anterior.minuto && m <= minuto;
+            const peso = dentro ? 1
+              : 1 - Math.min(Math.abs(m-anterior.minuto),
+                             Math.abs(m-minuto))/4;
+            pontos[m] += valor * Math.max(0, peso);
           }
         }
         anterior = amostra;
