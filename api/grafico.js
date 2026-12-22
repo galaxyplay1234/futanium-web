@@ -242,7 +242,7 @@ function desenhar(pontos, gols, marcadores, minutoAtual, casa, fora){
   // linha do meio
   html += '<line x1="'+margem+'" y1="'+meio+'" x2="'+(L-margem)+
     '" y2="'+meio+'" stroke="#bbb" stroke-width="1"/>';
-  const xDe = m => margem + (m/100)*larguraUtil;
+  const xDe = m => margem + (Math.min(90,m)/90)*larguraUtil;
   const escudo = t => "https://imagecache.365scores.com/image/upload/"+
     "f_png,w_64,h_64,c_limit,q_auto:eco,dpr_2,"+
     "d_Competitors:default1.png/v"+(t.imageVersion||1)+
@@ -251,7 +251,7 @@ function desenhar(pontos, gols, marcadores, minutoAtual, casa, fora){
     '" y="18" width="26" height="26"/>';
   if(fora) html += '<image href="'+escudo(fora)+'" x="'+(margem+4)+
     '" y="164" width="26" height="26"/>';
-  const larguraBarra = Math.max(2, larguraUtil/100 - 1.5);
+  const larguraBarra = Math.max(2, larguraUtil/90 - 1.5);
   const suave = pontos.map((p,m) =>
     ((pontos[m-1]||p) + p*2 + (pontos[m+1]||p)) / 4);
   for(let m=1;m<=100;m++){
