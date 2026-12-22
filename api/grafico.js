@@ -284,9 +284,10 @@ function desenhar(pontos, gols, marcadores, minutoAtual, casa, fora){
     vistos[chaveGrupo] = ordem + 1;
     const x = xDe(marcador.minuto) +
       (ordem - (totais[chaveGrupo]-1)/2) * 15;
-    const y = marcador.casa ? 30 : 178;
+    const y = marcador.casa ? 31 : 177;
     html += '<text x="'+x+'" y="'+y+'" font-size="12" '+
-      'text-anchor="middle">'+marcador.icone+'</text>';
+      'dominant-baseline="central" text-anchor="middle">'+
+      marcador.icone+'</text>';
   }
   // pontinho vermelho no minuto atual
   html += '<style>@keyframes piscar{0%,100%{opacity:1}'+
