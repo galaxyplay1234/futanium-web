@@ -3210,8 +3210,13 @@ function placarDoJogo(g) {
   const direto = placaresMemory.find(p =>
     p.home_team === g.home && p.away_team === g.away);
   if (direto) return direto;
+  const parecido = placaresMemory.find(p =>
+    mesmoTimeSofa(p.home_team, g.home) &&
+    mesmoTimeSofa(p.away_team, g.away));
+  if (parecido) return parecido;
   const trocado = placaresMemory.find(p =>
-    p.home_team === g.away && p.away_team === g.home);
+    mesmoTimeSofa(p.home_team, g.away) &&
+    mesmoTimeSofa(p.away_team, g.home));
   if (trocado) return {
     ...trocado,
     home_score: trocado.away_score,
@@ -3351,15 +3356,17 @@ function mostrarGrafico(caixa, dados) {
   caixa.dataset.graficoUrl = dados.scorebatId || dados.url;
   caixa.innerHTML =
     (dados.scorebatId
-      ? `<div style="width:100%;height:112px;overflow:hidden">
+      ? `<div style="width:100%;height:78px;overflow:hidden">
            <iframe src="https://www.scorebat.com/embed/matchstats/${dados.scorebatId}/?pref=%7B%22statsview%22%3A%22momentum%22%2C%22nomaxwidth%22%3Atrue%2C%22nopadding%22%3Atrue%2C%22language%22%3A%22pt-br%22%7D"
              scrolling="no" loading="lazy"
-             style="width:100%;height:1000px;border:0;display:block;pointer-events:none;margin-top:-178px"></iframe>
+             style="width:100%;height:1000px;border:0;display:block;pointer-events:none;margin-top:-215px"></iframe>
          </div>`
       : dados.url
-      ? `<iframe src="${dados.url}" scrolling="no"
-           style="width:100%;height:84px;border:0;overflow:hidden"
-           loading="lazy"></iframe>`
+      ? `<div style="width:100%;height:78px;overflow:hidden">
+           <iframe src="${dados.url}" scrolling="no"
+             style="width:100%;height:84px;border:0;display:block;margin-top:-3px"
+             loading="lazy"></iframe>
+         </div>`
       : "") +
     `<div data-gols>${htmlGols(dados.gols)}${htmlStats(dados.stats)}</div>`;
   caixa.dataset.graficoPronto = "1";
