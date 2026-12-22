@@ -148,7 +148,7 @@ async function carregar(){
       let anterior = null;
       for(const amostra of amostras){
         const minuto = amostra.minuto;
-        let valorBarra = (amostra.posseCasa - amostra.posseFora) * 1.2;
+        let valorBarra = (amostra.posseCasa - amostra.posseFora) * 2;
         if(anterior){
           valorBarra +=
             ((amostra.chutesCasa - anterior.chutesCasa) -
@@ -213,7 +213,7 @@ function desenhar(pontos, gols, marcadores, minutoAtual){
   const svg = document.getElementById("grafico");
   const L=720, A=220, meio=A/2, margem=24;
   const larguraUtil = L - margem*2;
-  const maximo = Math.max(40, ...pontos.map(p=>Math.abs(p)));
+  const maximo = Math.max(25, ...pontos.map(p=>Math.abs(p)));
   let html = "";
   // fundo dos dois tempos
   html += '<rect x="'+margem+'" y="10" width="'+(larguraUtil/2)+
@@ -238,13 +238,13 @@ function desenhar(pontos, gols, marcadores, minutoAtual){
   }
   for(const gol of gols){
     const x = xDe(gol.minuto);
-    const y = gol.casa ? meio-52 : meio+52;
+    const y = gol.casa ? meio-30 : meio+40;
     html += '<text x="'+x+'" y="'+y+'" font-size="15" '+
       'text-anchor="middle">⚽</text>';
   }
   for(const marcador of marcadores){
     const x = xDe(marcador.minuto);
-    const y = marcador.casa ? meio-74 : meio+82;
+    const y = marcador.casa ? meio-12 : meio+24;
     html += '<text x="'+x+'" y="'+y+'" font-size="12" '+
       'text-anchor="middle">'+marcador.icone+'</text>';
   }
