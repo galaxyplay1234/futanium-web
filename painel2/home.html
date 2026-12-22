@@ -3374,9 +3374,23 @@ function mostrarGrafico(caixa, dados) {
     return;
   }
   caixa.dataset.graficoUrl = dados.encerrado ? dados.url : (dados.scorebatId || dados.url);
+  // Reaproveita o iframe já carregado desse jogo: ao voltar pro
+  // Home ou do segundo plano, ele entra pronto, sem ficar branco.
+  const chaveViva = caixa.dataset.graficoJogo + "|" + caixa.dataset.graficoUrl;
+  const vivo = graficosVivos.get(chaveViva);
+  if (vivo) {
+    caixa.innerHTML = "";
+    caixa.appendChild(vivo);
+    const golsDiv = document.createElement("div");
+    golsDiv.dataset.gols = "";
+    golsDiv.innerHTML = htmlGols(dados.gols) + htmlStats(dados.stats);
+    caixa.appendChild(golsDiv);
+    caixa.dataset.graficoPronto = "1";
+    return;
+  }
   caixa.innerHTML =
     (!dados.encerrado && dados.scorebatId
-      ? `<div style="width:100%;height:115px;overflow:hidden;margin-bottom:8px">
+      ? `<div style="width:100%;height:125px;overflow:hidden;margin-bottom:8px">
            <iframe class="_scorebatEmbeddedPlayer_" data-scorebat-auto="1"
              allow="autoplay; fullscreen"
              src="https://www.scorebat.com/embed/matchstats/${dados.scorebatId}/?pref=%7B%22statsview%22%3A%22momentum%22%2C%22nomaxwidth%22%3Atrue%2C%22nopadding%22%3Atrue%2C%22language%22%3A%22pt-br%22%7D"
@@ -3390,8 +3404,11 @@ function mostrarGrafico(caixa, dados) {
       : "") +
     `<div data-gols>${htmlGols(dados.gols)}${htmlStats(dados.stats)}</div>`;
   caixa.dataset.graficoPronto = "1";
+  if (caixa.firstElementChild && caixa.dataset.graficoUrl)
+    graficosVivos.set(chaveViva, caixa.firstElementChild);
   ajustarScoreBat(caixa);
 }
+const graficosVivos = new Map();
 
 // O cabeçalho do ScoreBat muda de altura conforme o jogo, então
 // corte fixo nunca fecha. O script oficial deles (embed.js)
@@ -3411,7 +3428,7 @@ function ajustarScoreBat(caixa) {
     // 760 é a altura inicial do iframe, antes do script deles
     // medir a página: ignorar, senão o recorte pula pra cima.
     if (altura > 200 && altura < 2000 && altura !== 760) {
-      const margem = "-" + (altura - 190) + "px";
+      const margem = "-" + (altura - 200) + "px";
       if (iframe.style.marginTop !== margem)
         iframe.style.marginTop = margem;
     }
