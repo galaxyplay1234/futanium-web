@@ -10,8 +10,8 @@ export default async function handler(req, res) {
   const away = req.query.away || "Porto";
   const data = req.query.data || "21/12/2026";
   const scorebat = req.query.scorebat || "";
-  const corte = parseInt(req.query.corte, 10) || 118;
-  const altura = parseInt(req.query.altura, 10) || 235;
+  const corte = parseInt(req.query.corte, 10) || 178;
+  const altura = parseInt(req.query.altura, 10) || 112;
   res.status(200).send(`<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
