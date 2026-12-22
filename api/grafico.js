@@ -7,7 +7,7 @@
 // Token só na variável SCOREBAT_API_TOKEN da Vercel.
 const cacheBusca = new Map();
 function chaveBusca(nome){return String(nome||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").split(" ").filter(p=>p&&!/^(fc|sc|ec|ac|cd|ud|rc|cf|sl|as|fk|sk|de|do|da|al|club)$/.test(p)).join(" ");}
-function mesmoBusca(a,b){const ca=chaveBusca(a),cb=chaveBusca(b);if(!ca||!cb)return false;if(ca===cb)return true;const pa=ca.split(" ").filter(p=>!/^\d+$/.test(p)),pb=cb.split(" ").filter(p=>!/^\d+$/.test(p));const parecida=(p,q)=>p===q||(Math.min(p.length,q.length)>=5&&(p.startsWith(q)||q.startsWith(p)));return pa.every(p=>pb.some(q=>parecida(p,q)))||pb.every(q=>pa.some(p=>parecida(p,q)));}
+function mesmoBusca(a,b){const ca=chaveBusca(a),cb=chaveBusca(b);if(!ca||!cb)return false;if(ca===cb)return true;const pa=ca.split(" ").filter(p=>!/^\d+$/.test(p)),pb=cb.split(" ").filter(p=>!/^\d+$/.test(p));const parecida=(p,q)=>p===q||(Math.min(p.length,q.length)>=5&&(p.startsWith(q)||q.startsWith(p)));return pa.every(p=>pb.some(q=>parecida(p,q)))||pb.every(q=>pa.some(p=>parecida(p,q)))||pa.some(p=>p.length>=6&&pb.some(q=>parecida(p,q)));}
 async function buscarScoreBat(req,res){
   res.setHeader("Content-Type","application/json; charset=utf-8");
   res.setHeader("Access-Control-Allow-Origin","*");
