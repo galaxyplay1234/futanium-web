@@ -3251,8 +3251,9 @@ async function atualizarPlacares() {
     if (placar.minute === "encerrado") {
       const statusEl = document.querySelector(
         `[data-status-jogo="${el.dataset.placarCasa}"]`);
-      if (statusEl && statusEl.textContent.trim() !== "Fim") {
-        statusEl.innerHTML = `<span class="text-gray-500">Fim</span>`;
+      if (statusEl && !statusEl.textContent.includes("Fim")) {
+        statusEl.innerHTML =
+          `<span class="text-gray-500">${g.time} - Fim</span>`;
       }
     }
   });
@@ -3934,7 +3935,7 @@ updateToggleAllHiddenChannels();
       const placar = placarDoJogo(g);
       const hora = (g.time || "").replace("h", ":");
       const statusTexto = placar?.minute === "encerrado"
-        ? `<span class="text-gray-500">Fim</span>`
+        ? `<span class="text-gray-500">${g.time} - Fim</span>`
         : gameStatus === 0
         ? `<span class="flex items-center gap-1 text-red-600">
              <span class="relative flex h-2 w-2">
@@ -3942,12 +3943,12 @@ updateToggleAllHiddenChannels();
                <span class="relative inline-flex h-2 w-2 rounded-full bg-red-600"></span>
              </span><span data-minuto-jogo="${g.id}">${placar ? textoMinuto(placar.minute) : ""}</span></span>`
         : gameStatus === 2
-          ? `<span class="text-gray-500">Fim</span>`
+          ? `<span class="text-gray-500">${g.time} - Fim</span>`
           : `<span class="text-gray-500">Em breve</span>`;
       const centro = gameStatus === 1
         ? `<div class="text-base font-semibold leading-tight">${hora}</div>`
         : `<div data-placar-casa="${g.id}"
-                class="text-xl font-semibold leading-tight ${gameStatus === 2 ? "text-gray-500" : ""}">
+                class="${/nba/i.test(g.champ || "") ? "text-lg" : "text-xl"} font-semibold leading-tight whitespace-nowrap ${gameStatus === 2 ? "text-gray-500" : ""}">
              ${placar ? `${placar.home_score} - ${placar.away_score}` : "- -"}
            </div>
            `;
@@ -3980,7 +3981,7 @@ updateToggleAllHiddenChannels();
     </div>
 
     <div class="relative flex flex-col items-center min-w-[64px]">
-      <div data-status-jogo="${g.id}" class="absolute -top-4 text-xs leading-tight whitespace-nowrap">${statusTexto}</div>
+      <div data-status-jogo="${g.id}" class="absolute -top-4 left-1/2 -translate-x-1/2 text-xs leading-tight whitespace-nowrap">${statusTexto}</div>
       ${centro}
     </div>
 
