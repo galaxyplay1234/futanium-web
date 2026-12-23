@@ -3210,8 +3210,13 @@ function placarDoJogo(g) {
   const direto = placaresMemory.find(p =>
     p.home_team === g.home && p.away_team === g.away);
   if (direto) return direto;
+  const parecido = placaresMemory.find(p =>
+    mesmoTimeSofa(p.home_team, g.home) &&
+    mesmoTimeSofa(p.away_team, g.away));
+  if (parecido) return parecido;
   const trocado = placaresMemory.find(p =>
-    p.home_team === g.away && p.away_team === g.home);
+    mesmoTimeSofa(p.home_team, g.away) &&
+    mesmoTimeSofa(p.away_team, g.home));
   if (trocado) return {
     ...trocado,
     home_score: trocado.away_score,
@@ -3246,8 +3251,9 @@ async function atualizarPlacares() {
     if (placar.minute === "encerrado") {
       const statusEl = document.querySelector(
         `[data-status-jogo="${el.dataset.placarCasa}"]`);
-      if (statusEl && statusEl.textContent.trim() !== "Fim") {
-        statusEl.innerHTML = `<span class="text-gray-500">Fim</span>`;
+      if (statusEl && !statusEl.textContent.includes("Fim")) {
+        statusEl.innerHTML =
+          `<span class="text-gray-500">${g.time} - Fim</span>`;
       }
     }
   });
@@ -3258,11 +3264,12 @@ async function atualizarPlacares() {
 const sofaIds = {};
 let graficosUltimaBusca = 0;
 const graficosCache = {};
+const scorebatIds = {}; // id do jogo no painel -> {id, ate}
 
 function chaveSofa(nome) {
   return String(nome || "")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase().replace(/[^a-z0-9 ]/g, " ")
+    .replace(/ı/g, "i").toLowerCase().replace(/[^a-z0-9 ]/g, " ")
     .split(" ")
     .filter(p => p && !/^(fc|sc|ec|ac|cd|ud|rc|cf|sl|as|fk|sk|de|do|da|al|club|bilbao)$/.test(p))
     .join(" ");
@@ -3272,8 +3279,24 @@ function mesmoTimeSofa(a, b) {
   const ca = chaveSofa(a), cb = chaveSofa(b);
   if (!ca || !cb) return false;
   if (ca === cb) return true;
-  const pa = ca.split(" "), pb = cb.split(" ");
-  return pa.every(p => pb.includes(p)) || pb.every(p => pa.includes(p));
+  const pa = ca.split(" ").filter(p => !/^\d+$/.test(p)),
+    pb = cb.split(" ").filter(p => !/^\d+$/.test(p));
+  // palavra parecida casa: "erzincanspor" x "erzincan refahiyespor"
+  const parecida = (p, q) => p === q ||
+    (Math.min(p.length, q.length) >= 5 &&
+     (p.startsWith(q) || q.startsWith(p)));
+  if (pa.every(p => pb.some(q => parecida(p, q))) ||
+      pb.every(q => pa.some(p => parecida(p, q)))) return true;
+  // Palavra comprida começando igual casa mesmo com o resto
+  // diferente: "24 erzincanspor" x "erzincan refahiyespor".
+  // A menor precisa ter 7+ letras e a maior pelo menos 2 a
+  // mais (tipo o "spor" colado), pra não casar time errado
+  // tipo Manchester United x Manchester City ou Persijap x
+  // Persija. E o adversário também precisa casar.
+  return pa.some(p => pb.some(q =>
+    Math.min(p.length, q.length) >= 7 &&
+    Math.abs(p.length - q.length) >= 2 &&
+    (p.startsWith(q) || q.startsWith(p))));
 }
 
 function desenharGrafico(pontos, gols) {
@@ -3337,22 +3360,96 @@ function golsDoJogo(detalhe) {
 }
 
 function mostrarGrafico(caixa, dados) {
+  const jogoPainel = gamesMemory.find(
+    j => String(j.id) === caixa.dataset.graficoJogo);
+  // NBA: só o gráfico, sem gols nem posse/chutes/escanteios.
+  if (/nba/i.test(jogoPainel?.champ || ""))
+    dados = { ...dados, gols: { casa: [], fora: [] }, stats: null };
   // Já mostrando esse mesmo gráfico: não recria o iframe,
   // senão ele recarrega e pisca à toa. Só os gols atualizam.
   if (caixa.dataset.graficoPronto === "1" &&
-      caixa.dataset.graficoUrl === dados.url) {
+      (dados.scorebatId || dados.url) &&
+      caixa.dataset.graficoUrl === (dados.scorebatId || dados.url)) {
     const golsEl = caixa.querySelector("[data-gols]");
     if (golsEl) golsEl.innerHTML =
       htmlGols(dados.gols) + htmlStats(dados.stats);
     return;
   }
-  caixa.dataset.graficoUrl = dados.url;
+  caixa.dataset.graficoUrl = dados.scorebatId || dados.url;
+  // Reaproveita o iframe já carregado desse jogo: ao voltar pro
+  // Home ou do segundo plano, ele entra pronto, sem ficar branco.
+  const chaveViva = caixa.dataset.graficoJogo + "|" + caixa.dataset.graficoUrl;
+  const vivo = graficosVivos.get(chaveViva);
+  if (vivo) {
+    caixa.innerHTML = "";
+    caixa.appendChild(vivo);
+    const golsDiv = document.createElement("div");
+    golsDiv.dataset.gols = "";
+    golsDiv.innerHTML = htmlGols(dados.gols) + htmlStats(dados.stats);
+    caixa.appendChild(golsDiv);
+    caixa.dataset.graficoPronto = "1";
+    return;
+  }
   caixa.innerHTML =
-    `<iframe src="${dados.url}" scrolling="no"
-       style="width:100%;height:84px;border:0;overflow:hidden"
-       loading="lazy"></iframe>
-     <div data-gols>${htmlGols(dados.gols)}${htmlStats(dados.stats)}</div>`;
+    (dados.scorebatId
+      ? `<div data-grafico-duplo="1" style="position:relative">
+         ${dados.url ? `<iframe data-grafico-365="1" src="${dados.url}" scrolling="no"
+           style="width:100%;height:84px;border:0;overflow:hidden"
+           loading="lazy"></iframe>` : ""}
+         <div data-grafico-scorebat="1" style="${dados.url ? "position:absolute;left:0;right:0;top:0;visibility:hidden;" : ""}width:100%;height:137px;overflow:hidden;margin-bottom:8px">
+           <iframe class="_scorebatEmbeddedPlayer_" data-scorebat-auto="1"
+             allow="autoplay; fullscreen"
+             src="https://www.scorebat.com/embed/matchstats/${dados.scorebatId}/?pref=%7B%22statsview%22%3A%22momentum%22%2C%22nomaxwidth%22%3Atrue%2C%22nopadding%22%3Atrue%2C%22language%22%3A%22pt-br%22%7D"
+             scrolling="no" loading="lazy" allow="autoplay; fullscreen"
+             style="width:100%;height:760px;border:0;display:block;pointer-events:none;margin-top:-205px"></iframe>
+         </div></div>`
+      : dados.url
+      ? `<iframe src="${dados.url}" scrolling="no"
+           style="width:100%;height:84px;border:0;overflow:hidden"
+           loading="lazy"></iframe>`
+      : "") +
+    `<div data-gols>${htmlGols(dados.gols)}${htmlStats(dados.stats)}</div>`;
   caixa.dataset.graficoPronto = "1";
+  if (caixa.firstElementChild && caixa.dataset.graficoUrl)
+    graficosVivos.set(chaveViva, caixa.firstElementChild);
+  ajustarScoreBat(caixa);
+}
+const graficosVivos = new Map();
+
+// O cabeçalho do ScoreBat muda de altura conforme o jogo, então
+// corte fixo nunca fecha. O script oficial deles (embed.js)
+// mede a altura real da página e põe no iframe; daí o recorte
+// se ajusta sozinho: mostra os últimos 108px antes do rodapé.
+function ajustarScoreBat(caixa) {
+  const iframe = caixa.querySelector("[data-scorebat-auto]");
+  if (!iframe) return;
+  if (!document.getElementById("scorebat-jssdk")) {
+    const script = document.createElement("script");
+    script.id = "scorebat-jssdk";
+    script.src = "https://www.scorebat.com/embed/embed.js?v=arrv";
+    document.body.appendChild(script);
+  }
+  const aplicar = () => {
+    const altura = parseFloat(iframe.style.height) || iframe.offsetHeight;
+    // 760 é a altura inicial do iframe, antes do script deles
+    // medir a página: ignorar, senão o recorte pula pra cima.
+    if (altura > 100 && altura < 2000 && altura !== 760) {
+      const margem = "-" + (altura - 212) + "px";
+      if (iframe.style.marginTop !== margem)
+        iframe.style.marginTop = margem;
+      const caixaSB = iframe.closest("[data-grafico-scorebat]");
+      const caixa365 = caixa.querySelector("[data-grafico-365]");
+      const temGrafico = altura >= 300;
+      if (caixaSB) {
+        caixaSB.style.visibility = temGrafico ? "visible" : "hidden";
+        caixaSB.style.position = temGrafico ? "static" : "absolute";
+      }
+      if (caixa365) caixa365.style.display = temGrafico ? "none" : "block";
+    }
+  };
+  new MutationObserver(aplicar).observe(iframe,
+    { attributes: true, attributeFilter: ["style"] });
+  aplicar();
 }
 
 function htmlGols(gols) {
@@ -3438,22 +3535,44 @@ async function atualizarGraficos() {
         const jogo = (dados.games || []).find(j =>
           nomes(j.homeCompetitor).some(n => mesmoTimeSofa(n, g.home)) &&
           nomes(j.awayCompetitor).some(n => mesmoTimeSofa(n, g.away)));
-        if (!jogo) continue;
-        const respJogo = await fetch(
-          "https://webws.365scores.com/web/game/?appTypeId=5&langId=29" +
-          `&timezoneName=America/Sao_Paulo&gameId=${jogo.id}`);
-        const detalhe = await respJogo.json();
-        const respStats = await fetch(
-          "https://webws.365scores.com/web/game/stats/?appTypeId=5&langId=29" +
-          `&timezoneName=America/Sao_Paulo&games=${jogo.id}`);
-        const estatisticas = await respStats.json();
+        // ScoreBat é buscado mesmo se o 365 não casar o jogo:
+        // gráfico e estatísticas dele não dependem do 365.
+        let detalhe = {}, estatisticas = {};
+        if (jogo) {
+          const respJogo = await fetch(
+            "https://webws.365scores.com/web/game/?appTypeId=5&langId=29" +
+            `&timezoneName=America/Sao_Paulo&gameId=${jogo.id}`);
+          detalhe = await respJogo.json();
+          const respStats = await fetch(
+            "https://webws.365scores.com/web/game/stats/?appTypeId=5&langId=29" +
+            `&timezoneName=America/Sao_Paulo&games=${jogo.id}`);
+          estatisticas = await respStats.json();
+        }
         const widget = (detalhe.game?.widgets || [])
           .find(w => w.widgetType === "Momentum");
-        if (!widget?.widgetUrl) continue;
+        let scorebatId = scorebatIds[g.id]?.id || "";
+        if (!scorebatId && (scorebatIds[g.id]?.ate || 0) < Date.now()) {
+          try {
+            const respSB = await fetch(
+              "https://futaniumwebapp.vercel.app/api/grafico?buscar=1" +
+              `&home=${encodeURIComponent(g.home)}` +
+              `&away=${encodeURIComponent(g.away)}&data=${g.date}`);
+            const dadosSB = await respSB.json();
+            scorebatId = dadosSB.success ? dadosSB.id : "";
+            scorebatIds[g.id] = {
+              id: scorebatId,
+              ate: Date.now() + (scorebatId ? 86400000 : 120000),
+            };
+          } catch (e) { /* fica o gráfico do 365 */ }
+        }
         const entrada = {
-          url: widget.widgetUrl,
-          gols: golsDoJogo(detalhe),
-          stats: statsDoJogo(estatisticas, detalhe.game || jogo),
+          encerrado: false,
+          scorebatId,
+          url: widget?.widgetUrl ||
+            graficosCache[caixa.dataset.graficoJogo]?.url || "",
+          gols: jogo ? golsDoJogo(detalhe) : { casa: [], fora: [] },
+          stats: jogo
+            ? statsDoJogo(estatisticas, detalhe.game || jogo) : null,
         };
         graficosCache[caixa.dataset.graficoJogo] = entrada;
         mostrarGrafico(caixa, entrada);
@@ -3735,7 +3854,7 @@ updateToggleAllHiddenChannels();
           : "";
 
     const canaisLabel = (g.channels && g.channels.length)
-      ? `<div class="text-[10px] font-medium text-gray-400 mt-[-2px] leading-tight">
+      ? `<div class="text-[10px] font-medium text-gray-400 mt-[3px] leading-tight">
            ${g.channels.map(c => `${c.name}`).join("<br>")}
          </div>`
       : "";
@@ -3816,7 +3935,7 @@ updateToggleAllHiddenChannels();
       const placar = placarDoJogo(g);
       const hora = (g.time || "").replace("h", ":");
       const statusTexto = placar?.minute === "encerrado"
-        ? `<span class="text-gray-500">Fim</span>`
+        ? `<span class="text-gray-500">${g.time} - Fim</span>`
         : gameStatus === 0
         ? `<span class="flex items-center gap-1 text-red-600">
              <span class="relative flex h-2 w-2">
@@ -3824,12 +3943,12 @@ updateToggleAllHiddenChannels();
                <span class="relative inline-flex h-2 w-2 rounded-full bg-red-600"></span>
              </span><span data-minuto-jogo="${g.id}">${placar ? textoMinuto(placar.minute) : ""}</span></span>`
         : gameStatus === 2
-          ? `<span class="text-gray-500">Fim</span>`
+          ? `<span class="text-gray-500">${g.time} - Fim</span>`
           : `<span class="text-gray-500">Em breve</span>`;
       const centro = gameStatus === 1
         ? `<div class="text-base font-semibold leading-tight">${hora}</div>`
         : `<div data-placar-casa="${g.id}"
-                class="text-xl font-semibold leading-tight ${gameStatus === 2 ? "text-gray-500" : ""}">
+                class="${/nba/i.test(g.champ || "") ? "text-lg" : "text-xl"} font-semibold leading-tight whitespace-nowrap ${gameStatus === 2 ? "text-gray-500" : ""}">
              ${placar ? `${placar.home_score} - ${placar.away_score}` : "- -"}
            </div>
            `;
@@ -3862,7 +3981,7 @@ updateToggleAllHiddenChannels();
     </div>
 
     <div class="relative flex flex-col items-center min-w-[64px]">
-      <div data-status-jogo="${g.id}" class="absolute -top-4 text-xs leading-tight whitespace-nowrap">${statusTexto}</div>
+      <div data-status-jogo="${g.id}" class="absolute -top-4 left-1/2 -translate-x-1/2 text-xs leading-tight whitespace-nowrap">${statusTexto}</div>
       ${centro}
     </div>
 
