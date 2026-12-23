@@ -3269,7 +3269,7 @@ const scorebatIds = {}; // id do jogo no painel -> {id, ate}
 function chaveSofa(nome) {
   return String(nome || "")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/ı/g, "i").toLowerCase().replace(/[^a-z0-9 ]/g, " ")
+    .replace(/ı/g, "i").toLowerCase().replace(/ph/g, "f").replace(/c(?=[aou])/g, "k").replace(/y/g, "i").replace(/[^a-z0-9 ]/g, " ")
     .split(" ")
     .filter(p => p && !/^(fc|sc|ec|ac|cd|ud|rc|cf|sl|as|fk|sk|de|do|da|al|club|bilbao)$/.test(p))
     .join(" ");
