@@ -6,7 +6,7 @@
 // Busca do ID no ScoreBat (?buscar=1&home=&away=&data=AAAA-MM-DD).
 // Token só na variável SCOREBAT_API_TOKEN da Vercel.
 const cacheBusca = new Map();
-function chaveBusca(nome){return String(nome||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").split(" ").map(p=>p==="milao"?"milan":p).filter(p=>p&&!/^(fc|sc|ec|ac|cd|ud|rc|cf|sl|as|fk|sk|de|do|da|al|club)$/.test(p)).join(" ");}
+function chaveBusca(nome){const apelidos={milao:"milan",munique:"munich",madri:"madrid",napoles:"napoli",naples:"napoli",genova:"genoa",turim:"torino",bolonha:"bologna",veneza:"venezia",estugarda:"stuttgart",colonia:"koln",cologne:"koln",hanover:"hannover",nuremberga:"nurnberg",marselha:"marseille",sevilha:"sevilla",maiorca:"mallorca",sociedade:"sociedad",espanhol:"espanyol",wolves:"wolverhampton",olympiacos:"olympiakos",olympiakos:"olympiacos"};return String(nome||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").split(" ").map(p=>apelidos[p]||p).map(p=>p.replace(/ph/g,"f").replace(/c(?=[aou])/g,"k").replace(/y/g,"i").replace(/(.)\1+/g,"$1")).filter(p=>p&&!/^(fc|sc|ec|ac|cd|ud|rc|cf|sl|as|fk|sk|de|do|da|al|club)$/.test(p)).join(" ");}
 function mesmoBusca(a,b){const ca=chaveBusca(a),cb=chaveBusca(b);if(!ca||!cb)return false;if(ca===cb)return true;const pa=ca.split(" ").filter(p=>!/^\d+$/.test(p)),pb=cb.split(" ").filter(p=>!/^\d+$/.test(p));const parecida=(p,q)=>p===q||(Math.min(p.length,q.length)>=5&&(p.startsWith(q)||q.startsWith(p)));return pa.every(p=>pb.some(q=>parecida(p,q)))||pb.every(q=>pa.some(p=>parecida(p,q)))||pa.some(p=>p.length>=6&&pb.some(q=>parecida(p,q)));}
 async function buscarScoreBat(req,res){
   res.setHeader("Content-Type","application/json; charset=utf-8");
@@ -38,7 +38,7 @@ async function buscarScoreBat(req,res){
     if(jogo)break;
   }
   if(!jogo){const corpo={success:false,erro:"jogo não achado"};cacheBusca.set(chave,{ate:Date.now()+2*60*1000,corpo});res.setHeader("Cache-Control","public, s-maxage=120, stale-while-revalidate=120");return res.status(200).json(corpo);}
-  const corpo={success:true,id:String(jogo.id),home:jogo.home_team?.name||home,away:jogo.away_team?.name||away,competicao:jogo.competition?.name||"",inicio:jogo.kickoff||""};
+  const corpo={success:true,id:String(jogo.id),home:jogo.home_team?.name||home,away:jogo.away_team?.name||away,competicao:jogo.competition?.name||"",inicio:jogo.kickoff||"",previsao:jogo.prediction||jogo.ai_prediction||jogo.predictions||null,chaves:Object.keys(jogo)};
   cacheBusca.set(chave,{ate:Date.now()+24*60*60*1000,corpo});
   res.setHeader("Cache-Control","public, s-maxage=86400, stale-while-revalidate=86400");
   return res.status(200).json(corpo);
