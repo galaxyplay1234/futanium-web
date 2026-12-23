@@ -3269,7 +3269,7 @@ const scorebatIds = {}; // id do jogo no painel -> {id, ate}
 function chaveSofa(nome) {
   return String(nome || "")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase().replace(/[^a-z0-9 ]/g, " ")
+    .replace(/ı/g, "i").toLowerCase().replace(/[^a-z0-9 ]/g, " ")
     .split(" ")
     .filter(p => p && !/^(fc|sc|ec|ac|cd|ud|rc|cf|sl|as|fk|sk|de|do|da|al|club|bilbao)$/.test(p))
     .join(" ");
@@ -3441,8 +3441,8 @@ function ajustarScoreBat(caixa) {
       const caixa365 = caixa.querySelector("[data-grafico-365]");
       const temGrafico = altura >= 300;
       if (caixaSB) {
-        caixaSB.style.visibility = temGrafico || !caixa365 ? "visible" : "hidden";
-        caixaSB.style.position = temGrafico || !caixa365 ? "static" : "absolute";
+        caixaSB.style.visibility = temGrafico ? "visible" : "hidden";
+        caixaSB.style.position = temGrafico ? "static" : "absolute";
       }
       if (caixa365) caixa365.style.display = temGrafico ? "none" : "block";
     }
