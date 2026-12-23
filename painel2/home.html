@@ -3361,6 +3361,9 @@ function golsDoJogo(detalhe) {
 function mostrarGrafico(caixa, dados) {
   const jogoPainel = gamesMemory.find(
     j => String(j.id) === caixa.dataset.graficoJogo);
+  // NBA: só o gráfico, sem gols nem posse/chutes/escanteios.
+  if (/nba/i.test(jogoPainel?.champ || ""))
+    dados = { ...dados, gols: { casa: [], fora: [] }, stats: null };
   // Já mostrando esse mesmo gráfico: não recria o iframe,
   // senão ele recarrega e pisca à toa. Só os gols atualizam.
   if (caixa.dataset.graficoPronto === "1" &&
