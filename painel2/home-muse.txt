@@ -3269,7 +3269,7 @@ const scorebatIds = {}; // id do jogo no painel -> {id, ate}
 function chaveSofa(nome) {
   return String(nome || "")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/ı/g, "i").toLowerCase().replace(/[^a-z0-9 ]/g, " ")
+    .replace(/ı/g, "i").toLowerCase().replace(/ph/g, "f").replace(/c(?=[aou])/g, "k").replace(/y/g, "i").replace(/[^a-z0-9 ]/g, " ")
     .split(" ")
     .filter(p => p && !/^(fc|sc|ec|ac|cd|ud|rc|cf|sl|as|fk|sk|de|do|da|al|club|bilbao)$/.test(p))
     .join(" ");
@@ -3396,7 +3396,7 @@ function mostrarGrafico(caixa, dados) {
          ${dados.url ? `<iframe data-grafico-365="1" src="${dados.url}" scrolling="no"
            style="width:100%;height:84px;border:0;overflow:hidden"
            loading="lazy"></iframe>` : ""}
-         <div data-grafico-scorebat="1" style="${dados.url ? "position:absolute;left:0;right:0;top:0;visibility:hidden;" : ""}width:100%;height:137px;overflow:hidden;margin-bottom:8px">
+         <div data-grafico-scorebat="1" style="${dados.url ? "position:absolute;left:0;right:0;top:0;visibility:hidden;" : ""}width:100%;height:122px;overflow:hidden;margin-bottom:8px">
            <iframe class="_scorebatEmbeddedPlayer_" data-scorebat-auto="1"
              allow="autoplay; fullscreen"
              src="https://www.scorebat.com/embed/matchstats/${dados.scorebatId}/?pref=%7B%22statsview%22%3A%22momentum%22%2C%22nomaxwidth%22%3Atrue%2C%22nopadding%22%3Atrue%2C%22language%22%3A%22pt-br%22%7D"
@@ -3434,7 +3434,7 @@ function ajustarScoreBat(caixa) {
     // 760 é a altura inicial do iframe, antes do script deles
     // medir a página: ignorar, senão o recorte pula pra cima.
     if (altura > 100 && altura < 2000 && altura !== 760) {
-      const margem = "-" + (altura - 212) + "px";
+      const margem = "-" + (altura - 197) + "px";
       if (iframe.style.marginTop !== margem)
         iframe.style.marginTop = margem;
       const caixaSB = iframe.closest("[data-grafico-scorebat]");
@@ -3450,6 +3450,17 @@ function ajustarScoreBat(caixa) {
   new MutationObserver(aplicar).observe(iframe,
     { attributes: true, attributeFilter: ["style"] });
   aplicar();
+  const prev = caixa.querySelector("[data-previsao-auto]");
+  if (prev) {
+    const aplicarPrev = () => {
+      const altura = parseFloat(prev.style.height) || prev.offsetHeight;
+      if (altura > 100 && altura < 2000 && altura !== 760)
+        prev.style.marginTop = "-" + (altura - 150) + "px";
+    };
+    new MutationObserver(aplicarPrev).observe(prev,
+      { attributes: true, attributeFilter: ["style"] });
+    aplicarPrev();
+  }
 }
 
 function htmlGols(gols) {
@@ -3854,7 +3865,7 @@ updateToggleAllHiddenChannels();
           : "";
 
     const canaisLabel = (g.channels && g.channels.length)
-      ? `<div class="text-[10px] font-medium text-gray-400 mt-[3px] leading-tight">
+      ? `<div class="text-[10px] font-medium text-gray-400 mt-[7px] leading-tight">
            ${g.channels.map(c => `${c.name}`).join("<br>")}
          </div>`
       : "";
@@ -3994,7 +4005,7 @@ updateToggleAllHiddenChannels();
   ${gameStatus !== 1 ? `<div data-grafico-jogo="${g.id}" class="px-4 pb-1"></div>` : ""}
 
   <!-- Canais à esquerda, ocultar à direita -->
-  <div class="grid grid-cols-2 gap-2 pl-4 pr-2 pb-3 pt-1">
+  <div class="flex justify-between items-start gap-2 pl-4 pr-2 pb-3 pt-1">
     <div class="min-w-0">${canaisLabel}</div>
     <div class="flex flex-col items-end">
       ${hideGameLabel}
