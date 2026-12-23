@@ -3365,13 +3365,13 @@ function mostrarGrafico(caixa, dados) {
   // senão ele recarrega e pisca à toa. Só os gols atualizam.
   if (caixa.dataset.graficoPronto === "1" &&
       (dados.scorebatId || dados.url) &&
-      caixa.dataset.graficoUrl === (dados.encerrado ? dados.url : (dados.scorebatId || dados.url))) {
+      caixa.dataset.graficoUrl === (dados.scorebatId || dados.url)) {
     const golsEl = caixa.querySelector("[data-gols]");
     if (golsEl) golsEl.innerHTML =
       htmlGols(dados.gols) + htmlStats(dados.stats);
     return;
   }
-  caixa.dataset.graficoUrl = dados.encerrado ? dados.url : (dados.scorebatId || dados.url);
+  caixa.dataset.graficoUrl = dados.scorebatId || dados.url;
   // Reaproveita o iframe já carregado desse jogo: ao voltar pro
   // Home ou do segundo plano, ele entra pronto, sem ficar branco.
   const chaveViva = caixa.dataset.graficoJogo + "|" + caixa.dataset.graficoUrl;
@@ -3387,7 +3387,7 @@ function mostrarGrafico(caixa, dados) {
     return;
   }
   caixa.innerHTML =
-    (!dados.encerrado && dados.scorebatId
+    (dados.scorebatId
       ? `<div data-grafico-duplo="1" style="position:relative">
          ${dados.url ? `<iframe data-grafico-365="1" src="${dados.url}" scrolling="no"
            style="width:100%;height:84px;border:0;overflow:hidden"
@@ -3562,7 +3562,7 @@ async function atualizarGraficos() {
           } catch (e) { /* fica o gráfico do 365 */ }
         }
         const entrada = {
-          encerrado: placarDoJogo(g)?.minute === "encerrado",
+          encerrado: false,
           scorebatId,
           url: widget?.widgetUrl ||
             graficosCache[caixa.dataset.graficoJogo]?.url || "",
