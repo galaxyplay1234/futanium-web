@@ -3361,8 +3361,6 @@ function golsDoJogo(detalhe) {
 function mostrarGrafico(caixa, dados) {
   const jogoPainel = gamesMemory.find(
     j => String(j.id) === caixa.dataset.graficoJogo);
-  if (jogoPainel && placarDoJogo(jogoPainel)?.minute === "encerrado")
-    dados = { ...dados, encerrado: true };
   // Já mostrando esse mesmo gráfico: não recria o iframe,
   // senão ele recarrega e pisca à toa. Só os gols atualizam.
   if (caixa.dataset.graficoPronto === "1" &&
