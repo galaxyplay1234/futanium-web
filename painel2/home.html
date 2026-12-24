@@ -3435,7 +3435,7 @@ function ajustarScoreBat(caixa) {
     // 760 é a altura inicial do iframe, antes do script deles
     // medir a página: ignorar, senão o recorte pula pra cima.
     if (altura > 100 && altura < 2000 && altura !== 760) {
-      const margem = "-" + (altura - 157) + "px";
+      const margem = "-" + (altura - 149) + "px";
       if (iframe.style.marginTop !== margem)
         iframe.style.marginTop = margem;
       const caixaSB = iframe.closest("[data-grafico-scorebat]");
