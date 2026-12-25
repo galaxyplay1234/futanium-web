@@ -3609,9 +3609,42 @@ async function atualizarGraficos() {
       const dados = await resp.json();
       for (const [caixa, g] of itens) {
         const nomes = (c) => [c?.name, c?.shortName, c?.longName];
-        const jogo = (dados.games || []).find(j =>
+        let jogo = (dados.games || []).find(j =>
           nomes(j.homeCompetitor).some(n => mesmoTimeSofa(n, g.home)) &&
           nomes(j.awayCompetitor).some(n => mesmoTimeSofa(n, g.away)));
+        if (!jogo) {
+          // Encaixe padrão: um lado casando + palavra em comum no
+          // outro + horário perto já casa (ex.: Al-Ahli Dubai x
+          // Al-Wahda = Shabab Al Ahly x Al-Wahda).
+          const palavras = n => chaveSofa(n).split(" ").filter(p => p.length >= 3);
+          const comum = (a, b) => palavras(a).some(p =>
+            palavras(b).some(q => p === q ||
+              (Math.min(p.length, q.length) >= 4 &&
+               (p.startsWith(q) || q.startsWith(p)))));
+          const horaPainel = (() => {
+            const m = String(g.time || "").match(/(\d{1,2})h(\d{2})/);
+            return m ? (+m[1]) * 60 + (+m[2]) : null;
+          })();
+          let melhor = null, melhorPontos = 0;
+          for (const j of dados.games || []) {
+            const casaOk = nomes(j.homeCompetitor).some(n => mesmoTimeSofa(n, g.home));
+            const foraOk = nomes(j.awayCompetitor).some(n => mesmoTimeSofa(n, g.away));
+            const casaComum = nomes(j.homeCompetitor).some(n => comum(n, g.home));
+            const foraComum = nomes(j.awayCompetitor).some(n => comum(n, g.away));
+            if (!((casaOk && foraComum) || (foraOk && casaComum) ||
+                  (casaComum && foraComum))) continue;
+            let pontos = (casaOk ? 2 : casaComum ? 1 : 0) +
+                         (foraOk ? 2 : foraComum ? 1 : 0);
+            const inicio = j.startTime ? new Date(j.startTime) : null;
+            if (inicio && horaPainel !== null) {
+              const minInicio = inicio.getHours() * 60 + inicio.getMinutes();
+              if (Math.abs(minInicio - horaPainel) <= 180) pontos += 2;
+              else continue;
+            }
+            if (pontos > melhorPontos) { melhorPontos = pontos; melhor = j; }
+          }
+          if (melhorPontos >= 4) jogo = melhor;
+        }
         // ScoreBat é buscado mesmo se o 365 não casar o jogo:
         // gráfico e estatísticas dele não dependem do 365.
         let detalhe = {}, estatisticas = {};
