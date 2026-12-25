@@ -4062,7 +4062,7 @@ updateToggleAllHiddenChannels();
              <span class="relative flex h-2 w-2 flex-shrink-0">
                <span class="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping"></span>
                <span class="relative inline-flex h-2 w-2 rounded-full bg-red-600"></span>
-             </span>${placar && textoMinuto(placar.minute) ? `<span data-minuto-jogo="${g.id}">${textoMinuto(placar.minute)}</span>` : ""}</span>`
+             </span><span data-minuto-jogo="${g.id}">${placar ? textoMinuto(placar.minute) : ""}</span></span>`
         : gameStatus === 2
           ? `<span class="text-gray-500">${g.time} - Fim</span>`
           : `<span class="text-gray-500">Em breve</span>`;
