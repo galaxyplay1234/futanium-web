@@ -3520,12 +3520,27 @@ function htmlStats(stats) {
       ${circulo("Ataque perigoso", stats.perigosos, "»")}
       ${circulo("Posse de bola", stats.posse, "%")}
     </div>
-    ${barra("Chutes ao gol", stats.noGol)}
-    ${barra("Remates fora/bloqueados", stats.fora)}
-    <div style="text-align:center;font-size:11px;color:#6b7280;margin-top:6px">
-      🚩 ${stats.escanteios[0]} - ${stats.escanteios[1]} escanteios
-      &nbsp;·&nbsp; 🟨 ${stats.amarelos[0]} - ${stats.amarelos[1]}
-      &nbsp;·&nbsp; 🟥 ${stats.vermelhos[0]} - ${stats.vermelhos[1]}
+    <div style="display:flex;align-items:flex-end;gap:6px;margin-top:6px">
+      <div style="display:flex;gap:10px;font-size:13px">
+        <span>🚩</span><span>🟨</span><span>🟥</span>
+      </div>
+      <div style="flex:1">${barra("Chutes ao gol", stats.noGol)}</div>
+      <div style="display:flex;gap:10px;font-size:13px">
+        <span>🟥</span><span>🟨</span><span>🚩</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:flex-end;gap:6px">
+      <div style="display:flex;gap:10px;font-size:12px;font-weight:700;color:#111827">
+        <span style="min-width:16px;text-align:center">${stats.escanteios[0]}</span>
+        <span style="min-width:16px;text-align:center">${stats.amarelos[0]}</span>
+        <span style="min-width:16px;text-align:center">${stats.vermelhos[0]}</span>
+      </div>
+      <div style="flex:1">${barra("Remates fora/bloqueados", stats.fora)}</div>
+      <div style="display:flex;gap:10px;font-size:12px;font-weight:700;color:#111827">
+        <span style="min-width:16px;text-align:center">${stats.vermelhos[1]}</span>
+        <span style="min-width:16px;text-align:center">${stats.amarelos[1]}</span>
+        <span style="min-width:16px;text-align:center">${stats.escanteios[1]}</span>
+      </div>
     </div>
   </div>`;
 }
