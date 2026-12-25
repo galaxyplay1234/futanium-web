@@ -3477,14 +3477,56 @@ function htmlGols(gols) {
 
 function htmlStats(stats) {
   if (!stats) return "";
-  return `<div style="text-align:center;font-size:11px;color:#6b7280;
-      padding:2px 4px 4px">
-    Posse ${stats.posse[0]} - ${stats.posse[1]}
-    &nbsp;·&nbsp; Chutes ${stats.chutes[0]} - ${stats.chutes[1]}
-    (${stats.noGol[0]} - ${stats.noGol[1]} no gol)<br>
-    🚩 ${stats.escanteios[0]} - ${stats.escanteios[1]} escanteios
-    &nbsp;·&nbsp; 🟨 ${stats.amarelos[0]} - ${stats.amarelos[1]}
-    &nbsp;·&nbsp; 🟥 ${stats.vermelhos[0]} - ${stats.vermelhos[1]}
+  const num = v => parseFloat(String(v).replace("%", "")) || 0;
+  const circulo = (titulo, par, centro) => {
+    const a = num(par[0]), b = num(par[1]);
+    const total = a + b || 1;
+    const circ = 2 * Math.PI * 15;
+    const parteCasa = circ * a / total;
+    return `<div style="flex:1;text-align:center;min-width:0">
+      <div style="font-size:11px;color:#374151;margin-bottom:2px">${titulo}</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:4px">
+        <span style="font-size:14px;font-weight:700;color:#111827">${par[0]}</span>
+        <svg width="38" height="38" viewBox="0 0 38 38">
+          <circle cx="19" cy="19" r="15" fill="none" stroke="#16a34a" stroke-width="5"/>
+          <circle cx="19" cy="19" r="15" fill="none" stroke="#1d4ed8" stroke-width="5"
+            stroke-dasharray="${parteCasa} ${circ - parteCasa}"
+            transform="rotate(-90 19 19)"/>
+          <text x="19" y="23" text-anchor="middle" font-size="11" fill="#9ca3af">${centro}</text>
+        </svg>
+        <span style="font-size:14px;font-weight:700;color:#111827">${par[1]}</span>
+      </div>
+    </div>`;
+  };
+  const barra = (titulo, par) => {
+    const a = num(par[0]), b = num(par[1]);
+    const total = a + b || 1;
+    const pct = Math.round(100 * a / total);
+    return `<div style="margin-top:6px">
+      <div style="text-align:center;font-size:11px;color:#374151">${titulo}</div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span style="font-size:12px;font-weight:700;color:#111827;min-width:18px;text-align:right">${par[0]}</span>
+        <div style="flex:1;display:flex;height:5px;border-radius:3px;overflow:hidden;background:#e5e7eb">
+          <div style="width:${pct}%;background:#1d4ed8"></div>
+          <div style="flex:1;background:#16a34a"></div>
+        </div>
+        <span style="font-size:12px;font-weight:700;color:#111827;min-width:18px">${par[1]}</span>
+      </div>
+    </div>`;
+  };
+  return `<div style="padding:4px 6px 6px">
+    <div style="display:flex;gap:4px">
+      ${circulo("Ataques", stats.ataques, "›")}
+      ${circulo("Ataque perigoso", stats.perigosos, "»")}
+      ${circulo("Posse de bola", stats.posse, "%")}
+    </div>
+    ${barra("Chutes ao gol", stats.noGol)}
+    ${barra("Remates fora/bloqueados", stats.fora)}
+    <div style="text-align:center;font-size:11px;color:#6b7280;margin-top:6px">
+      🚩 ${stats.escanteios[0]} - ${stats.escanteios[1]} escanteios
+      &nbsp;·&nbsp; 🟨 ${stats.amarelos[0]} - ${stats.amarelos[1]}
+      &nbsp;·&nbsp; 🟥 ${stats.vermelhos[0]} - ${stats.vermelhos[1]}
+    </div>
   </div>`;
 }
 
@@ -3503,6 +3545,10 @@ function statsDoJogo(estatisticas, jogo) {
     escanteios: [valor(8, casa), valor(8, fora)],
     amarelos: [valor(1, casa), valor(1, fora)],
     vermelhos: [valor(2, casa), valor(2, fora)],
+    ataques: [valor(11, casa), valor(11, fora)],
+    perigosos: [valor(12, casa), valor(12, fora)],
+    fora: [String((parseFloat(valor(5, casa)) || 0) + (parseFloat(valor(6, casa)) || 0)),
+           String((parseFloat(valor(5, fora)) || 0) + (parseFloat(valor(6, fora)) || 0))],
   };
 }
 
