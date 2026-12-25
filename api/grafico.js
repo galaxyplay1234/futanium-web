@@ -21,7 +21,7 @@ async function buscarScoreBat(req,res){
   // Tenta o nome inteiro e, se não achar, só a primeira palavra
   // de cada lado ("Erzincan Refahiyespor" -> "Erzincan").
   const primeira=n=>n.split(" ")[0];
-  const tentativas=[[home,away],[home,primeira(away)],[primeira(home),away]];
+  const tentativas=[[home,away],[home,primeira(away)],[primeira(home),away],[home,""],["",away]];
   let jogo=null;
   for(const [lado1,lado2] of tentativas){
     const url=new URL("https://www.scorebat.com/football-api/v1/widget/search/matches/");
@@ -33,8 +33,10 @@ async function buscarScoreBat(req,res){
     if(!resposta.ok){res.setHeader("Cache-Control","no-store");return res.status(200).json({success:false,erro:"ScoreBat respondeu "+resposta.status});}
     const dados=await resposta.json().catch(()=>({}));
     const resultados=dados?.response?.results||[];
+    const comum=(a,b)=>{const pa=chaveBusca(a).split(" ").filter(x=>x.length>=3),pb=chaveBusca(b).split(" ").filter(x=>x.length>=3);return pa.some(x=>pb.some(y=>x===y||(Math.min(x.length,y.length)>=4&&(x.startsWith(y)||y.startsWith(x)))));};
     jogo=resultados.find(m=>mesmoBusca(m.home_team?.name,home)&&mesmoBusca(m.away_team?.name,away))
-      ||resultados.find(m=>mesmoBusca(m.home_team?.name,away)&&mesmoBusca(m.away_team?.name,home));
+      ||resultados.find(m=>mesmoBusca(m.home_team?.name,away)&&mesmoBusca(m.away_team?.name,home))
+      ||resultados.find(m=>(mesmoBusca(m.home_team?.name,home)&&comum(m.away_team?.name,away))||(mesmoBusca(m.away_team?.name,away)&&comum(m.home_team?.name,home))||(comum(m.home_team?.name,home)&&comum(m.away_team?.name,away)));
     if(jogo)break;
   }
   if(!jogo){const corpo={success:false,erro:"jogo não achado"};cacheBusca.set(chave,{ate:Date.now()+2*60*1000,corpo});res.setHeader("Cache-Control","public, s-maxage=120, stale-while-revalidate=120");return res.status(200).json(corpo);}
