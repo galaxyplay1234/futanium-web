@@ -600,6 +600,11 @@ function combinarEventos(respostas) {
 async function buscarDetalhe(evento) {
 
   const id = String(evento.id);
+  const horarioEvento =
+  evento.displayText ||
+  evento.data ||
+  "";
+  
   const cache = lerCache(CHAVE_DETALHES) || {};
   const salvo = cache[id];
 
@@ -617,6 +622,7 @@ async function buscarDetalhe(evento) {
     return {
       ...salvo.resultado,
       nome: evento.nome || salvo.resultado.nome,
+      horario: horarioEvento,
       img: evento.img || salvo.resultado.img,
       status: evento.status || salvo.resultado.status,
       aoVivo: estaAoVivo(evento)
@@ -723,6 +729,7 @@ async function buscarDetalhe(evento) {
     return {
       id: id,
       nome: evento.nome || "Evento sem nome",
+      horario: horarioEvento,
       img: evento.img || "",
       status: evento.status || "",
       aoVivo: estaAoVivo(evento),
