@@ -3389,6 +3389,7 @@ function mostrarGrafico(caixa, dados) {
     golsDiv.innerHTML = htmlGols(dados.gols) + htmlStats(dados.stats, caixa.dataset.graficoJogo);
     caixa.appendChild(golsDiv);
     caixa.dataset.graficoPronto = "1";
+    ajustarScoreBat(caixa);
     return;
   }
   caixa.innerHTML =
@@ -3451,6 +3452,7 @@ function ajustarScoreBat(caixa) {
   new MutationObserver(aplicar).observe(iframe,
     { attributes: true, attributeFilter: ["style"] });
   aplicar();
+  [1000, 3000, 6000, 12000].forEach(ms => setTimeout(aplicar, ms));
   const prev = caixa.querySelector("[data-previsao-auto]");
   if (prev) {
     const aplicarPrev = () => {
