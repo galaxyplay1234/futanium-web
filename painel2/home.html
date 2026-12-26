@@ -4529,6 +4529,13 @@ window.saveInlineButtonEdit = async function(){
     );
 
     const oldName = oldButton?.name || name;
+    const oldLink = oldButton?.link || link;
+
+    const canaisComBotao = [1,2,3,4].filter(n => {
+      const sel = document.getElementById(`game-channel${n}`);
+      return sel && (sel.value === oldLink ||
+        sel.selectedOptions[0]?.text === oldName);
+    });
 
     await apiRequest(`/api/buttons/${currentInlineButtonId}`, {
       method: "PUT",
@@ -4586,6 +4593,10 @@ window.saveInlineButtonEdit = async function(){
     }
 
     await loadButtons("", true);
+
+    canaisComBotao.forEach(n => {
+      $(`#game-channel${n}`).val(link).trigger("change");
+    });
 
     cancelInlineButtonEdit();
 
