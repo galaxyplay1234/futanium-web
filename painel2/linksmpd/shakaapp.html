@@ -620,13 +620,14 @@ async function buscarDetalhe(evento) {
   ) {
 
     return {
-      ...salvo.resultado,
-      nome: evento.nome || salvo.resultado.nome,
-      horario: horarioEvento,
-      img: evento.img || salvo.resultado.img,
-      status: evento.status || salvo.resultado.status,
-      aoVivo: estaAoVivo(evento)
-    };
+  ...salvo.resultado,
+  nome: evento.nome || salvo.resultado.nome,
+  horario: horarioEvento,
+  campeonato: evento.camp || salvo.resultado.campeonato || "",
+  img: evento.img || salvo.resultado.img,
+  status: evento.status || salvo.resultado.status,
+  aoVivo: estaAoVivo(evento)
+};
 
   }
 
@@ -1095,7 +1096,13 @@ horario.style.color = "#70b7ff";
 horario.style.fontWeight = "bold";
 horario.textContent = item.horario || "Horário não informado";
 
-conteudo.append(nome, horario, info);
+const campeonato = document.createElement("div");
+
+campeonato.className = "info";
+campeonato.style.color = "#aab4c4";
+campeonato.textContent = item.campeonato || "Campeonato não informado";
+
+conteudo.append(nome, campeonato, horario, info);
 
     card.append(imagem, conteudo);
 
