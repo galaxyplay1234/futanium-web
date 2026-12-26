@@ -1030,9 +1030,15 @@ function renderizar() {
 
   let encontrados = 0;
 
-  ordenados.forEach(item => {
+    ordenados.forEach(item => {
 
-    if (!item.nome.toLowerCase().includes(pesquisa)) {
+    const textoBusca = (
+      (item.nome || "") + " " +
+      (item.campeonato || "") + " " +
+      (item.horario || "")
+    ).toLowerCase();
+
+    if (!textoBusca.includes(pesquisa)) {
       return;
     }
 
