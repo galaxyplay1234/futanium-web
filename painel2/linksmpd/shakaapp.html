@@ -703,6 +703,7 @@ async function buscarDetalhe(evento) {
     const resultado = {
       id: id,
       nome: evento.nome || "Evento sem nome",
+      campeonato: evento.camp || "",
       horario: evento.displayText || evento.data || "",
       img: imagem,
       status: evento.status || "",
