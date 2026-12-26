@@ -2292,6 +2292,7 @@ function populateChannelSelects(buttons) {
 
     const currentText =
   sel.selectedOptions[0]?.text || "";
+    const currentValue = sel.value || "";
 
     sel.innerHTML =
       `<option value="">Selecione um botão</option>`;
@@ -2308,6 +2309,8 @@ function populateChannelSelects(buttons) {
     });
 
     const found = buttons.find(
+  b => b.link === currentValue
+) || buttons.find(
   b => b.name === currentText
 );
 
