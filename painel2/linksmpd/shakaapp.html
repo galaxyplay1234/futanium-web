@@ -584,6 +584,8 @@ function combinarEventos(respostas) {
     }
 
     combinado.img = evento.img || anterior.img || "";
+    
+    combinado.camp = evento.camp || anterior.camp || "";
 
     mapa.set(id, combinado);
 
