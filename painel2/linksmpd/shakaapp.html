@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -159,6 +158,41 @@ h2 {
 
 .player-placeholder.oculto {
   display: none;
+}
+
+/* ======================================
+   TABS DE DATAS - NOVO
+====================================== */
+
+.abas-datas {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.abas-datas::-webkit-scrollbar {
+  display: none;
+}
+
+.aba-data {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  background: #202735;
+  color: #9ba8ba;
+  border: 1px solid #30394a;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.aba-data.ativa {
+  background: #2478ed;
+  color: #fff;
+  border-color: #2478ed;
 }
 
 /* ======================================
@@ -348,7 +382,6 @@ button:disabled {
   }
 }
 
-
 .abas {
   display: flex;
   gap: 8px;
@@ -434,6 +467,8 @@ button:disabled {
 
   </div>
 
+  <div id="abasDatas" class="abas-datas"></div>
+
   <div id="status">Carregando eventos...</div>
 
 </div>
@@ -498,6 +533,49 @@ const playerTitulo = document.getElementById("playerTitulo");
 const playerPlaceholder = document.getElementById("playerPlaceholder");
 
 let eventoSelecionado = null;
+
+// ======================================
+// TABS DE DATAS - NOVO
+// ======================================
+
+let dataSelecionada = "todas";
+
+function extrairDataEvento(item){
+  const texto = String(item.horario || item.displayText || item.data || "").trim();
+  if(!texto) return "Sem data";
+  const match = texto.match(/\d{1,2}\/\d{1,2}(\/\d{2,4})?/);
+  if(match) return match[0];
+  if(/hoje/i.test(texto)) return "Hoje";
+  if(/amanh/i.test(texto)) return "Amanhã";
+  return texto.slice(0, 10);
+}
+
+function atualizarAbasDatas(){
+  const container = document.getElementById("abasDatas");
+  if(!container) return;
+  if(typeof abaAtual !== "undefined" && abaAtual === "canais"){
+    container.innerHTML = "";
+    container.style.display = "none";
+    return;
+  }
+  container.style.display = "flex";
+  const datas = ["todas", ...new Set(
+    resultados.filter(r => r).map(r => extrairDataEvento(r))
+  )];
+  container.innerHTML = "";
+  datas.forEach(data => {
+    const btn = document.createElement("button");
+    btn.className = "aba-data" + (data === dataSelecionada ? " ativa" : "");
+    btn.type = "button";
+    btn.textContent = data === "todas" ? "TODAS" : data.toUpperCase();
+    btn.onclick = () => {
+      dataSelecionada = data;
+      atualizarAbasDatas();
+      renderizar();
+    };
+    container.appendChild(btn);
+  });
+}
 
 // ======================================
 // CACHE
@@ -982,6 +1060,7 @@ async function carregarEventos(forcarAtualizacao = false) {
       " eventos • " + aoVivo + " ao vivo.";
 
     renderizar();
+    atualizarAbasDatas();
 
   } catch (erro) {
 
@@ -1014,8 +1093,6 @@ function renderizar() {
     return;
   }
 
-
-
   const pesquisa = document
     .getElementById("busca")
     .value.toLowerCase();
@@ -1031,6 +1108,10 @@ function renderizar() {
   let encontrados = 0;
 
     ordenados.forEach(item => {
+
+    if(dataSelecionada !== "todas" && extrairDataEvento(item) !== dataSelecionada){
+      return;
+    }
 
     const textoBusca = (
       (item.nome || "") + " " +
@@ -1205,10 +1286,6 @@ botaoAtualizar.addEventListener("click", () => {
 
 });
 
-
-
-
-
 // ======================================
 // ABA CANAIS - JSON MANUAL
 // ======================================
@@ -1284,6 +1361,8 @@ function trocarAba(aba) {
 
   if (aba === "eventos") {
 
+    dataSelecionada = "todas";
+
     document.getElementById("busca").placeholder =
       "Pesquisar evento...";
 
@@ -1291,6 +1370,7 @@ function trocarAba(aba) {
       resultados.filter(item => item && item.link).length +
       " players disponíveis.";
 
+    atualizarAbasDatas();
     renderizar();
 
   } else {
@@ -1298,6 +1378,7 @@ function trocarAba(aba) {
     document.getElementById("busca").placeholder =
       "Pesquisar canal...";
 
+    atualizarAbasDatas();
     carregarCanais();
 
   }
@@ -1396,7 +1477,6 @@ function renderizarCanais() {
   });
 
 }
-
 
 // ======================================
 // INICIAR
