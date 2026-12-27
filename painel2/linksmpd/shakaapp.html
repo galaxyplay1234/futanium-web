@@ -530,7 +530,7 @@ function atualizarAbasDatas(){
     if(data === "aovivo") classe += " aovivo";
     btn.className = classe;
     btn.type = "button";
-    if(data === "aovivo") btn.textContent = "● AO VIVO";
+    if(data === "aovivo") btn.textContent = "AO VIVO";
     else if(data === "todas") btn.textContent = "TODAS";
     else btn.textContent = data.toUpperCase();
     btn.onclick = () => {
