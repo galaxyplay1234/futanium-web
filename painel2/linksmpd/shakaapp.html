@@ -161,7 +161,7 @@ h2 {
 }
 
 /* ======================================
-   TABS DE DATAS - NOVO
+   TABS DE DATAS
 ====================================== */
 
 .abas-datas {
@@ -193,6 +193,19 @@ h2 {
   background: #2478ed;
   color: #fff;
   border-color: #2478ed;
+}
+
+/* Tab AO VIVO vermelha */
+.aba-data.aovivo {
+  background: #3a161d;
+  color: #ff8a8a;
+  border-color: #ff5656;
+}
+
+.aba-data.aovivo.ativa {
+  background: #ff5656;
+  color: #fff;
+  border-color: #ff5656;
 }
 
 /* ======================================
@@ -535,7 +548,7 @@ const playerPlaceholder = document.getElementById("playerPlaceholder");
 let eventoSelecionado = null;
 
 // ======================================
-// TABS DE DATAS - CORRIGIDO
+// TABS DE DATAS
 // ======================================
 
 let dataSelecionada = "todas";
@@ -543,13 +556,10 @@ let dataSelecionada = "todas";
 function extrairDataEvento(item){
   const texto = String(item.horario || item.displayText || item.data || "").trim();
   if(!texto) return "Sem data";
-  // Se tem data tipo "27/12 16:00" -> pega só "27/12", joga a hora fora
   const match = texto.match(/\d{1,2}\/\d{1,2}(\/\d{2,4})?/);
   if(match) return match[0];
   if(/hoje/i.test(texto)) return "Hoje";
   if(/amanh/i.test(texto)) return "Amanhã";
-  // CORREÇÃO: se vier só horário tipo "16:00" ou "16:00 - AO VIVO"
-  // é porque é HOJE, não pode virar tab de hora
   if(/^\d{1,2}:\d{2}/.test(texto)) return "Hoje";
   if(/ao vivo/i.test(texto)) return "Hoje";
   return "Hoje";
@@ -564,20 +574,23 @@ function atualizarAbasDatas(){
     return;
   }
   container.style.display = "flex";
-  const datas = ["todas", ...new Set(
+  const datas = ["aovivo", "todas", ...new Set(
     resultados.filter(r => r).map(r => extrairDataEvento(r))
   )];
   container.innerHTML = "";
   datas.forEach(data => {
     const btn = document.createElement("button");
-    btn.className = "aba-data" + (data === dataSelecionada ? " ativa" : "");
+    let classe = "aba-data" + (data === dataSelecionada ? " ativa" : "");
+    if(data === "aovivo") classe += " aovivo";
+    btn.className = classe;
     btn.type = "button";
-    btn.textContent = data === "todas" ? "TODAS" : data.toUpperCase();
+    if(data === "aovivo") btn.textContent = "AO VIVO";
+    else if(data === "todas") btn.textContent = "TODAS";
+    else btn.textContent = data.toUpperCase();
     btn.onclick = () => {
       dataSelecionada = data;
       atualizarAbasDatas();
       renderizar();
-      // Volta a lista pro começo
       window.scrollTo(0, 0);
     };
     container.appendChild(btn);
@@ -695,8 +708,6 @@ async function buscarDetalhe(evento) {
   const cache = lerCache(CHAVE_DETALHES) || {};
   const salvo = cache[id];
 
-  // Só utiliza o cache se ele já possuir o JSON preenchido.
-
   if (
     salvo &&
     salvo.timestamp &&
@@ -752,8 +763,6 @@ async function buscarDetalhe(evento) {
       ? dados.file
       : STREAM_BASE + dados.file.replace(/^\/+/, "");
 
-    // Geração do link utilizando shaka.html.
-
     const url = new URL(PLAYER_BASE);
 
     url.searchParams.set("get", mpd);
@@ -767,8 +776,6 @@ async function buscarDetalhe(evento) {
     url.searchParams.set("key", partes[0]);
     url.searchParams.set("key2", partes[1]);
 
-    // Identifica o formato do stream.
-
     const caminho = new URL(mpd).pathname.toLowerCase();
 
     const tipo = caminho.endsWith(".m3u8")
@@ -776,8 +783,6 @@ async function buscarDetalhe(evento) {
       : caminho.endsWith(".mpd")
         ? "dash"
         : "hls";
-
-    // Monta o JSON.
 
     const jsonStream = {
       url: mpd,
@@ -797,8 +802,6 @@ async function buscarDetalhe(evento) {
       json: JSON.stringify(jsonStream, null, 2),
       erro: null
     };
-
-    // Salva o resultado completo, incluindo o JSON.
 
     const cacheAtual = lerCache(CHAVE_DETALHES) || {};
 
@@ -908,17 +911,11 @@ function abrirPlayer(item) {
 
   eventoSelecionado = item.id;
 
-  // Atualiza o título do player.
-
   playerTitulo.textContent = item.nome;
-
-  // Carrega o vídeo no player fixo.
 
   playerPlaceholder.classList.add("oculto");
 
   videoPlayer.src = item.link;
-
-  // Marca o card selecionado.
 
   document.querySelectorAll(".card").forEach(card => {
 
@@ -928,8 +925,6 @@ function abrirPlayer(item) {
     );
 
   });
-
-  // Sobe automaticamente para o player.
 
   window.scrollTo({
     top: 0,
@@ -1116,7 +1111,11 @@ function renderizar() {
 
     ordenados.forEach(item => {
 
-    if(dataSelecionada !== "todas" && extrairDataEvento(item) !== dataSelecionada){
+    if(dataSelecionada === "aovivo" && !item.aoVivo){
+      return;
+    }
+
+    if(dataSelecionada !== "todas" && dataSelecionada !== "aovivo" && extrairDataEvento(item) !== dataSelecionada){
       return;
     }
 
@@ -1141,16 +1140,12 @@ function renderizar() {
       card.classList.add("selecionado");
     }
 
-    // Imagem.
-
     const imagem = document.createElement("img");
 
     imagem.className = "card-imagem";
     imagem.src = item.img || "";
     imagem.alt = "";
     imagem.loading = "lazy";
-
-    // Conteúdo do card.
 
     const conteudo = document.createElement("div");
 
@@ -1198,8 +1193,6 @@ conteudo.append(nome, campeonato, horario, info);
 
     card.append(imagem, conteudo);
 
-    // Botão pequeno para copiar link.
-
     if (item.link) {
 
       const botao = document.createElement("button");
@@ -1216,8 +1209,6 @@ conteudo.append(nome, campeonato, horario, info);
       };
 
       card.append(botao);
-
-      // Ao tocar no card, abre o vídeo no topo.
 
       card.onclick = () => {
         abrirPlayer(item);
