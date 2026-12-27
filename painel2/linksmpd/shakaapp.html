@@ -535,7 +535,7 @@ const playerPlaceholder = document.getElementById("playerPlaceholder");
 let eventoSelecionado = null;
 
 // ======================================
-// TABS DE DATAS - NOVO
+// TABS DE DATAS - CORRIGIDO
 // ======================================
 
 let dataSelecionada = "todas";
@@ -543,11 +543,16 @@ let dataSelecionada = "todas";
 function extrairDataEvento(item){
   const texto = String(item.horario || item.displayText || item.data || "").trim();
   if(!texto) return "Sem data";
+  // Se tem data tipo "27/12 16:00" -> pega só "27/12", joga a hora fora
   const match = texto.match(/\d{1,2}\/\d{1,2}(\/\d{2,4})?/);
   if(match) return match[0];
   if(/hoje/i.test(texto)) return "Hoje";
   if(/amanh/i.test(texto)) return "Amanhã";
-  return texto.slice(0, 10);
+  // CORREÇÃO: se vier só horário tipo "16:00" ou "16:00 - AO VIVO"
+  // é porque é HOJE, não pode virar tab de hora
+  if(/^\d{1,2}:\d{2}/.test(texto)) return "Hoje";
+  if(/ao vivo/i.test(texto)) return "Hoje";
+  return "Hoje";
 }
 
 function atualizarAbasDatas(){
