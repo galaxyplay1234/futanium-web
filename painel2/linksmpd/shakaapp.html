@@ -1165,12 +1165,9 @@ function renderizar() {
 
     info.className = "info";
 
-    if (item.erro) {
+        if (item.erro) {
 
-      info.textContent =
-        "Erro ao gerar player";
-
-      info.classList.add("erro");
+      info.textContent = "";
 
     } else if (item.aoVivo) {
 
