@@ -1436,10 +1436,10 @@ function renderizarCanais() {
     nome.className = "nome";
     nome.textContent = canal.nome || "Canal";
 
-    const info = document.createElement("div");
+        const info = document.createElement("div");
 
-    info.className = "info status-pronto";
-    info.textContent = "Canal disponível";
+    info.className = "info";
+    info.textContent = "";
 
     conteudo.append(nome, info);
 
