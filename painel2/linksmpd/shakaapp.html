@@ -1124,11 +1124,11 @@ conteudo.append(nome, campeonato, horario, info);
       botao.className = "botao-copiar";
       botao.textContent = "COPIAR";
 
-      botao.onclick = async (e) => {
+            botao.onclick = async (e) => {
 
         e.stopPropagation();
 
-        await copiarLink(item.link, botao);
+        await copiarLink(item.link.replace("shaka.html", "canal.html"), botao);
 
       };
 
