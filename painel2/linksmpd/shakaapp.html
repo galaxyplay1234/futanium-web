@@ -1373,7 +1373,7 @@ function renderizarCanais() {
 
         e.stopPropagation();
 
-        await copiarLink(canal.link, botao);
+        await copiarLink(canal.link.replace("shaka.html", "canal.html"), botao);
 
       };
 
