@@ -266,7 +266,6 @@ h2 {
   white-space: nowrap;
 }
 
-/* Se não tem texto, some e não deixa espaço */
 .info:empty {
   display: none;
 }
@@ -500,6 +499,8 @@ let eventoSelecionado = null;
 let dataSelecionada = "todas";
 
 function extrairDataEvento(item){
+  // Ao vivo é sempre hoje, fixa HOJE e não vira 27/12
+  if(item.aoVivo) return "Hoje";
   const texto = String(item.horario || item.displayText || item.data || "").trim();
   if(!texto) return "Sem data";
   const match = texto.match(/\d{1,2}\/\d{1,2}(\/\d{2,4})?/);
@@ -651,6 +652,7 @@ async function buscarDetalhe(evento) {
   ...salvo.resultado,
   nome: evento.nome || salvo.resultado.nome,
   horario: horarioEvento,
+  dataEvento: evento.data || salvo.resultado.dataEvento || "",
   campeonato: evento.camp || salvo.resultado.campeonato || "",
   img: evento.img || salvo.resultado.img,
   status: evento.status || salvo.resultado.status,
@@ -725,6 +727,7 @@ async function buscarDetalhe(evento) {
       nome: evento.nome || "Evento sem nome",
       campeonato: evento.camp || "",
       horario: evento.displayText || evento.data || "",
+      dataEvento: evento.data || "",
       img: imagem,
       status: evento.status || "",
       aoVivo: estaAoVivo(evento),
@@ -752,6 +755,7 @@ async function buscarDetalhe(evento) {
       id: id,
       nome: evento.nome || "Evento sem nome",
       horario: horarioEvento,
+      dataEvento: evento.data || "",
       img: evento.img || "",
       status: evento.status || "",
       aoVivo: estaAoVivo(evento),
@@ -1032,7 +1036,8 @@ function renderizar() {
     const textoBusca = (
       (item.nome || "") + " " +
       (item.campeonato || "") + " " +
-      (item.horario || "")
+      (item.horario || "") + " " +
+      (item.dataEvento || "")
     ).toLowerCase();
 
     if (!textoBusca.includes(pesquisa)) {
@@ -1068,7 +1073,6 @@ function renderizar() {
 
     conteudo.append(nome);
 
-    // Campeonato - só mostra se tiver
     if(item.campeonato){
       const campeonato = document.createElement("div");
       campeonato.className = "info";
@@ -1077,19 +1081,31 @@ function renderizar() {
       conteudo.append(campeonato);
     }
 
-    // Horário - esconde se for "ASSISTIR" ou vazio
-    const horarioTexto = String(item.horario || "").trim();
-    const ehAssistir = /assistir/i.test(horarioTexto);
-    if(horarioTexto && !ehAssistir){
-      const horario = document.createElement("div");
-      horario.className = "info";
-      horario.style.color = "#70b7ff";
-      horario.style.fontWeight = "bold";
-      horario.textContent = horarioTexto;
-      conteudo.append(horario);
+    // Horário
+    if(item.aoVivo){
+      // Ao vivo: só "Começou há 1h 17min", sem data
+      const comecou = String(item.dataEvento || "").trim();
+      if(comecou){
+        const horario = document.createElement("div");
+        horario.className = "info";
+        horario.style.color = "#70b7ff";
+        horario.style.fontWeight = "bold";
+        horario.textContent = comecou;
+        conteudo.append(horario);
+      }
+    } else {
+      const horarioTexto = String(item.horario || "").trim();
+      const ehAssistir = /assistir/i.test(horarioTexto);
+      if(horarioTexto && !ehAssistir){
+        const horario = document.createElement("div");
+        horario.className = "info";
+        horario.style.color = "#70b7ff";
+        horario.style.fontWeight = "bold";
+        horario.textContent = horarioTexto;
+        conteudo.append(horario);
+      }
     }
 
-    // AO VIVO sem o ponto, só se tiver ao vivo
     if(item.aoVivo && !item.erro){
       const info = document.createElement("div");
       info.className = "info status-live";
