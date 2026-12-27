@@ -577,6 +577,8 @@ function atualizarAbasDatas(){
       dataSelecionada = data;
       atualizarAbasDatas();
       renderizar();
+      // Volta a lista pro começo
+      window.scrollTo(0, 0);
     };
     container.appendChild(btn);
   });
