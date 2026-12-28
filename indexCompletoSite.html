@@ -83,17 +83,7 @@
   }
   /* Bloqueia overlays ou popups que aparecem sobre o vídeo */
   #playerFrame::-webkit-scrollbar { display: none; }
-  .ad-blocker {
-    pointer-events: auto;
-  background: transparent;
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: transparent;
-    z-index: 5;
-  }
+  
   
   
   .fullscreen-btn {
@@ -304,9 +294,6 @@
   referrerpolicy="no-referrer">
   </iframe>
 
-  <!-- 👇 camada invisível que bloqueia popups -->
-  <div class="ad-blocker"></div>
-
   <div class="player-msg" id="playerMsg">Escolha um jogo para assistir</div>
   <div class="fullscreen-btn" id="fsBtn">Tela cheia</div>
 </div>
@@ -435,8 +422,6 @@ function loadChannel(url){
   playerFrame.src = `${url}${sep}${flags}`;
   playerMsg.style.display = "none";
 
-  // ✅ LIBERA clique no player
-  document.querySelector(".ad-blocker").style.pointerEvents = "none";
 
   playerFrame.onload = ()=>{
     try{
