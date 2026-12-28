@@ -238,6 +238,15 @@
   color: #000;
 }
 
+.statusBox{
+  text-align:center; font-size:11px; font-weight:600; color:#9EA3AF; margin-top:1px;
+}
+.statusBox.live{ color:#E50914; animation:piscar 1.2s infinite; }
+@keyframes piscar{ 50%{ opacity:.35 } }
+.timeBox .placar{ white-space:nowrap; }
+.timeBox .placar.grande{ font-size:14px; }
+
+
 .team:first-child {
   justify-content: flex-end;
   text-align: right;
@@ -371,7 +380,12 @@ function renderList(items){
     <div>${it.home_team || ''}</div>
     <img class="tlogo" src="${it.home_team_image_url || ''}">
   </div>
-  <div class="timeBox">${it.start_time || ''}</div>
+    <div>
+    <div class="timeBox">${it.placar
+      ? `<span class="placar ${/\d{3}/.test(it.placar) ? 'grande' : ''}">${it.placar}</span>`
+      : (it.start_time || '')}</div>
+    <div class="statusBox ${it.statusLive ? 'live' : ''}">${it.statusTexto || ''}</div>
+  </div>
   <div class="team">
     <img class="tlogo" src="${it.visiting_team_image_url || ''}">
     <div>${it.visiting_team || ''}</div>
@@ -434,48 +448,57 @@ function loadChannel(url){
 async function load(){
   try{
     icoRef.classList.add('spin');
-    const res = await fetch(API_HTTP, {cache:'no-store'});
+    const [res, resPlacar] = await Promise.all([
+      fetch(API_HTTP, {cache:'no-store'}),
+      fetch("https://futanium-live.galaxyplay1234.workers.dev/", {cache:'no-store'}).catch(()=>null)
+    ]);
     const data = await res.json();
-    renderList(
-  data.filter(x =>
-    x &&
-    x.home_team &&
-    x.visiting_team &&
-    x.home_team.toLowerCase() !== "aviso" &&
-    x.visiting_team.toLowerCase() !== "aviso"
-  )
-);
+    const placares = resPlacar && resPlacar.ok
+      ? ((await resPlacar.json()).games || []) : [];
+
+    const chave = n => String(n||'').normalize('NFD')
+      .replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+    const mesmo = (a,b) => {
+      const ca = chave(a), cb = chave(b);
+      return ca && cb && (ca === cb || ca.includes(cb) || cb.includes(ca));
+    };
+
+    const jogos = data.filter(x =>
+      x && x.home_team && x.visiting_team &&
+      x.home_team.toLowerCase() !== "aviso" &&
+      x.visiting_team.toLowerCase() !== "aviso"
+    );
+
+    for (const jogo of jogos) {
+      const p = placares.find(g =>
+        mesmo(g.home_team, jogo.home_team) &&
+        mesmo(g.away_team, jogo.visiting_team));
+      if (p) {
+        jogo.placar = `${p.home_score} x ${p.away_score}`;
+        if (p.minute === 'encerrado') {
+          jogo.statusTexto = 'encerrado'; jogo.statusLive = false;
+        } else if (/^\d/.test(p.minute)) {
+          jogo.statusTexto = `• ${p.minute}'`; jogo.statusLive = true;
+        } else {
+          jogo.statusTexto = `• ${p.minute}`; jogo.statusLive = true;
+        }
+      } else if (jogo.is_finished) {
+        jogo.statusTexto = 'encerrado'; jogo.statusLive = false;
+      } else if (jogo.is_live) {
+        jogo.statusTexto = 'ao vivo'; jogo.statusLive = true;
+      } else {
+        jogo.statusTexto = 'em breve'; jogo.statusLive = false;
+      }
+    }
+    renderList(jogos);
   }catch(e){
     listEl.innerHTML = "<p style='padding:12px'>Erro ao carregar jogos.</p>";
   }finally{
     setTimeout(()=>icoRef.classList.remove('spin'), 300);
   }
 }
-btnRef.onclick = load;
-load();
 
-
-// 🚫 Bloqueia tentativas de abrir novas abas
-window.open = function() {
-  return null;
-};
-
-
-Object.defineProperty(window, 'location', {
-  writable: false
-});
-
-
-playerFrame.onload = () => {
-  try {
-    const iframeWindow = playerFrame.contentWindow;
-
-    iframeWindow.open = function() {
-      return null;
-    };
-
-  } catch (e) {}
-};
+setInterval(load, 30000);
 
 
 </script>
