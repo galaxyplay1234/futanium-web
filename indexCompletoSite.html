@@ -414,9 +414,14 @@ function selectMatch(match){
 
 // Carregar canal
 function loadChannel(url){
-  const cleanUrl = (url || '').trim();
+  let cleanUrl = (url || '').trim();
 
-  // Se for http abre em nova guia e mostra msg no quadro
+  // 1. Se for painel2/linksmpd/canal.html troca por shaka.html
+  if (cleanUrl.includes('/painel2/linksmpd/canal.html')) {
+    cleanUrl = cleanUrl.replace('/painel2/linksmpd/canal.html', '/painel2/linksmpd/shaka.html');
+  }
+
+  // 2. Se for http abre em nova guia e mostra msg no quadro
   if (cleanUrl.toLowerCase().startsWith('http://')) {
     playerFrame.src = 'about:blank';
     playerMsg.style.display = "block";
