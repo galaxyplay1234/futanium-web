@@ -416,8 +416,11 @@ function selectMatch(match){
 function loadChannel(url){
   const cleanUrl = (url || '').trim();
 
-  // Se for http (não https) abre em nova guia, não no iframe
+  // Se for http abre em nova guia e mostra msg no quadro
   if (cleanUrl.toLowerCase().startsWith('http://')) {
+    playerFrame.src = 'about:blank';
+    playerMsg.style.display = "block";
+    playerMsg.textContent = "Abrindo em nova guia...";
     window.open(cleanUrl, '_blank');
     return;
   }
