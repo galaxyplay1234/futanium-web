@@ -414,10 +414,18 @@ function selectMatch(match){
 
 // Carregar canal
 function loadChannel(url){
-  const sep = url.includes('?') ? '&' : '?';
+  const cleanUrl = (url || '').trim();
+
+  // Se for http (não https) abre em nova guia, não no iframe
+  if (cleanUrl.toLowerCase().startsWith('http://')) {
+    window.open(cleanUrl, '_blank');
+    return;
+  }
+
+  const sep = cleanUrl.includes('?') ? '&' : '?';
   const flags = 'autoplay=1&muted=0&volume=1&playsinline=1';
   
-  playerFrame.src = `${url}${sep}${flags}`;
+  playerFrame.src = `${cleanUrl}${sep}${flags}`;
   playerMsg.style.display = "none";
 
 
