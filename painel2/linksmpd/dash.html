@@ -4,60 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Canais</title>
-<script src="https://cdn.dashjs.org/latest/dash.all.min.js"></script>
+<script src="https://cdn.dashjs.org/v4.7.3/dash.all.min.js"></script>
 <style>
-html,body{
-  margin:0;
-  padding:0;
-  width:100%;
-  height:100%;
-  overflow:hidden;
-  background:#000;
-}
-*{
-  box-sizing:border-box;
-}
-#postagem{
-  position:fixed;
-  top:0;
-  left:0;
-  width:100vw;
-  height:100vh;
-  overflow:hidden;
-  background:#000;
-}
-#player{
-  position:absolute!important;
-  top:0!important;
-  left:0!important;
-  width:100%!important;
-  height:100%!important;
-  min-width:100%!important;
-  min-height:100%!important;
-  background:#000;
-}
-#player video{
-  width:100%!important;
-  height:100%!important;
-  object-fit:contain!important;
-  background:#000;
-}
-#msg{
-  position:absolute;
-  top:50%; left:50%;
-  transform:translate(-50%,-50%);
-  color:#fff;
-  font-family:sans-serif;
-  text-align:center;
-  display:none;
-}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}
+*{box-sizing:border-box}
+#postagem{position:fixed;top:0;left:0;width:100vw;height:100vh;overflow:hidden;background:#000}
+#player{position:absolute!important;top:0!important;left:0!important;width:100%!important;height:100%!important;background:#000}
+#player video{width:100%!important;height:100%!important;object-fit:contain!important;background:#000}
+#msg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;font-family:sans-serif;text-align:center;display:none;padding:0 20px}
 </style>
 </head>
 <body>
 <div id="postagem">
-  <div id="player">
-    <video id="video" controls autoplay playsinline></video>
-  </div>
+  <div id="player"><video id="video" controls autoplay playsinline muted></video></div>
   <div id="msg"></div>
 </div>
 
@@ -67,6 +26,15 @@ function getParameterByName(name){
   var regex=new RegExp("[\\?&]"+name+"=([^&#]*)"), r=regex.exec(location.search);
   return r===null?"":decodeURIComponent(r[1].replace(/\+/g," "));
 }
+
+// hex -> base64 (que o Dash.js precisa)
+function hexToBase64(hex){
+  hex = hex.trim().replace(/-/g,'');
+  let bin = '';
+  for(let i=0;i<hex.length;i+=2) bin += String.fromCharCode(parseInt(hex.substr(i,2),16));
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+
 const mpd = getParameterByName('get');
 const img = getParameterByName('img');
 const keyId = getParameterByName('key');
@@ -79,28 +47,21 @@ if(!mpd || mpd === "#"){
   if(img) video.poster = img;
 
   const player = dashjs.MediaPlayer().create();
-  player.updateSettings({
-    streaming: {
-      abr: { autoSwitchBitrate: { video: true } },
-      buffer: { fastSwitchEnabled: true }
-    }
-  });
 
-  // DRM ClearKey igual do JWPlayer
   if(keyId && key){
-    player.setProtectionData({
-      "org.w3.clearkey": {
-        "clearkeys": {
-          [keyId]: key
-        }
-      }
-    });
+    try{
+      const kidB64 = hexToBase64(keyId);
+      const keyB64 = hexToBase64(key);
+      const clearkeys = {};
+      clearkeys[kidB64] = keyB64;
+      player.setProtectionData({
+        "org.w3.clearkey": { "clearkeys": clearkeys }
+      });
+    }catch(e){ console.log('erro key', e); }
   }
 
   player.initialize(video, mpd, true);
-  player.setAutoPlay(true);
 
-  // iPhone: tenta desmutar no primeiro toque
   document.addEventListener('touchstart', () => {
     video.muted = false;
     video.volume = 1;
@@ -110,7 +71,8 @@ if(!mpd || mpd === "#"){
   player.on(dashjs.MediaPlayer.events.ERROR, function(e){
     const msg = document.getElementById('msg');
     msg.style.display = 'block';
-    msg.textContent = 'Erro ao carregar. Tente trocar de canal.';
+    msg.textContent = 'Erro: ' + (e.error ? e.error.message || e.error : 'falha ao carregar');
+    console.log('DASH ERROR', e);
   });
 }
 </script>
