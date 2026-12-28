@@ -238,13 +238,16 @@
   color: #000;
 }
 
+.centro{ position:relative; }
 .statusBox{
-  text-align:center; font-size:11px; font-weight:600; color:#9EA3AF; margin-top:1px;
+  position:absolute; left:50%; transform:translateX(-50%); top:100%;
+  white-space:nowrap; text-align:center;
+  font-size:11px; font-weight:600; color:#9EA3AF; margin-top:1px;
 }
 .statusBox.live{ color:#E50914; animation:piscar 1.2s infinite; }
 @keyframes piscar{ 50%{ opacity:.35 } }
 .timeBox .placar{ white-space:nowrap; }
-.timeBox .placar.grande{ font-size:14px; }
+.timeBox .placar.grande{ font-size:13px; }
 
 
 .team:first-child {
@@ -380,7 +383,7 @@ function renderList(items){
     <div>${it.home_team || ''}</div>
     <img class="tlogo" src="${it.home_team_image_url || ''}">
   </div>
-    <div>
+    <div class="centro">
     <div class="timeBox">${it.placar
       ? `<span class="placar ${/\d{3}/.test(it.placar) ? 'grande' : ''}">${it.placar}</span>`
       : (it.start_time || '')}</div>
@@ -477,7 +480,7 @@ async function load(){
         jogo.placar = `${p.home_score} x ${p.away_score}`;
         if (p.minute === 'encerrado') {
           jogo.statusTexto = 'encerrado'; jogo.statusLive = false;
-        } else if (/^\d/.test(p.minute)) {
+        } else if (/^\d+(\+\d+)?$/.test(p.minute)) {
           jogo.statusTexto = `• ${p.minute}'`; jogo.statusLive = true;
         } else {
           jogo.statusTexto = `• ${p.minute}`; jogo.statusLive = true;
