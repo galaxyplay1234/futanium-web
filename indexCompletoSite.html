@@ -498,6 +498,9 @@ async function load(){
   }
 }
 
+btnRef.onclick = load;
+load();
+
 setInterval(load, 30000);
 
 
