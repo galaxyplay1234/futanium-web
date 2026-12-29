@@ -2094,13 +2094,7 @@ window.addSelectedChannels = function() {
     $(`#game-channel${i}`).val(null).trigger("change");
   }
   
-  // Limpa também as seleções anteriores da TV
-tvSelectionOrder = [];
-
-[1, 2, 3, 4].forEach(n => {
-  document.getElementById(`game-channel${n}-tv`).checked = false;
-});
-
+  // Mantém as caixinhas TV como estavam, na mesma posição
 updateTvSelectionOrder();
 
   // Preenche conforme a ordem em que foram selecionados
@@ -4508,6 +4502,19 @@ window.saveInlineButtonEdit = async function(){
     return;
   }
 
+  // Guarda as caixinhas TV pra edição do botão não zerar nenhuma
+  const tvAntes = [1,2,3,4].map(n =>
+    document.getElementById(`game-channel${n}-tv`).checked);
+  const ordemTvAntes = [...tvSelectionOrder];
+  const restaurarTv = () => {
+    [1,2,3,4].forEach(n => {
+      document.getElementById(`game-channel${n}-tv`).checked =
+        tvAntes[n - 1];
+    });
+    tvSelectionOrder = ordemTvAntes;
+    updateTvSelectionOrder();
+  };
+
   try {
 
     // ===== ADICIONAR NOVO CANAL =====
@@ -4537,6 +4544,7 @@ window.saveInlineButtonEdit = async function(){
         .val(link)
         .trigger("change");
 
+      restaurarTv();
       cancelInlineButtonEdit();
 
 
@@ -4619,6 +4627,7 @@ window.saveInlineButtonEdit = async function(){
       $(`#game-channel${n}`).val(link).trigger("change");
     });
 
+    restaurarTv();
     cancelInlineButtonEdit();
 
 
