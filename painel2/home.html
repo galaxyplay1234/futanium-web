@@ -3998,6 +3998,24 @@ updateToggleAllHiddenChannels();
       </label>
     `;
 
+    const dadosOcultos = (() => {
+      try {
+        return JSON.parse(localStorage.getItem("dadosOcultos") || "[]")
+          .includes(String(g.id));
+      } catch { return false; }
+    })();
+
+    const hideDataLabel = `
+      <label class="flex items-center gap-1 text-[11px] text-gray-500 mt-1 w-[118px] ml-auto">
+        <input
+          type="checkbox"
+          class="home-hide-data w-3 h-3"
+          data-id="${g.id}"
+          ${dadosOcultos ? "checked" : ""}>
+        <span>Ocultar dados</span>
+      </label>
+    `;
+
     const hideGameLabel = `
       <label class="flex items-center gap-1 text-[11px] text-gray-500 mt-1 w-[118px] ml-auto">
         <input
@@ -4119,7 +4137,7 @@ updateToggleAllHiddenChannels();
     </div>
   </div>
 
-  ${gameStatus !== 1 ? `<div data-grafico-jogo="${g.id}" class="px-4 pb-1"></div>` : ""}
+  ${gameStatus !== 1 ? `<div data-grafico-jogo="${g.id}" class="px-4 pb-1 ${dadosOcultos ? "hidden" : ""}"></div>` : ""}
 
   <!-- Canais à esquerda, ocultar à direita -->
   <div class="flex justify-between items-start gap-2 pl-4 pr-2 pb-3 pt-1">
@@ -4127,6 +4145,7 @@ updateToggleAllHiddenChannels();
     <div class="flex flex-col items-end">
       ${hideGameLabel}
       ${hideChannelsLabel}
+      ${hideDataLabel}
     </div>
   </div>
 `;
@@ -5853,6 +5872,30 @@ document.addEventListener("change", async (e) => {
 
     alert("Erro ao atualizar: " + error.message);
   }
+});
+
+
+// ===== Ocultar dados (gráfico, posse e gols) - só neste aparelho =====
+document.addEventListener("change", (e) => {
+
+  if (!e.target.classList.contains("home-hide-data"))
+    return;
+
+  const gameId = String(e.target.dataset.id);
+  const checked = e.target.checked;
+
+  let ocultos = [];
+  try {
+    ocultos = JSON.parse(localStorage.getItem("dadosOcultos") || "[]");
+  } catch {}
+  ocultos = checked
+    ? [...new Set([...ocultos, gameId])]
+    : ocultos.filter(id => id !== gameId);
+  localStorage.setItem("dadosOcultos", JSON.stringify(ocultos));
+
+  const caixa = document.querySelector(
+    `[data-grafico-jogo="${gameId}"]`);
+  if (caixa) caixa.classList.toggle("hidden", checked);
 });
 
 
