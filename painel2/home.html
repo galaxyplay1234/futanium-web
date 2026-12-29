@@ -633,26 +633,28 @@ TV
   </div>
 </div>
 
-  <textarea
-    id="inline-button-name"
-    rows="1"
-    placeholder="Nome do canal"
-    class="w-full p-2 border rounded resize-none overflow-hidden mb-2"></textarea>
+  <div class="flex gap-2 mb-2">
+    <textarea
+      id="inline-button-name"
+      rows="1"
+      placeholder="Nome do canal"
+      class="flex-1 min-w-0 p-2 border rounded resize-none overflow-hidden"></textarea>
+
+    <select
+      id="inline-button-capture"
+      class="w-[76px] shrink-0 p-2 border rounded">
+
+      <option value="false">Não</option>
+      <option value="true">Sim</option>
+
+    </select>
+  </div>
 
   <textarea
   id="inline-button-link"
   rows="1"
   placeholder="Link"
   class="w-full p-2 border rounded resize-none overflow-hidden mb-2"></textarea>
-
-  <select
-    id="inline-button-capture"
-    class="w-full p-2 border rounded mb-3">
-
-    <option value="false">Não</option>
-    <option value="true">Sim</option>
-
-  </select>
 
 </div>
 
